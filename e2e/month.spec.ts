@@ -84,6 +84,8 @@ signedIn.describe("the Month", () => {
 
     // A week down, then a month on with Page Down: the small month turns with the focus, and Enter goes to that day's month.
     await page.keyboard.press("Enter");
+    // Wait for the reopened picker to put focus on the 1st, or the arrow can land before it does.
+    await expect(picker.getByRole("link", { name: /^Friday 1 May 2099/ })).toBeFocused();
     await page.keyboard.press("ArrowDown");
     await expect(picker.getByRole("link", { name: /^Friday 8 May 2099/ })).toBeFocused();
     await page.keyboard.press("PageDown");
