@@ -6,11 +6,11 @@ import { displayTitle } from "@/features/notes/model";
 import { NoteEditor } from "@/features/notes/note-editor";
 import { notesActions, requestTimeZone } from "@/features/notes/server";
 import { getClock } from "@/features/day/server";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 import { getNotesRepo } from "@/lib/notes";
 
 const load = cache(async (rawId: string) => {
-  const [notes, items, timeZone] = await Promise.all([getNotesRepo(), getItemsRepo(), requestTimeZone()]);
+  const [notes, items, timeZone] = await Promise.all([getNotesRepo(), getReadRepo(), requestTimeZone()]);
   return loadNote(notes, items, rawId, new Date(), timeZone, await getClock());
 });
 

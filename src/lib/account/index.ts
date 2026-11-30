@@ -2,18 +2,16 @@ import { cache } from "react";
 import type { DeletionPort } from "@/features/account/commands";
 import { NotAuthenticatedError } from "@/lib/items";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
-import { createClient } from "@/lib/supabase/server";
+import { getSignedIn } from "@/lib/supabase/server";
 import { supabaseDeletionPort } from "./supabase";
 
 /** Server only. The signed-in user's deletion request, or throws if there is no session. Once per request. */
 export const getDeletionPort = cache(async (): Promise<DeletionPort> => {
   const fake = await getFakeAccount();
   if (fake) return fake.deletion;
-  const supabase = await createClient();
-  const { data } = await supabase.auth.getClaims();
-  const sub = data?.claims?.sub;
-  if (typeof sub !== "string") throw new NotAuthenticatedError("getDeletionPort needs a signed-in user");
-  return supabaseDeletionPort(supabase, sub);
+  const session = await getSignedIn();
+  if (!session) throw new NotAuthenticatedError("getDeletionPort needs a signed-in user");
+  return supabaseDeletionPort(session.client, session.userId);
 });
 
 /**
@@ -24,9 +22,7 @@ export const getOutboxOwner = cache(async (): Promise<string | null> => {
   try {
     const fake = await getFakeAccount();
     if (fake) return fake.owner;
-    const { data } = await (await createClient()).auth.getClaims();
-    const sub = data?.claims?.sub;
-    return typeof sub === "string" ? sub : null;
+    return (await getSignedIn())?.userId ?? null;
   } catch {
     return null;
   }
