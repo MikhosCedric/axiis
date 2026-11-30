@@ -315,6 +315,18 @@ signedIn.describe("an item on its own page", () => {
   });
 });
 
+signedIn.describe("the desktop badge", () => {
+  // Installed shells (BADGE_SCRIPT in src-tauri/src/lib.rs) read the due count from data-overdue; the page names it data-due.
+  signedIn("the shell carries the due count under both names, equal", async ({ page }) => {
+    await open(page, "/today");
+    const shell = page.locator("#app-shell");
+    const due = await shell.getAttribute("data-due");
+    expect(due).toMatch(/^\d+$/);
+    await expect(shell).toHaveAttribute("data-overdue", due!);
+    await expect(shell).toHaveAttribute("data-inbox", /^\d+$/);
+  });
+});
+
 signedIn.describe("the desktop tray list", () => {
   signedIn("only the desktop shell's pages carry today's lines", async ({ page, baseURL }) => {
     await open(page, "/today");
