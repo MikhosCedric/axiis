@@ -3,7 +3,7 @@ export const RATE_MESSAGE = "You're going a little fast, so this was not saved. 
 
 /**
  * The database's own refusals, by SQLSTATE: 54000 from the per-account caps in
- * migration 0006_quotas, 54R01 from the per-minute limits in 0007_rate_limits.
+ * migration 0006_quotas, 54R01 from the per-minute limits in 0014_write_rate_counters.
  */
 const REFUSALS = new Map<unknown, string>([
   ["54000", QUOTA_MESSAGE],
