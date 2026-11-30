@@ -11,7 +11,7 @@ const RATE_LIMITED = { code: "54R01", message: expect.stringMatching(/^rate limi
 
 type Limited = {
   perMinute: number;
-  /** Rows of this table that signup already made for a new user. */
+  /** Rows of this table counted against a new user before the test writes any (signup's areas are not: it runs as an admin role). */
   atSignup: number;
   /** Inserts `n` rows as the user in one statement, through Row Level Security. */
   add(tx: Tx, n: number): Promise<unknown>;
@@ -45,7 +45,7 @@ const LIMITED: Record<"items" | "links" | "tags" | "areas", Limited> = {
   },
   areas: {
     perMinute: 30,
-    atSignup: 3,
+    atSignup: 0,
     add: (tx, n) => tx.query("insert into areas (name) select left('a' || gen_random_uuid(), 40) from generate_series(1, $1)", [n]),
   },
 };
@@ -122,6 +122,40 @@ describe("the rate window", () => {
       [user],
     );
     expect(rows.map((r) => r["QUERY PLAN"]).join("\n")).toMatch(/items_user_created/);
+  });
+});
+
+describe("the write counters (0014)", () => {
+  it("does not let hard-deleting rows reset the insert limit", async () => {
+    const user = await db.createUser();
+    await db.asUser(user, (tx) => LIMITED.items.add(tx, 120));
+    await db.asUser(user, (tx) => tx.query("delete from items"));
+    expect(await count("items", user)).toBe(0);
+    await expect(db.asUser(user, (tx) => LIMITED.items.add(tx, 1))).rejects.toMatchObject(RATE_LIMITED);
+  });
+
+  it("limits updated rows a minute, and refuses one bulk update over the limit", async () => {
+    const user = await db.createUser();
+    await db.seed("insert into items (user_id, type) select $1, 'task' from generate_series(1, 1300)", [user]);
+    await expect(db.asUser(user, (tx) => tx.query("update items set title = 'all'"))).rejects.toMatchObject(RATE_LIMITED);
+    await db.asUser(user, (tx) => tx.query("update items set title = 'some' where id in (select id from items order by id limit 1200)"));
+    await expect(db.asUser(user, (tx) => tx.query("update items set title = 'one' where id = (select id from items order by id limit 1)"))).rejects.toMatchObject(
+      RATE_LIMITED,
+    );
+  });
+
+  it("starts a fresh window after 60 seconds", async () => {
+    const user = await db.createUser();
+    await db.asUser(user, (tx) => LIMITED.items.add(tx, 120));
+    await db.admin.query("update write_counters set window_start = now() - interval '61 seconds' where user_id = $1", [user]);
+    await expect(db.asUser(user, (tx) => LIMITED.items.add(tx, 120))).resolves.toBeDefined();
+  });
+
+  it("hides the counters from clients", async () => {
+    const user = await db.createUser();
+    await db.asUser(user, (tx) => LIMITED.items.add(tx, 1));
+    await expect(db.asUser(user, (tx) => tx.query("select * from write_counters"))).rejects.toThrow(/permission denied/);
+    await expect(db.asUser(user, (tx) => tx.query("delete from write_counters"))).rejects.toThrow(/permission denied/);
   });
 });
 
