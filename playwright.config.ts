@@ -35,7 +35,17 @@ export default defineConfig({
       origins: [],
     },
   },
-  projects: [{ name: channel, use: { ...devices["Desktop Chrome"], channel } }],
+  projects: [
+    { name: channel, use: { ...devices["Desktop Chrome"], channel } },
+    // Firefox and WebKit run only the @smoke flows (e2e/smoke.spec.ts), and only when asked, since they need
+    // Playwright's own browsers: `npx playwright install firefox webkit`, then E2E_ENGINES=1 with --project.
+    ...(process.env.E2E_ENGINES
+      ? [
+          { name: "firefox", grep: /@smoke/, use: { ...devices["Desktop Firefox"] } },
+          { name: "webkit", grep: /@smoke/, use: { ...devices["Desktop Safari"] } },
+        ]
+      : []),
+  ],
   webServer: {
     // The browser-test production build: every route is compiled before the first test, and the fake
     // session and /dev harness pages exist only because AXIIS_E2E_BUILD=1 is set while building.
@@ -50,6 +60,9 @@ export default defineConfig({
       NEXT_PUBLIC_SUPABASE_ANON_KEY: "dummy",
       E2E_FAKE_SESSION: "1",
       E2E_FAKE_SESSION_SECRET: process.env.E2E_FAKE_SESSION_SECRET,
+      // WebKit upgrades http://localhost under upgrade-insecure-requests and cannot load the scripts, so a run with
+      // the other engines turns the directive off (src/proxy.ts; honoured only by this build).
+      E2E_PLAIN_HTTP: process.env.E2E_ENGINES ? "1" : "",
     },
   },
 });

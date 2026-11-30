@@ -10,10 +10,13 @@ import { TURNSTILE_ORIGIN } from "./turnstile";
  *
  * `turnstile` opens Cloudflare's challenge origin for the sign-in CAPTCHA. Its script still needs the
  * nonce: browsers that know `strict-dynamic` ignore the host in script-src, which is there for older ones.
+ *
+ * `upgrade-insecure-requests` is on outside development unless `upgrade` turns it off. Only the browser-test build
+ * does, for WebKit, which upgrades even http://localhost and then cannot load the page's own scripts.
  */
 export function contentSecurityPolicy(
   nonce: string,
-  { development, turnstile = false }: { development: boolean; turnstile?: boolean },
+  { development, turnstile = false, upgrade = !development }: { development: boolean; turnstile?: boolean; upgrade?: boolean },
 ): string {
   const challenge = turnstile ? ` ${TURNSTILE_ORIGIN}` : "";
   const directives = [
@@ -32,7 +35,7 @@ export function contentSecurityPolicy(
     "object-src 'none'",
     "base-uri 'self'",
     "frame-ancestors 'none'",
-    ...(development ? [] : ["upgrade-insecure-requests"]),
+    ...(upgrade ? ["upgrade-insecure-requests"] : []),
   ];
   return directives.join("; ");
 }

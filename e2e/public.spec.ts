@@ -182,7 +182,8 @@ test("every page carries a nonce policy, and the page runs under it without a vi
     const policy = response?.headers()["content-security-policy"] ?? "";
     expect(policy, path).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
     expect(policy, path).toContain("frame-ancestors 'none'");
-    expect(policy, path).toContain("upgrade-insecure-requests");
+    // A run with Firefox and WebKit serves plain http with the upgrade off (E2E_PLAIN_HTTP in playwright.config.ts).
+    if (!process.env.E2E_ENGINES) expect(policy, path).toContain("upgrade-insecure-requests");
     expect(policy, path).not.toContain("unsafe-eval");
   }
   // Hydration needs the framework's nonced scripts: the theme switch only works once it has run.

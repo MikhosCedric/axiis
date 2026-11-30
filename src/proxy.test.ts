@@ -76,4 +76,15 @@ describe("proxy and the Content-Security-Policy", () => {
     expect(await policyAt("/login")).toContain(`frame-src 'self' ${cloudflare}`);
     expect(await policyAt("/")).not.toContain(cloudflare);
   });
+
+  it("drops upgrade-insecure-requests only in the browser-test build with E2E_PLAIN_HTTP set", async () => {
+    const policy = async () => (await proxy(new NextRequest("http://localhost:3600/login"))).headers.get("content-security-policy") ?? "";
+    const upgrade = "upgrade-insecure-requests";
+
+    expect(await policy()).toContain(upgrade);
+    vi.stubEnv("E2E_PLAIN_HTTP", "1");
+    expect(await policy()).not.toContain(upgrade);
+    vi.stubEnv("AXIIS_E2E_BUILD", "");
+    expect(await policy()).toContain(upgrade);
+  });
 });

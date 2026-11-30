@@ -809,7 +809,9 @@ export function CalendarGrid({
           area={areaOf(peeked)}
           when={(() => {
             const s = wallSpan(peeked, timeZone);
-            return s ? `${formatDayHeading(s.day)}, ${range(s.start, s.end)}` : `${formatDayHeading(peeked.schedule.kind === "day" ? peeked.schedule.on : today)}, any time`;
+            if (s) return `${formatDayHeading(s.day)}, ${range(s.start, s.end)}`;
+            // An Inbox item has no day yet; naming today here would say it was planned when it is not.
+            return peeked.schedule.kind === "day" ? `${formatDayHeading(peeked.schedule.on)}, any time` : "No day yet, in the Inbox";
           })()}
           today={today}
           onClosed={(back) => {

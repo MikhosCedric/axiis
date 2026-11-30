@@ -400,6 +400,10 @@ test.describe("settings layout", () => {
       await expect(page).toHaveURL(/#your-data$/);
       await expect(page.getByRole("link", { name: "Export your data" })).toBeInViewport();
       await expect(index).toBeInViewport();
+      // The section jumped to is the one marked, not the one above whose tail is still on screen.
+      await expect(index.locator("[aria-current]")).toHaveText("Your data and help");
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await expect(index.locator("[aria-current]")).toHaveText("Areas");
     });
   }
 

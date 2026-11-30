@@ -117,7 +117,8 @@ export function TagField({
               ))}
             </ul>
           )}
-          <div className="relative min-w-[8rem] flex-1">
+          {/* Alone on its line, the field's text lines up with the other detail rows' text, as their buttons do. */}
+          <div className={`relative min-w-[8rem] flex-1 ${shown.length === 0 ? "-ml-1.5" : ""}`}>
             <label htmlFor={fieldId} className="sr-only">
               Add a tag
             </label>

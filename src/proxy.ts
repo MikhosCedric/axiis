@@ -14,6 +14,9 @@ export async function proxy(request: NextRequest) {
     development: process.env.NODE_ENV === "development",
     // Only the sign-in page carries the CAPTCHA, so only it opens Cloudflare's origin.
     turnstile: turnstileSiteKey() !== null && request.nextUrl.pathname === "/login",
+    // WebKit upgrades http://localhost too, so the Firefox and WebKit browser tests serve the browser-test build with
+    // E2E_PLAIN_HTTP=1. The build flag is inlined as "" in every other build, so production always upgrades.
+    upgrade: process.env.NODE_ENV !== "development" && !(process.env.AXIIS_E2E_BUILD === "1" && process.env.E2E_PLAIN_HTTP === "1"),
   });
   request.headers.set("x-nonce", nonce);
   request.headers.set("content-security-policy", policy);
