@@ -1,4 +1,5 @@
 import type { Item, ItemId } from "@/domain/item";
+import { sameTag } from "@/domain/tag";
 import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type Note, type NotesRepo } from "./repo";
 import { queryTerms, snippetFor } from "./snippet";
 
@@ -8,7 +9,13 @@ export type FakeLink = { id: LinkId; fromId: ItemId; toId: ItemId };
  * State shared by the in-memory repos. `items` can be the same array an
  * ItemsRepo fake works on; an item missing from it counts as deleted.
  */
-export type NotesStore = { items: Item[]; bodyText: Map<string, string>; links: FakeLink[] };
+export type NotesStore = {
+  items: Item[];
+  bodyText: Map<string, string>;
+  links: FakeLink[];
+  /** The tags an ItemsRepo fake holds (its `tags` and `itemTags`), for searches with tags. None means nothing carries a tag. */
+  tagged?: { tags: readonly { id: string; name: string }[]; itemTags: readonly { itemId: string; tagId: string }[] };
+};
 
 /** In-memory NotesRepo for tests and dev harnesses. Search matches every query word against title and body text. */
 export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Date()): NotesRepo {
@@ -71,11 +78,16 @@ export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Dat
       store.bodyText.set(id, bodyText);
       return toNote(i);
     },
-    async search(query, { type } = {}) {
+    async search(query, { type, tags = [] } = {}) {
       const terms = queryTerms(query);
       if (terms.length === 0) return [];
+      const carries = (id: string | null, name: string) =>
+        id !== null &&
+        (store.tagged?.itemTags ?? []).some((l) => l.itemId === id && store.tagged?.tags.some((t) => t.id === l.tagId && sameTag(t.name, name)));
+      const seriesOf = (i: Item) => (i.recurrence.kind === "override" ? i.recurrence.seriesId : null);
       return store.items
         .filter((i) => !type || i.type === type)
+        .filter((i) => tags.every((name) => carries(i.id, name) || carries(seriesOf(i), name)))
         .filter((i) => {
           const hay = `${i.title} ${store.bodyText.get(i.id) ?? ""}`.toLowerCase();
           return terms.every((t) => hay.includes(t));
