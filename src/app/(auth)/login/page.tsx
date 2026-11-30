@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { ForgetSavedPages } from "@/components/shell/offline";
+import { getRequestClock } from "@/components/shell/request-clock";
 import { BrandHome, PageTurn, quietAction } from "@/components/public/site-chrome";
 import { safeNextPath } from "@/lib/auth/next-path";
 import { turnstileSiteKey } from "@/lib/turnstile";
@@ -28,7 +29,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <PageTurn>
     <ForgetSavedPages />
     <main id="main" className={styles.page}>
-      <SignInStage />
+      <SignInStage clock={(await getRequestClock()).clock} />
       <div className={styles.column}>
       <div className={styles.strip}>
         <SignInStrip />

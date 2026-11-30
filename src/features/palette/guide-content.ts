@@ -43,6 +43,6 @@ export const WORDS: [string, string][] = [
   ["Inbox", "What you captured with no day yet. Nothing there is late."],
   ["Any time", "On a day, at no particular hour: the row above the hours."],
   ["Passed", "Its time is over and it was never ticked."],
-  ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come."],
-  ["Left over", "Planned for an earlier day and still open, shown with Today's plan."],
+  ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
+  ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
 ];
