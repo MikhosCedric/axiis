@@ -152,7 +152,7 @@ function DueRowView({
           {row.done && <span className="sr-only">, done</span>}
         </button>
         )}
-        <p className={`mt-0.5 flex flex-wrap gap-x-3 text-xs ${quiet}`}>
+        <p className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${quiet}`}>
           <span className="sr-only">{row.due}</span>
           <DueChip row={row} today={today} />
           {row.when && (

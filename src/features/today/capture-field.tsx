@@ -138,6 +138,15 @@ export function CaptureField({
 
   useEffect(() => () => unmark.current(), []);
 
+  // Words typed into the server-drawn field before React hydrated it are in the input but not in state (a typed
+  // character is not replayed), and the next render would write the empty state over them. Keep them. Safari is
+  // slow enough here that a quick typist lost their first words.
+  useEffect(() => {
+    const early = input.current?.value ?? "";
+    if (early && early !== value) setValue(early);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Words from the home-screen shortcut or the share menu arrive as ?capture=. They fill the field, never save, and leave the address.
   const router = useRouter();
   const handed = params.get(CAPTURE_PARAM);

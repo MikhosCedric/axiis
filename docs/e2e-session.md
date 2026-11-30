@@ -71,7 +71,10 @@ The marker is set when the layout commits. A page under a `loading.tsx` boundary
 ```bash
 npm run e2e                     # Chrome
 E2E_CHANNEL=msedge npm run e2e  # Edge, on Windows
+npx playwright install firefox webkit && E2E_ENGINES=1 npx playwright test --project=firefox --project=webkit   # the @smoke flows in the other engines
 ```
+
+`E2E_ENGINES` also serves the build with `E2E_PLAIN_HTTP=1`, which drops `upgrade-insecure-requests` from the CSP: WebKit upgrades `http://localhost` too and would load none of the page's scripts. Only the browser-test build honours it.
 
 `playwright.config.ts` makes a fresh random secret per run, then runs `next build` and `next start` on port 3600 with `AXIIS_E2E_BUILD=1`, `E2E_FAKE_SESSION=1` and that secret. The workers inherit the secret. `e2e/session.ts` exports `signedIn`, a test whose browser context carries the cookie. The config never reuses a running server, because that server would not hold this run's secret or this build. Stop anything on port 3600 first.
 

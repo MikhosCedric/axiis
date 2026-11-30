@@ -18,20 +18,30 @@ export function SectionIndex({ parts }: { parts: readonly SettingsPart[] }) {
       .split(" ")
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
-    if (sections.length === 0 || typeof IntersectionObserver === "undefined") return;
-    const visible = new Map<string, boolean>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) visible.set(e.target.id, e.isIntersecting);
-        // The first section whose top part is on screen is the one being read.
-        const first = sections.find((s) => visible.get(s.id));
-        if (first) setCurrent(first.id);
-      },
-      // A band across the upper part of the window: a section counts once it reaches it.
-      { rootMargin: "-10% 0px -55% 0px" },
-    );
-    for (const s of sections) observer.observe(s);
-    return () => observer.disconnect();
+    if (sections.length === 0) return;
+    // The section being read is the last one whose top has passed the upper part of the window; scrolled to the
+    // end, it is the last section, whose top may never get that high. Picking the first section still on screen
+    // instead marked the one above while its tail lingered in view.
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.45;
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      let at: HTMLElement | undefined;
+      for (const s of sections) if (s.getBoundingClientRect().top <= line) at = s;
+      setCurrent((atEnd ? sections[sections.length - 1] : at)?.id ?? null);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, [ids]);
 
   return (
