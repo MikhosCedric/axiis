@@ -132,8 +132,8 @@ function MonthTopic({ id }: { id: string }) {
     <Topic id={id} title="The month">
       <p>
         Click a day, or press Enter on it, to open it. The arrow keys move between days, Page Up and Page Down change
-        the month. Drag an item to another day to move it there. What you capture lands on the day in focus unless you
-        name another. The title opens a small month to jump by, with a field for a typed date; typing a month in the palette goes there too, such as “nov 2026”.
+        the month. Drag an item to another day to move it there. The plus on a day, or the + key, puts the capture field
+        on that day; what you capture lands on the day in focus unless you name another. The title opens a small month to jump by, with a field for a typed date; typing a month in the palette goes there too, such as “nov 2026”.
       </p>
     </Topic>
   );

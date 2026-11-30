@@ -13,6 +13,10 @@ describe("CHANGELOG", () => {
     expect(new Set(CHANGELOG.map((e) => e.title)).size).toBe(CHANGELOG.length);
   });
 
+  it("never promises what PRODUCT.md rules out", () => {
+    for (const e of CHANGELOG) expect(`${e.title} ${e.body}`, e.title).not.toMatch(/overdue|streak|\bAI\b|collaborat|two-way|\bsync/i);
+  });
+
   it("words a date in full", () => {
     expect(changelogDate("2026-11-09")).toBe("9 November 2026");
   });

@@ -13,6 +13,36 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-11-28",
+    title: "Due counts today",
+    body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",
+  },
+  {
+    date: "2026-11-25",
+    title: "The Month fills the window, and tray lines open their item",
+    body: "On a computer the Month fills the window and each day shows as many items as fit, then a count of the rest. In the Windows app, a line for one of today's items in the tray opens that item.",
+  },
+  {
+    date: "2026-11-19",
+    title: "Actions in the palette, and the views joined up",
+    body: "Ctrl or Cmd K acts on an item (mark done, plan, duplicate, delete and more) and changes display settings. Add a note makes a linked note in one step. On the Month a plus adds to a day, Done offers Plan again, and the Week and the Month show what is left over from earlier days.",
+  },
+  {
+    date: "2026-11-17",
+    title: "Your own order",
+    body: "Subtasks, checklist lines and lists keep the order you give them, by dragging or with Alt and the arrow keys.",
+  },
+  {
+    date: "2026-11-16",
+    title: "A time grid and a side panel",
+    body: "The Day and the Week are a time grid: hours down the page, days as columns, blocks tinted with their area's colour and a line for now. A side panel holds Create, a small month, a tick for each area, and Day, Week and Month, which replace the switch at the top of each view.",
+  },
+  {
+    date: "2026-11-16",
+    title: "More capture words and custom repeats",
+    body: "Capture reads next week, this weekend, tonight and in 2 hours. A repeat can be every few days, weeks, months or years, or a day such as the second Tuesday of each month.",
+  },
+  {
     date: "2026-11-14",
     title: "Done, Help, print and share",
     body: "A Done page lists what you finished, day by day, and unticking an item there reopens it. This Help page and changelog are public. Today, Week, a list and a note print cleanly. On a phone or computer where Axiis is installed, it appears in the share menu, and Capture, Today and Inbox are one press away on its icon.",
