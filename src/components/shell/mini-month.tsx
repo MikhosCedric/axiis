@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useRouter } from "next/navigation";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type SyntheticEvent } from "react";
 import type { LocalDate } from "@/domain/item";
 import { gridStep } from "@/features/month/grid-step";
 import { addMonths, formatMonthHeading, monthGrid, monthOf, sameDayIn, type YearMonth } from "@/features/month/model";
@@ -24,6 +24,9 @@ function Chevron({ back }: { back?: boolean }) {
 
 const inSpan = (date: LocalDate) => date >= FIRST_DATE && date <= LAST_DATE;
 
+/** The day link an event inside the grid came from, if any. */
+const dayLink = (e: SyntheticEvent) => (e.target as Element).closest<HTMLAnchorElement>("a[data-date]");
+
 /**
  * A small month to jump by: the side panel's, the More sheet's and the one under a calendar view's
  * title. Each day is a link to `hrefFor(day)`. The days the page shows (`from` to `to`) sit on a
@@ -31,6 +34,10 @@ const inSpan = (date: LocalDate) => date >= FIRST_DATE && date <= LAST_DATE;
  * neighbouring months are quiet. It is a group of links, not a second grid beside the Month view's:
  * each link names its day in full, and says when it is today or in view. One day takes Tab; arrows, Home, End, Page Up and Page Down move
  * between days as they do on the Month view, turning the month when they leave it.
+ *
+ * The 42 days are plain links with one set of handlers on the group, not 42 `Link`s: a click goes by
+ * `router.push`, and a day is fetched ahead only once a pointer rests on it or focus reaches it, without
+ * drawing the month again. A click with a modifier key, or a middle click, is left to the browser.
  */
 export function MiniMonth({
   today,
@@ -55,12 +62,13 @@ export function MiniMonth({
 }) {
   const id = useId();
   const startsOn = useWeekStart();
+  const router = useRouter();
   const grid = useRef<HTMLDivElement>(null);
   const [was, setWas] = useState(anchor);
   const [month, setMonth] = useState<YearMonth>(monthOf(anchor));
   const [focused, setFocused] = useState(anchor);
-  // The one day fetched ahead, as the calendar bar fetches its steps (`StepLink`).
-  const [warm, setWarm] = useState<LocalDate | null>(null);
+  // The last day fetched ahead, as the calendar bar fetches its steps (`StepLink`). A ref: warming draws nothing.
+  const warm = useRef<string | null>(null);
   const moved = useRef(false);
   // The page moved on (a step, a pick, another view): the month follows it.
   if (was !== anchor) {
@@ -87,9 +95,31 @@ export function MiniMonth({
     setFocused(sameDayIn(focused, by));
   }
 
-  function onKeyDown(e: KeyboardEvent<HTMLAnchorElement>, date: LocalDate, index: number) {
+  function warmUp(e: SyntheticEvent) {
+    const href = dayLink(e)?.getAttribute("href");
+    if (!href || href === "#" || href === warm.current) return;
+    warm.current = href;
+    router.prefetch(href);
+  }
+
+  function onClick(e: MouseEvent<HTMLDivElement>) {
+    const link = dayLink(e);
+    if (!link) return;
+    const date = link.dataset.date as LocalDate;
+    if (!inSpan(date)) return e.preventDefault();
+    // Open in a new tab or window, as any link does.
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    setFocused(date);
+    onGo?.();
+    router.push(link.getAttribute("href")!);
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const step = gridStep(e.key, index);
+    const date = dayLink(e)?.dataset.date as LocalDate | undefined;
+    if (!date) return;
+    const step = gridStep(e.key, days.indexOf(date));
     if (!step) return;
     e.preventDefault();
     const next = "days" in step ? addDays(date, step.days) : sameDayIn(date, step.months);
@@ -119,7 +149,16 @@ export function MiniMonth({
           <span className="sr-only">Show {formatMonthHeading(next)}</span>
         </button>
       </div>
-      <div ref={grid} role="group" aria-labelledby={id} className="mt-1.5 grid gap-y-0.5">
+      <div
+        ref={grid}
+        role="group"
+        aria-labelledby={id}
+        onClick={onClick}
+        onKeyDown={onKeyDown}
+        onPointerOver={warmUp}
+        onFocus={warmUp}
+        className="mt-1.5 grid gap-y-0.5"
+      >
         <div aria-hidden="true" className="grid grid-cols-7">
           {weeks[0].map((date) => (
             <span key={date} className="pb-1 text-center text-[11px] leading-none font-medium text-ink-3">
@@ -127,7 +166,7 @@ export function MiniMonth({
             </span>
           ))}
         </div>
-        {weeks.map((week, w) => (
+        {weeks.map((week) => (
           <div key={week[0]} className="grid grid-cols-7">
             {week.map((date, i) => {
               const isToday = date === today;
@@ -142,12 +181,8 @@ export function MiniMonth({
                   key={date}
                   className={`flex justify-center ${shown ? "bg-press" : ""} ${starts ? "rounded-l-full" : ""} ${ends ? "rounded-r-full" : ""}`}
                 >
-                  <Link
+                  <a
                     href={ok ? hrefFor(date) : "#"}
-                    // A month of links would each fetch a page; a day is fetched once a pointer rests on it or focus reaches it.
-                    prefetch={ok && date === warm}
-                    onPointerEnter={() => setWarm(date)}
-                    onFocus={() => setWarm(date)}
                     data-date={date}
                     data-today={isToday || undefined}
                     data-autofocus={autoFocus && date === tabStop ? "" : undefined}
@@ -155,12 +190,6 @@ export function MiniMonth({
                     aria-current={isToday ? "date" : undefined}
                     aria-disabled={ok ? undefined : true}
                     aria-label={`${formatDayIn(date, today)}${isToday ? ", today" : ""}${shown ? ", in view" : ""}`}
-                    onClick={(e) => {
-                      if (!ok) return e.preventDefault();
-                      setFocused(date);
-                      onGo?.();
-                    }}
-                    onKeyDown={(e) => onKeyDown(e, date, w * WEEK_LENGTH + i)}
                     className={`inline-flex size-[26px] items-center justify-center rounded-full text-[12px] leading-none tabular pointer-coarse:size-10 pointer-coarse:text-[14px] ${
                       isToday
                         ? "bg-ink font-semibold text-paper"
@@ -168,7 +197,7 @@ export function MiniMonth({
                     } ${ok ? "" : "pointer-events-none opacity-40"}`}
                   >
                     {Number(date.slice(-2))}
-                  </Link>
+                  </a>
                 </div>
               );
             })}
