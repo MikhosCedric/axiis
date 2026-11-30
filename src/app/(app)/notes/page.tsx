@@ -6,7 +6,7 @@ import { notesActions, requestTimeZone } from "@/features/notes/server";
 import { getClock } from "@/features/day/server";
 import { filterRows } from "@/features/filter/apply";
 import { getFilter } from "@/features/filter/server";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 import { getNotesRepo } from "@/lib/notes";
 
 export const metadata: Metadata = { title: "Notes" };
@@ -15,7 +15,7 @@ export default async function NotesPage({ searchParams }: PageProps<"/notes">) {
   const params = await searchParams;
   const query = parseQuery(params.q);
   const deleted = typeof params.deleted === "string" && /^[0-9a-f-]{36}$/i.test(params.deleted) ? params.deleted : undefined;
-  const [notes, items, timeZone] = await Promise.all([getNotesRepo(), getItemsRepo(), requestTimeZone()]);
+  const [notes, items, timeZone] = await Promise.all([getNotesRepo(), getReadRepo(), requestTimeZone()]);
   const pages = readNotePages(params[NOTES_PAGE_PARAM]);
   const [{ rows, more }, filter] = await Promise.all([
     getClock().then((clock) => listNoteRows(notes, items, query, new Date(), timeZone, clock, pages)),

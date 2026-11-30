@@ -4,7 +4,7 @@ import { readWeekStart, TZ_COOKIE, WEEK_START_COOKIE } from "@/components/shell/
 import { getRequestClock } from "@/components/shell/request-clock";
 import type { LocalDate } from "@/domain/item";
 import { getAreas } from "@/features/filter/server";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 import { instantAt, resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { daySpan, loadOccurrences } from "@/lib/items/occurrences";
 import { getFakePinnedMinutes } from "@/lib/supabase/fake-session";
@@ -41,17 +41,17 @@ export const getTodayDate = cache(async () => toLocalDate(await getNow(), await 
 /** The day's series occurrences: one read of the series and overrides per date per request, shared by the day and the nav rail. */
 const getOccurrences = cache(async (date: LocalDate) => {
   const timeZone = await getTimeZone();
-  return loadOccurrences(await getItemsRepo(), daySpan(date, timeZone), timeZone);
+  return loadOccurrences(await getReadRepo(), daySpan(date, timeZone), timeZone);
 });
 
 /** One load per date per request. */
 export const getDay = cache(async (date: LocalDate) =>
-  loadDay(await getItemsRepo(), date, await getNow(), await getTimeZone(), getOccurrences(date)),
+  loadDay(await getReadRepo(), date, await getNow(), await getTimeZone(), getOccurrences(date)),
 );
 
 /** The nav rail's areas with today's open count for each, once per request. */
 export const getRailAreas = cache(async () => {
-  const repo = await getItemsRepo();
+  const repo = await getReadRepo();
   const today = await getTodayDate();
   const [areas, open] = await Promise.all([getAreas(), loadRailCounts(repo, today, await getTimeZone(), getOccurrences(today))]);
   return areas.map((a) => ({ id: a.id, name: a.name, color: a.color, open: open.get(a.id) ?? 0 }));
@@ -68,7 +68,7 @@ export const getReminders = cache(async () => reminderRows((await getDay(await g
 
 /** What waits in the Inbox, and how much is due today or earlier, for the badges on the places. Once per request. */
 export const getRailBadges = cache(async () => {
-  const repo = await getItemsRepo();
+  const repo = await getReadRepo();
   const [inbox, due] = await Promise.all([repo.countInbox(), repo.countDueByToday(await getTodayDate())]);
   return { inbox, due };
 });

@@ -7,14 +7,14 @@ import { InboxView } from "@/features/inbox/inbox-view";
 import { filterInbox } from "@/features/filter/apply";
 import { getFilter } from "@/features/filter/server";
 import { TagColorsProvider } from "@/features/tags/tag-colors";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 
 export const metadata: Metadata = { title: "Inbox" };
 
 export default async function InboxPage({ searchParams }: PageProps<"/inbox">) {
   const { itemId } = readDayQuery(await searchParams);
   const [data, filter] = await Promise.all([
-    getItemsRepo().then(async (repo) => loadInbox(repo, await getNow(), await getTimeZone())),
+    getReadRepo().then(async (repo) => loadInbox(repo, await getNow(), await getTimeZone())),
     getFilter(searchParams, true),
   ]);
   return (

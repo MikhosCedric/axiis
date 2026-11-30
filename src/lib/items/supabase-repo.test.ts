@@ -243,11 +243,52 @@ describe("SupabaseItemsRepo bounded reads", () => {
     expect([...q.keys()].sort()).toEqual(["limit", "select"]);
   });
 
-  it("counts the nav rail's open items in one request that asks for area ids only", async () => {
+  const railDay = { date: d("2026-10-06"), from: new Date("2026-10-05T22:00:00Z"), to: new Date("2026-10-06T22:00:00Z") };
+  const AREA = "00000000-0000-4000-8000-0000000000b1";
+
+  it("counts the nav rail's open items in one call to open_counts_by_area, one row per area", async () => {
+    const calls: { url: URL; body: unknown }[] = [];
+    const db = createClient("http://db.test", "anon", {
+      global: {
+        fetch: async (input, init) => {
+          calls.push({ url: new URL(String(input)), body: JSON.parse(String(init?.body ?? "null")) });
+          return new Response(JSON.stringify([{ area_id: AREA, open: 3 }]), { status: 200, headers: { "content-type": "application/json" } });
+        },
+      },
+    });
+    expect(await new SupabaseItemsRepo(db).openCountByArea(railDay)).toEqual({ [AREA]: 3 });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url.pathname).toBe("/rest/v1/rpc/open_counts_by_area");
+    expect(calls[0].body).toEqual({ p_from: "2026-10-05T22:00:00.000Z", p_to: "2026-10-06T22:00:00.000Z", p_date: "2026-10-06" });
+  });
+
+  it("counts by reading area ids when open_counts_by_area is not there yet, and fails on any other error", async () => {
+    const respond = (code: string) => {
+      const requests: URLSearchParams[] = [];
+      const db = createClient("http://db.test", "anon", {
+        global: {
+          fetch: async (input) => {
+            const url = new URL(String(input));
+            if (url.pathname.includes("/rpc/")) {
+              return new Response(JSON.stringify({ code, message: "no" }), { status: 404, headers: { "content-type": "application/json" } });
+            }
+            requests.push(url.searchParams);
+            return new Response(JSON.stringify([{ area_id: AREA }, { area_id: AREA }]), { status: 200, headers: { "content-type": "application/json" } });
+          },
+        },
+      });
+      return { repo: new SupabaseItemsRepo(db), requests };
+    };
+    const missing = respond("PGRST202");
+    expect(await missing.repo.openCountByArea(railDay)).toEqual({ [AREA]: 2 });
+    expect(missing.requests).toHaveLength(1);
+    await expect(respond("42501").repo.openCountByArea(railDay)).rejects.toThrow(/openCountByArea failed/);
+  });
+
+  it("without the function, asks for area ids only, filtered as the day shows them open", async () => {
     const { repo, requests } = stubbed();
-    expect(
-      await repo.openCountByArea({ date: d("2026-10-06"), from: new Date("2026-10-05T22:00:00Z"), to: new Date("2026-10-06T22:00:00Z") }),
-    ).toEqual({});
+    // The stub answers the call with no rows; reading the fallback directly shows its one request.
+    expect(await (repo as unknown as { openCountByAreaFromRows: typeof repo.openCountByArea }).openCountByAreaFromRows(railDay)).toEqual({});
     expect(requests).toHaveLength(1);
     const q = requests[0];
     expect(q.get("select")).toBe("area_id");

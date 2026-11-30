@@ -8,7 +8,7 @@ import { DONE_PAGE_PARAM, readPages } from "@/features/done/model";
 import { getFilter } from "@/features/filter/server";
 import { keeps } from "@/features/filter/model";
 import { TagColorsProvider } from "@/features/tags/tag-colors";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 
 export const metadata: Metadata = { title: "Done" };
 
@@ -17,7 +17,7 @@ export default async function DonePage({ searchParams }: PageProps<"/done">) {
   const { itemId } = readDayQuery(query);
   const pages = readPages(query[DONE_PAGE_PARAM]);
   const [{ tagColors, ...data }, filter] = await Promise.all([
-    getItemsRepo().then(async (repo) => loadDone(repo, await getNow(), await getTimeZone(), pages)),
+    getReadRepo().then(async (repo) => loadDone(repo, await getNow(), await getTimeZone(), pages)),
     getFilter(searchParams, true),
   ]);
   const rows = data.rows.filter((r) => keeps(filter, r, r.tags));

@@ -5,7 +5,7 @@ import { getClock, getNow, getTimeZone } from "@/features/day/server";
 import { setDoneAction } from "@/features/today/actions";
 import { addTagAction, removeTagAction } from "@/features/tags/actions";
 import { parseItemKey } from "@/domain/item-key";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 import { getNotesRepo } from "@/lib/notes";
 import {
   addSubtaskAction,
@@ -60,7 +60,7 @@ const actions: DetailActions = {
 export async function DetailPanel({ itemId }: { itemId: string | null }) {
   const key = parseItemKey(itemId);
   if (!key) return null;
-  const [repo, notes, timeZone, clock] = await Promise.all([getItemsRepo(), getNotesRepo(), getTimeZone(), getClock()]);
+  const [repo, notes, timeZone, clock] = await Promise.all([getReadRepo(), getNotesRepo(), getTimeZone(), getClock()]);
   const view = await loadDetail(repo, key, await getNow(), timeZone, clock);
   if (!view) return <MissingItem />;
   const linked = await linkedNotes(notes, view.notesFor);
