@@ -99,8 +99,14 @@ export default function HelpPage() {
       <section aria-labelledby="views">
         <h2 id="views">Views</h2>
         <p>
-          One set of items, seen several ways. Today and any other day show a time grid, with the hours down the page, or a
-          plain list. The Week is the same grid, seven days side by side. Pick an area or a tag and every view narrows to it.
+          One set of items, seen several ways. The Day shows a time grid, with the hours down the page, or a plain list. The
+          Week is the same grid, seven days side by side, or three on a narrow screen. The Month shows every day of the
+          month. The side panel switches between them, and its small month jumps to any day.
+        </p>
+        <p>
+          Untick an area in the side panel to hide its items on every view; press <Cap>A</Cap> then its number to see that
+          area alone. Each tag has a page of its own. Ctrl K also offers item actions and display settings such as theme
+          and density.
         </p>
         <dl className={grid}>
           {PLACES.map((p) => (
@@ -166,8 +172,8 @@ export default function HelpPage() {
       <section aria-labelledby="print">
         <h2 id="print">Printing</h2>
         <p>
-          Use your browser&rsquo;s Print on Today or any day, the Week, a list or a note. The page prints as ink on white,
-          without the side bar or buttons, each day on its own page, with done items left hollow.
+          Use your browser&rsquo;s Print on a day, the Week, Done, a list or a note. The page prints as ink on white,
+          without the side panel or buttons. On Done, each day starts a new page.
         </p>
       </section>
 
@@ -180,8 +186,8 @@ export default function HelpPage() {
             means the day you meant. At most 200 lines wait, and ones older than 30 days are removed.
           </li>
           <li>
-            <strong>Pages you looked at lately stay readable.</strong> Today, Week, Month, Due, Done, Inbox, lists, notes and
-            tags open from a saved copy for up to seven days, marked as saved. Other changes need a connection, and Axiis says
+            <strong>Pages you looked at lately stay readable.</strong> Day, Week, Month, Due, Done, Inbox, lists, notes, tags
+            and search open from a saved copy for up to seven days, marked as saved. Other changes need a connection, and Axiis says
             so rather than losing them.
           </li>
           <li>
@@ -194,8 +200,9 @@ export default function HelpPage() {
       <section aria-labelledby="desktop">
         <h2 id="desktop">Desktop app</h2>
         <p>
-          Axiis also runs as a Windows app. It shows the same Axiis in its own window, keeps a list for today in the tray,
-          reminds you before each timed item while it runs there, and opens an item in a window of its own. Get it from the{" "}
+          Axiis also runs as a Windows app. It shows the same Axiis in its own window, can open an item in a window of its own,
+          and keeps today&rsquo;s items in the tray, where a line opens that item. While it runs there it reminds you ten
+          minutes before each timed item; Settings turns reminders off. Get it from the{" "}
           <a href="https://github.com/MikhosCedric/axiis/releases/latest">releases page</a>. The installer is not signed yet, so
           Windows may ask you to confirm before it runs.
         </p>

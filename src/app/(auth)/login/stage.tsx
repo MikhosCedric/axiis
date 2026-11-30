@@ -1,45 +1,51 @@
 import type { CSSProperties } from "react";
+import type { AreaColor } from "@/domain/area-color";
+import { scaleOf } from "@/features/calendar/grid-layout";
+import { packSample } from "@/features/landing/grid-pack";
+import { MiniBlock, MiniChip, TimeGrid } from "@/features/landing/mini-grid";
 import { Glyph } from "@/features/today/glyph";
+import type { BeamState } from "@/features/today/model";
+import { formatMinutes, type Clock } from "@/lib/clock";
 import styles from "./stage.module.css";
 
 /**
- * What sits beside the sign-in sheet on a wide window: a sheet of the day as the app draws it, with loose pieces
- * of the score floating around it. It is decoration only (`aria-hidden`, no focusable parts) and carries sample
- * lines, nothing from anyone's account. Its motion is CSS; the shared public script parts the layers from the
- * pointer (`data-parallax`) and pauses the loops while the stage is out of view (`data-loop`).
+ * What sits beside the sign-in sheet on a wide window: a sheet of the days as the app draws them (hours down the
+ * page, days as columns, soft blocks in their area's colour, the line for now), with loose pieces floating around
+ * it. It is decoration only (`aria-hidden`, no focusable parts) and carries sample lines, nothing from anyone's
+ * account. Its motion is CSS; the shared public script parts the layers from the pointer (`data-parallax`) and
+ * pauses the loops while the stage is out of view (`data-loop`).
  */
 const vars = (v: Record<string, number | string>) => v as CSSProperties;
 
-type Beam = { title: string; at: string; x: number; w: number; state: "planned" | "done" | "live"; type?: "task" | "event" | "checklist" };
+const at = (h: number, m = 0) => h * 60 + m;
+const NOW = at(11, 35);
+/** The sheet's hours, 9:00 to just before 15:00 (so no hour label sits on its foot), on the real grid's scale. */
+const SCALE = scaleOf(at(9), at(14, 50), 40);
 
-/** Position and width are percentages of the hour axis, which runs 9 AM to 3 PM. */
-const STAVES: { name: string; beams: Beam[] }[] = [
+type Sample = { id: string; title: string; start: number; end: number; state: BeamState; area: AreaColor };
+
+const DAYS: { head: string; today?: true; anyTime?: { title: string; area: AreaColor }; blocks: Sample[] }[] = [
   {
-    name: "Work",
-    beams: [
-      { title: "Standup", at: "9:30", x: 3, w: 9, state: "done", type: "event" },
-      { title: "Write the launch brief", at: "10:15", x: 23, w: 28, state: "planned" },
-      { title: "Design sync", at: "1:00", x: 63, w: 18, state: "planned", type: "event" },
+    head: "Today",
+    today: true,
+    anyTime: { title: "Packing list", area: "ochre" },
+    blocks: [
+      { id: "landlord", title: "Call the landlord", start: at(9, 15), end: at(9, 45), state: "done", area: "ochre" },
+      { id: "brief", title: "Write the launch brief", start: at(10), end: at(11), state: "done", area: "indigo" },
+      { id: "walk", title: "Walk to the park", start: at(11, 15), end: at(12), state: "live", area: "sage" },
+      { id: "sync", title: "Design sync", start: at(13), end: at(13, 45), state: "planned", area: "indigo" },
+      { id: "run", title: "Run", start: at(14), end: at(14, 45), state: "planned", area: "sage" },
     ],
   },
   {
-    name: "Home",
-    beams: [
-      { title: "Call the landlord", at: "9:45", x: 10, w: 15, state: "done" },
-      { title: "Packing list", at: "12:30", x: 52, w: 24, state: "planned", type: "checklist" },
-    ],
-  },
-  {
-    name: "Health",
-    beams: [
-      { title: "Stretch", at: "10:00", x: 16, w: 12, state: "done" },
-      { title: "Walk to the park", at: "11:45", x: 39, w: 26, state: "live" },
-      { title: "Run", at: "2:00", x: 78, w: 16, state: "planned" },
+    head: "Tomorrow",
+    blocks: [
+      { id: "stretch", title: "Stretch", start: at(9), end: at(9, 30), state: "planned", area: "sage" },
+      { id: "review", title: "Review the draft", start: at(10), end: at(11, 30), state: "planned", area: "indigo" },
+      { id: "lunch", title: "Lunch with Ana", start: at(12, 30), end: at(13, 30), state: "planned", area: "ochre" },
     ],
   },
 ];
-
-const HOURS = ["9", "10", "11", "12", "1", "2"];
 
 /** Loose fragments behind the sheet, far (0) to near (2): how far each layer parts from the pointer, and how plainly it is drawn. */
 const DRIFT: { reach: number; pieces: { form: "staff" | "ledger" | "barline" | "head" | "final"; x: string; y: string; w?: string }[] }[] = [
@@ -68,7 +74,7 @@ const DRIFT: { reach: number; pieces: { form: "staff" | "ledger" | "barline" | "
   },
 ];
 
-export function SignInStage() {
+export function SignInStage({ clock }: { clock: Clock }) {
   return (
     <div className={styles.stage} aria-hidden="true" data-loop="">
       {DRIFT.map((depth, d) => (
@@ -81,41 +87,29 @@ export function SignInStage() {
 
       <div className={styles.layer} data-parallax="7">
         <div className={styles.sheet}>
-          <div className={styles.axis}>
-            <span className={styles.today}>Today</span>
-            <span className={styles.hours}>
-              {HOURS.map((h) => (
-                <span key={h} className="tabular">
-                  {h}
-                </span>
-              ))}
-            </span>
-          </div>
-
-          <div className={styles.staves}>
-            {STAVES.map((staff, s) => (
-              <div key={staff.name} className={styles.stave} style={vars({ "--s": s })}>
-                <span className={styles.name}>{staff.name}</span>
-                <span className={styles.track}>
-                  {staff.beams.map((b, i) => (
-                    <span
-                      key={b.title}
-                      className={`${styles.beam} ${b.state === "live" ? styles.live : ""}`}
-                      style={vars({ "--x": `${b.x}%`, "--w": `${b.w}%`, "--i": s * 3 + i })}
-                    >
-                      <span className={styles.label}>
-                        {b.title} <span className="tabular">{b.at}</span>
-                      </span>
-                      <Glyph type={b.type ?? "task"} state={b.state} className={styles.glyph} />
-                    </span>
-                  ))}
-                </span>
-              </div>
-            ))}
-            <span className={styles.now}>
-              <span className={`${styles.flag} tabular`}>11:52</span>
-            </span>
-          </div>
+          <TimeGrid
+            scale={SCALE}
+            clock={clock}
+            anyLabel="Any time"
+            now={{ minutes: NOW, column: 0, label: formatMinutes(NOW, clock) }}
+            columns={DAYS.map((day, d) => ({
+              key: day.head,
+              head: day.head,
+              today: day.today,
+              anyTime: day.anyTime && <MiniChip title={day.anyTime.title} area={day.anyTime.area} />,
+              children: packSample(day.blocks, SCALE).map((b, i) => (
+                <MiniBlock
+                  key={b.id}
+                  block={b}
+                  clock={clock}
+                  area={b.area}
+                  state={b.state}
+                  className={styles.block}
+                  style={vars({ "--i": d * 6 + i })}
+                />
+              )),
+            }))}
+          />
         </div>
       </div>
 
