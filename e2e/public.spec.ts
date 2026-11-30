@@ -204,6 +204,10 @@ test("Help is public and covers capture words, keys, offline, the desktop app an
   // The key list is the app's own table, not a copy: its Go-to chords are there.
   await expect(page.getByText("Go to Done")).toBeVisible();
   await expect(page.getByText(/!/)).toHaveCount(0);
+  // Views are switched in the side panel (ADR-0004), and nothing promises what PRODUCT.md rules out.
+  await expect(page.getByText(/The side panel switches between them/)).toBeVisible();
+  await expect(page.getByText("Add an item to that day")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText(/overdue|streak|each day on its own page/i);
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
 });
 
@@ -213,7 +217,17 @@ test("the changelog is public, newest first, and linked from the footer", async 
   const dates = await page.locator("main time").evaluateAll((els) => els.map((e) => e.getAttribute("datetime")!));
   expect(dates.length).toBeGreaterThan(5);
   expect(dates).toEqual([...dates].sort().reverse());
+  await expect(page.getByRole("heading", { level: 2, name: "A time grid and a side panel" })).toBeVisible();
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Changelog" })).toHaveAttribute("href", "/changelog");
+});
+
+test("sign-in draws the time grid beside the form, not the retired Score", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/login");
+  const stage = page.locator("main > [aria-hidden='true']").first();
+  await expect(stage.getByText("Any time")).toBeVisible();
+  await expect(stage.getByText("Walk to the park")).toBeVisible();
+  await expect(stage.getByText("Health")).toHaveCount(0);
 });
 
 test("the sitemap lists Help and the changelog, and the manifest offers shortcuts and a share target", async ({ request }) => {

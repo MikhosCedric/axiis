@@ -53,7 +53,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
   {
     where: "Anywhere",
     shortcuts: [
-      { chords: [k(PALETTE_KEY, { mod: true })], does: "Search, jump to a page or date, or capture", handler: "global" },
+      { chords: [k(PALETTE_KEY, { mod: true })], does: "Search, jump to a page or date, capture, act on an item, or change a display setting", handler: "global" },
       { chords: [k(HELP_KEY)], does: "Open the Guide: this page, then every shortcut", handler: "global" },
       { chords: [k("Escape")], does: "Close search or this list", handler: "dialog" },
       { chords: [k(CAPTURE_KEY)], does: "Capture: the page's capture field, or search where a page has none", handler: "capture" },
@@ -143,6 +143,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { chords: [k("Home"), k("End")], does: "The first or last day of that week", handler: "month-grid" },
       { chords: [k("PageUp"), k("PageDown")], does: "The same day a month earlier or later", handler: "month-grid" },
       { chords: [k("Enter")], does: "Open the day", handler: "month-grid" },
+      { chords: [k("+")], does: "Add an item to that day", handler: "month-grid" },
     ],
   },
   {
@@ -238,6 +239,7 @@ const SPOKEN: Record<string, string> = {
   "[": "Left bracket",
   "]": "Right bracket",
   ".": "Full stop",
+  "+": "Plus",
   ContextMenu: "Menu key",
 };
 

@@ -38,7 +38,7 @@ A solo productivity web app. One connected set of items, shown through many view
 
 **Today**: the view of one local day: timed items in that day's range, day-only items on that date, and everything unscheduled.
 
-**Grid**: the time grid the Day and the Week are drawn on (ADR-0004): hours down the page, days as columns, Any time as a row above the hours. **Block**: an item with a time, drawn on the grid as a rectangle tinted with its area's colour; the small mark inside it is its line form and its done tick. **List**: the Day as a plain agenda, the other choice of its one view switch. **Score**: the earlier Day, drawn as parallel staves, one per area, on one hour axis. Retired from the app; the public landing page still draws one.
+**Grid**: the time grid the Day and the Week are drawn on (ADR-0004): hours down the page, days as columns, Any time as a row above the hours. **Block**: an item with a time, drawn on the grid as a rectangle tinted with its area's colour; the small mark inside it is its line form and its done tick. **List**: the Day as a plain agenda, the other choice of its one view switch. **Score**: the earlier Day, drawn as parallel staves, one per area, on one hour axis. Retired: the app, the landing page and the sign-in page draw the grid instead.
 
 **Inbox**: the one name for the pile of open items with no day, as a page (`/inbox`) and as the tray under the grid of the Day and the Week, and under the List. Captured, safe, and never late. Never "Waiting", "unplanned" or "unscheduled" on screen (`unscheduled` is the code's word for the schedule). Dragging an item from the tray onto a day plans it for that time.
 
