@@ -1,5 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { publicEnv } from "@/lib/env";
 
 /** Supabase client for Server Components, Server Functions and Route Handlers, acting as the signed-in user. */
@@ -18,3 +20,16 @@ export async function createClient() {
     },
   });
 }
+
+/**
+ * Server only. One client and one session check per request: the signed-in user's id with the client acting
+ * as them, or null when there is no session. The items, areas and notes repos, the deletion request and the
+ * outbox owner all start here, so a page and its layout check the session once (it can be a round trip to
+ * Supabase Auth), not once each.
+ */
+export const getSignedIn = cache(async (): Promise<{ client: SupabaseClient; userId: string } | null> => {
+  const client = await createClient();
+  const { data } = await client.auth.getClaims();
+  const sub = data?.claims?.sub;
+  return typeof sub === "string" ? { client, userId: sub } : null;
+});

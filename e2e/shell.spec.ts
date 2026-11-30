@@ -67,6 +67,25 @@ test.describe("the rail", () => {
     expect((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000).toBe(7);
   });
 
+  signedIn("a day in the small month goes there in the page, by click and by Enter", async ({ page }) => {
+    await page.goto("/today");
+    await hydrated(page);
+    // A full page load would drop this mark: the day links navigate in the page, as Link did.
+    await page.evaluate(() => ((window as unknown as { kept: boolean }).kept = true));
+    const month = page.getByRole("navigation", { name: "Primary" }).getByRole("group", { name: /^[A-Z][a-z]+ \d{4}$/ });
+    const today = month.getByRole("link", { name: /, today/ });
+    const date = await today.getAttribute("data-date");
+    await today.focus();
+    await page.keyboard.press("ArrowRight");
+    const next = await page.evaluate(() => document.activeElement?.getAttribute("data-date"));
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/day/${next}$`));
+    await month.locator(`a[data-date="${date}"]`).click();
+    await expect(page).toHaveURL(/\/today$|\/day\//);
+    await expect(month.locator(`a[data-date="${date}"]`)).toHaveAttribute("aria-current", "date");
+    expect(await page.evaluate(() => (window as unknown as { kept?: boolean }).kept)).toBe(true);
+  });
+
   test("one search field at the top opens the palette", async ({ page }) => {
     await page.goto("/dev/palette");
     await hydrated(page);

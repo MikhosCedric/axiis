@@ -9,7 +9,7 @@ import { WeekView } from "@/features/week/week-view";
 import { filterWeek } from "@/features/filter/apply";
 import { getFilter } from "@/features/filter/server";
 import { TagColorsProvider } from "@/features/tags/tag-colors";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 import { getLeftover } from "@/features/day/leftover-server";
 import { getTodayDate } from "@/features/day/server";
 import { parseLocalDate } from "@/lib/dates";
@@ -24,7 +24,7 @@ export default async function WeekPage({ params, searchParams }: PageProps<"/wee
   const date = parseLocalDate((await params).date);
   if (!date) notFound();
   const { itemId } = readDayQuery(await searchParams);
-  const [data, filter, repo, today] = await Promise.all([getWeek(date), getFilter(searchParams, true), getItemsRepo(), getTodayDate()]);
+  const [data, filter, repo, today] = await Promise.all([getWeek(date), getFilter(searchParams, true), getReadRepo(), getTodayDate()]);
   const leftover = await getLeftover(today, filter);
   const calendar = await weekCalendar(repo, filterWeek(data, filter));
   return (

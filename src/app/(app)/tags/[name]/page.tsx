@@ -8,9 +8,9 @@ import { deleteTagAction, renameTagAction, setTagColorAction } from "@/features/
 import { loadTagged } from "@/features/tags/commands";
 import { tagFromSegment } from "@/features/tags/model";
 import { TaggedView } from "@/features/tags/tagged-view";
-import { getItemsRepo } from "@/lib/items";
+import { getReadRepo } from "@/lib/items";
 
-const load = cache(async (segment: string) => loadTagged(await getItemsRepo(), tagFromSegment(segment), await getTimeZone(), await getClock()));
+const load = cache(async (segment: string) => loadTagged(await getReadRepo(), tagFromSegment(segment), await getTimeZone(), await getClock()));
 
 export async function generateMetadata({ params }: PageProps<"/tags/[name]">): Promise<Metadata> {
   const data = await load((await params).name);
