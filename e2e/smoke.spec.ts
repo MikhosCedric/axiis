@@ -1,0 +1,59 @@
+import { expect, test } from "@playwright/test";
+import { hydrated, signedIn } from "./session";
+
+// The main flows in a few steps, tagged @smoke so the Firefox and WebKit projects (playwright.config.ts) run only
+// these, while Chrome or Edge runs them with the rest of the suite. Titles carry the browser's name and a stamp, so
+// every engine can run this file at once against the one in-memory account without reading another's rows.
+
+test("@smoke the sign-in page loads and takes an address", async ({ page }) => {
+  await page.goto("/login");
+  await hydrated(page);
+  await expect(page.getByText("New here? The same link makes your account.")).toBeVisible();
+  const email = page.getByLabel("Email address");
+  await email.fill("someone@example.com");
+  await expect(email).toHaveValue("someone@example.com");
+  await expect(page.getByRole("button", { name: "Email me a sign-in link" })).toBeEnabled();
+});
+
+signedIn("@smoke capture an item, open it in the panel and mark it done", async ({ page, browserName }) => {
+  const title = `Smoke ${browserName} ${Date.now()}`;
+  await page.goto("/today");
+  await hydrated(page);
+  const field = page.getByLabel("Capture anything");
+  await field.fill(title);
+  await field.press("Enter");
+  await expect(field).toHaveValue("");
+  await expect(page.getByText(title).first()).toBeVisible();
+
+  await page.goto("/inbox");
+  await hydrated(page);
+  const list = page.getByRole("region", { name: "Items with no day", exact: true });
+  await list.getByText(title, { exact: true }).click();
+  await expect(page).toHaveURL(/[?&]item=[0-9a-f-]{36}/);
+  const details = page.getByRole("complementary", { name: "Details" }).first();
+  await expect(details.getByRole("textbox", { name: "Title" })).toHaveValue(title);
+
+  // The box is drawn by a glyph over a visually hidden input, so it is ticked from the keyboard.
+  const tick = details.getByRole("checkbox", { name: `Done: ${title}` });
+  await tick.focus();
+  await page.keyboard.press("Space");
+  await expect(tick).toBeChecked();
+  await page.reload();
+  await expect(page.getByRole("complementary", { name: "Details" }).first().getByRole("checkbox", { name: `Done: ${title}` })).toBeChecked();
+});
+
+for (const [path, name] of [
+  ["/today", /./],
+  ["/day/2026-03-11", /11 March/],
+  ["/week", /./],
+  ["/month", /./],
+] as const) {
+  signedIn(`@smoke ${path} draws its page`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto(path);
+    await hydrated(page);
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+}

@@ -516,7 +516,7 @@ export function PaletteBody({
       </div>
 
       <div className="flex items-center gap-4 border-t border-rule-soft px-4 py-2 text-[13px] text-ink-2">
-        <p id={`${id}-status`} role="status" className="min-h-5 min-w-0 flex-1 truncate">
+        <p id={`${id}-status`} role="status" className="min-h-5 min-w-0 flex-1 truncate max-rail:whitespace-normal">
           {status}
         </p>
         <p aria-hidden="true" className="flex-none text-ink-3 max-rail:hidden">
