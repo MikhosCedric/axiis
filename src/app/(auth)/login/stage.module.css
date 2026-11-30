@@ -1,8 +1,8 @@
 /*
- * The sign-in stage: a sheet of the day with loose pieces of the score floating around it. Everything is drawn at
- * rest first, so with reduced motion (or no script) the page is complete and still. Motion is added on top, under
- * `prefers-reduced-motion: no-preference`: the sheet settles, the beams are ruled in one after another, now is
- * drawn down through the staves, the chips arrive on a spring and then bob, and one chip types a capture.
+ * The sign-in stage: a sheet of the time grid with loose pieces floating around it. Everything is drawn at rest
+ * first, so with reduced motion (or no script) the page is complete and still. Motion is added on top, under
+ * `prefers-reduced-motion: no-preference`: the sheet settles, the blocks are drawn in one after another, the
+ * chips arrive on a spring and then bob, and one chip types a capture.
  *
  * Text only ever moves (transform, blur); it is never faded, so no scan reads it half-transparent.
  */
@@ -96,128 +96,6 @@
     0 1px 1px light-dark(rgb(28 27 34 / 0.08), rgb(0 0 0 / 0.4)),
     0 8px 18px -8px light-dark(rgb(28 27 34 / 0.16), rgb(0 0 0 / 0.5)),
     0 36px 64px -28px light-dark(rgb(28 27 34 / 0.28), rgb(0 0 0 / 0.6));
-}
-
-.axis {
-  display: grid;
-  grid-template-columns: 4.6rem 1fr;
-  align-items: end;
-  padding-bottom: 0.55rem;
-}
-
-.today {
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.015em;
-  color: var(--ink);
-}
-
-.hours {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  color: var(--ink-3);
-}
-
-.hours > span {
-  padding-left: 4px;
-}
-
-.staves {
-  position: relative;
-}
-
-.stave {
-  position: relative;
-  display: grid;
-  grid-template-columns: 4.6rem 1fr;
-  align-items: stretch;
-  height: 5.6rem;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.name {
-  align-self: center;
-  font-family: var(--font-bricolage), system-ui, sans-serif;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--ink);
-}
-
-/* Five faint lines, and a barline at every hour. */
-.track {
-  position: relative;
-  background:
-    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px) 0 0 / calc(100% / 6) 100%,
-    repeating-linear-gradient(to bottom, var(--rule-soft) 0 1px, transparent 1px 6px) 0 50% / 100% 25px no-repeat;
-}
-
-.beam {
-  position: absolute;
-  top: 50%;
-  left: var(--x);
-  width: var(--w);
-  translate: 0 -62%;
-}
-
-.label {
-  position: absolute;
-  bottom: calc(100% + 1px);
-  left: 0;
-  max-width: 14rem;
-  overflow: hidden;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.15;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--ink);
-  text-shadow:
-    0 0 4px var(--sheet),
-    0 0 8px var(--sheet);
-}
-
-.label > span {
-  color: var(--ink-3);
-}
-
-.live .label {
-  font-weight: 700;
-}
-
-.beam > .glyph {
-  width: 100%;
-}
-
-/* Now: a verdigris rule through every staff, with its clock flag in the axis. */
-.now {
-  position: absolute;
-  top: -1.35rem;
-  bottom: 0;
-  left: calc(4.6rem + (100% - 4.6rem) * 0.505);
-  width: 2px;
-  background: var(--accent);
-  transform-origin: top;
-  pointer-events: none;
-}
-
-.flag {
-  position: absolute;
-  top: -2px;
-  left: 50%;
-  translate: -50% -100%;
-  border-radius: 4px;
-  background: var(--accent);
-  padding: 4px 6px;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  color: var(--on-accent);
 }
 
 /* ---- the chips floating off the sheet ---- */
@@ -374,34 +252,9 @@
     animation: settle 1100ms var(--ease-axiis) both;
   }
 
-  .axis,
-  .stave {
-    animation: ruled 800ms var(--ease-axiis) calc(280ms + var(--s, 0) * 110ms) both;
-  }
-
-  .beam,
+  .block,
   .stripBeam {
     animation: draw 760ms var(--ease-axiis) calc(620ms + var(--i) * 95ms) both;
-  }
-
-  .live .glyph {
-    animation: breathe 2.8s ease-in-out 2.2s infinite;
-  }
-
-  .now {
-    animation: drop 900ms var(--ease-axiis) 1.5s both;
-  }
-
-  .now .flag {
-    animation: pop 520ms var(--ease-spring) 2.1s both;
-  }
-
-  /* Now creeps, as it does in the app: a few pixels either way over a long minute. */
-  .now::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    animation: creep 26s ease-in-out 2.4s infinite alternate;
   }
 
   .drift .piece {
@@ -429,9 +282,7 @@
 
   [data-offscreen] .bob,
   [data-offscreen] .piece,
-  [data-offscreen] .typed,
-  [data-offscreen] .now::after,
-  [data-offscreen] .live .glyph {
+  [data-offscreen] .typed {
     animation-play-state: paused;
   }
 }
@@ -444,36 +295,9 @@
   }
 }
 
-@keyframes ruled {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
 @keyframes draw {
   from {
     clip-path: inset(-8px 100% -8px 0);
-  }
-}
-
-@keyframes drop {
-  from {
-    transform: scaleY(0);
-  }
-}
-
-@keyframes pop {
-  from {
-    scale: 0.4;
-  }
-}
-
-@keyframes creep {
-  from {
-    translate: -7px 0;
-  }
-  to {
-    translate: 9px 0;
   }
 }
 
