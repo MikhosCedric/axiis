@@ -80,6 +80,8 @@ const tagList = (raw: unknown) => z.array(tagRow).parse(raw);
 const itemTagRow = z.object({ item_id: z.uuid(), tags: tagRow });
 const COUNT_PAGE = 1000;
 const UNIQUE_VIOLATION = "23505";
+/** PostgREST's "no such function in the schema cache", and Postgres's "function does not exist". */
+const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
 
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseItemsRepo implements ItemsRepo {
@@ -133,7 +135,23 @@ export class SupabaseItemsRepo implements ItemsRepo {
     };
   }
 
+  /**
+   * One call to `open_counts_by_area` (migration 0015), which counts in the database and answers one row per
+   * area. Until that migration is applied the function is missing, and the counts come from reading the
+   * matching area ids instead.
+   */
   async openCountByArea(range: DayRange): Promise<Record<string, number>> {
+    const result = await this.db.rpc("open_counts_by_area", {
+      p_from: range.from.toISOString(),
+      p_to: range.to.toISOString(),
+      p_date: range.date,
+    });
+    if (result.error && MISSING_FUNCTION.has(result.error.code ?? "")) return this.openCountByAreaFromRows(range);
+    const rows = unwrap("openCountByArea", result, (raw) => z.array(z.object({ area_id: z.uuid(), open: z.number().int() })).parse(raw));
+    return Object.fromEntries(rows.map((r) => [r.area_id, r.open]));
+  }
+
+  private async openCountByAreaFromRows(range: DayRange): Promise<Record<string, number>> {
     const timed = `and(start_at.gte.${range.from.toISOString()},start_at.lt.${range.to.toISOString()})`;
     const waiting = "and(start_at.is.null,scheduled_on.is.null,parent_id.is.null)";
     const rows = await readAll(
