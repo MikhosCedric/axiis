@@ -278,6 +278,14 @@ test.describe("the Week's Inbox strip", () => {
     await page.mouse.up();
     await expect(tray.getByText("Drop here to clear its day")).toHaveCount(0);
   });
+
+  test("an Inbox item in brief says it has no day, rather than naming today", async ({ page }) => {
+    await open(page);
+    await page.locator('[data-drop="tray"]').getByRole("button", { name: /^Renew passport/ }).first().click();
+    const peek = page.getByRole("dialog", { name: "Renew passport" });
+    await expect(peek).toContainText("No day yet, in the Inbox");
+    await expect(peek).not.toContainText("March, any time");
+  });
 });
 
 test.describe("calendar grid, where it opens", () => {

@@ -73,12 +73,42 @@ jobs:
             test-results/
           retention-days: 14
 
-  # One check named `e2e` that passes only when every shard passed, so anything waiting on that name still works.
+  # The @smoke flows (e2e/smoke.spec.ts) in Firefox and WebKit, beside the shards, so the full suite stays on Chrome
+  # and a PR waits about as long as before.
+  e2e-engines:
+    name: e2e firefox and webkit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npx playwright test --project=firefox --project=webkit
+        env:
+          CI: "true"
+          E2E_ENGINES: "1"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-engines
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+
+  # One check named `e2e` that passes only when every shard and the other engines passed, so anything waiting on
+  # that name still works.
   e2e:
-    needs: e2e-shard
+    needs: [e2e-shard, e2e-engines]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - run: test "$RESULT" = success
+      - run: test "$RESULT" = success && test "$ENGINES" = success
         env:
           RESULT: ${{ needs.e2e-shard.result }}
+          ENGINES: ${{ needs.e2e-engines.result }}
