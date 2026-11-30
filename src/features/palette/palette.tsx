@@ -115,6 +115,11 @@ export function PaletteProvider({
     return () => setTopics((current) => (current === next ? NO_TOPICS : current));
   }, []);
   const guide = useMemo(() => ({ open: () => setOpen("help"), show }), [show]);
+  // Both context values stay the same object for the life of the shell. A page still streaming in when the
+  // shell hydrates sits in React's hidden holder; a provider above it whose value changes (a new function each
+  // render, when a guide button sets its topics or the body loads) makes React draw that page again in the
+  // browser while the holder waits for its reveal, so the document briefly holds two pages and two #capture.
+  const openPalette = useCallback(() => setOpen("palette"), []);
   useRememberVisits();
   // Read by the key listener, so a refresh that brings new areas does not reattach it and drop a pending G or A.
   const areasRef = useRef(areas);
@@ -192,7 +197,7 @@ export function PaletteProvider({
   }, [router, fetchBody]);
 
   return (
-    <OpenPalette.Provider value={() => setOpen("palette")}>
+    <OpenPalette.Provider value={openPalette}>
       <GuideContext.Provider value={guide}>{children}</GuideContext.Provider>
       <Modal open={open === "palette" && Body !== null} onClose={() => setOpen(null)} label="Search and commands">
         {Body && (
