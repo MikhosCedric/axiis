@@ -46,6 +46,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         // The desktop shell reads these for the taskbar badge, the tray list and the reminders; nothing else uses them.
         data-inbox={badges.inbox}
         data-due={badges.due}
+        // Installed desktop apps read the due count from `data-overdue` (BADGE_SCRIPT in src-tauri/src/lib.rs), so it
+        // carries the same count until every shell in use reads `data-due`. Without it their due badge stays empty.
+        data-overdue={badges.due}
         // The lines stay plain strings so an older installed shell still draws them; the ids, in step with them, let a
         // newer shell open each line's item.
         data-tray={tray.length > 0 ? JSON.stringify(tray.map((r) => r.label)) : undefined}

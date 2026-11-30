@@ -70,8 +70,10 @@ signedIn.describe("area colours", () => {
 
   signedIn("are chosen in Settings, kept, and shown on the Day, Week, Month, detail panel and rail", async ({ page }) => {
     await colourWorkAndHome(page);
-    // The arrows sent one save per colour they passed and the button shows the last at once, so a reload can land
-    // before the last save does; kept means it reads Moss once the saves are in.
+    // The arrows send their saves one at a time, holding the newest until the one in flight lands, and the button
+    // shows the last at once. A reload while a save is in flight cancels the held one (CI run 46338159759 saved
+    // Mustard and never sent Moss), so wait until the saves are done; kept means it then reads Moss.
+    await page.waitForLoadState("networkidle");
     await expect(async () => {
       await page.reload();
       await expect(page.getByRole("button", { name: "Colour for Home: Moss" })).toBeVisible({ timeout: 1000 });
