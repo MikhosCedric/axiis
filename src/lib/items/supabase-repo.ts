@@ -136,7 +136,7 @@ export class SupabaseItemsRepo implements ItemsRepo {
   }
 
   /**
-   * One call to `open_counts_by_area` (migration 0014), which counts in the database and answers one row per
+   * One call to `open_counts_by_area` (migration 0015), which counts in the database and answers one row per
    * area. Until that migration is applied the function is missing, and the counts come from reading the
    * matching area ids instead.
    */
