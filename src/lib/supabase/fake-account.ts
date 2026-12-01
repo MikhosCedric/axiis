@@ -136,7 +136,7 @@ function createAccount(kind: FakeAccountKind) {
   if (kind === "settings") fake.tag(id(2), "travel");
   // One tag across two areas, for the tag colour and tag filter tests.
   if (kind === "filters") for (const each of [id(22), id(23)]) fake.tag(each, "errands");
-  const notesStore: NotesStore = { items, bodyText: new Map(), links: [] };
+  const notesStore: NotesStore = { items, bodyText: new Map(), links: [], tagged: fake };
   for (const i of items) if (i.type === "note") notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
