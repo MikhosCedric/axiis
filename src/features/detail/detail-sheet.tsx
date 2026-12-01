@@ -26,6 +26,7 @@ import { RepeatRows } from "./repeat-control";
 import { addDays } from "@/lib/dates";
 import { Row, rowButton } from "./rows";
 import { SkippedDates } from "./skipped-dates";
+import { LatelySection } from "@/features/habits/lately-section";
 import { Subtasks } from "./subtasks";
 import { DateRow, TimeRow } from "./time-row";
 import { formatDayIn, formatDayShort } from "@/features/today/format";
@@ -477,6 +478,7 @@ export function DetailSheet({
         {eventHint ?? status}
       </p>
 
+      {view.lately && <LatelySection lately={view.lately} />}
       {isSeries && <SkippedDates skipped={repeat.skipped} restore={restore} />}
       {isOccurrence && <SkippedDates skipped={repeat.otherSkipped} restore={restore} other />}
 

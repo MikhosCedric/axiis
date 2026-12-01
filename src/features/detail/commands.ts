@@ -117,7 +117,22 @@ export async function loadDetail(
   const on = byName((await repo.tagsForItems([owner as ItemId]))[owner] ?? []).map((t) => t.name);
   const today = toLocalDate(now, timeZone);
   const skipped = overrides.flatMap((o) => (o.status === "dropped" && o.recurrence.kind === "override" ? [o.recurrence.originalOn] : []));
-  return buildDetail({ item, series, areas, subtasks, parent, timeZone, clock, today, skipped, tags: { on, known: byUse(known), colors: tagColors(known) } });
+  const marks = overrides.flatMap((o) =>
+    o.recurrence.kind === "override" ? [{ originalOn: o.recurrence.originalOn, status: o.status, on: firstDay(o.schedule, timeZone) }] : [],
+  );
+  return buildDetail({
+    item,
+    series,
+    areas,
+    subtasks,
+    parent,
+    timeZone,
+    clock,
+    today,
+    skipped,
+    marks,
+    tags: { on, known: byUse(known), colors: tagColors(known) },
+  });
 }
 
 export async function renameItem(
