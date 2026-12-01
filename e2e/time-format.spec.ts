@@ -29,9 +29,9 @@ signedIn.describe("time format", () => {
     await page.goto("/inbox");
     const field = page.locator("#capture");
     await field.fill(`${TITLE} 2099-03-10 21:30 for 45m`);
-    await expect(page.locator("#capture-preview")).toHaveText(/Tuesday 10 March, 9:30\sPM to 10:15\sPM$/);
+    await expect(page.locator("#capture-preview")).toHaveText(/Tuesday 10 March 2099, 9:30\sPM to 10:15\sPM$/);
     await field.press("Enter");
-    await expect(page.locator("#capture-status")).toHaveText(/Planned for Tuesday 10 March, 9:30\sPM to 10:15\sPM\./);
+    await expect(page.locator("#capture-status")).toHaveText(/Planned for Tuesday 10 March 2099, 9:30\sPM to 10:15\sPM\./);
 
     await page.goto("/day/2099-03-10");
     const beam = page.getByRole("button", { name: new RegExp(`^${TITLE}[ ,].*9:30\\sPM.*10:15\\sPM`) });

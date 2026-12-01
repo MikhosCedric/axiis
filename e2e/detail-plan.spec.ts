@@ -172,7 +172,7 @@ test("detail: one occurrence moves on its own with This one, and All of them kee
   // The harness reads the real clock, and the app says "today" or "tomorrow" for those two days, so the target is far off.
   await details(page).getByLabel("Another day").fill("2099-06-10");
   await details(page).getByRole("button", { name: "Move", exact: true }).click();
-  await expect(status(page, "This one moved to Wednesday 10 June.")).toBeVisible();
+  await expect(status(page, "This one moved to Wednesday 10 June 2099.")).toBeVisible();
   await expect(planned(page)).toHaveText("Wed 10 Jun 2099");
 
   await details(page).getByText("All of them").click();

@@ -32,6 +32,7 @@ import { useClock } from "@/components/shell/clock-context";
 import { formatMinutes } from "@/lib/clock";
 import { TagField } from "@/features/tags/tag-field";
 import { reach } from "@/lib/reach";
+import { focusTarget } from "@/features/actions/context";
 
 const TYPE_WORD: Record<ItemType, string> = { task: "Task", event: "Event", note: "Note", checklist: "Checklist" };
 const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
@@ -182,6 +183,15 @@ export function DetailSheet({
   }
 
   const close = () => select(null);
+  // Deleting or skipping takes the item's row off the page with the panel, so focus would fall to the page itself.
+  // The row's neighbour is found while the row is still drawn, and takes focus once the item has gone.
+  const removeThen = (save: () => Promise<ActionResult>) => {
+    const to = neighbourOf(item.id);
+    write(save, () => {
+      if (to?.isConnected) to.focus();
+      close();
+    });
+  };
   const subtaskCount = nesting.kind === "holds-subtasks" ? nesting.subtasks.length : 0;
   const word = TYPE_WORD[item.type].toLowerCase();
   const isSeries = repeat.kind === "series";
@@ -509,14 +519,14 @@ export function DetailSheet({
                 label="Skip this one"
                 prompt="Skip this one?"
                 icon={<SkipIcon />}
-                onConfirm={() => write(() => actions.remove(item.id, "one"), close)}
+                onConfirm={() => removeThen(() => actions.remove(item.id, "one"))}
               />
             ) : (
               <ConfirmDelete
                 key="all"
                 label="Delete all of them"
                 prompt="Delete every time it repeats?"
-                onConfirm={() => write(() => actions.remove(item.id, "all"), close)}
+                onConfirm={() => removeThen(() => actions.remove(item.id, "all"))}
               />
             )}
             <ConfirmDelete
@@ -537,10 +547,20 @@ export function DetailSheet({
                   ? `Delete this and its ${subtaskCount === 1 ? "subtask" : `${subtaskCount} subtasks`}?`
                   : "Delete?"
             }
-            onConfirm={() => write(() => actions.remove(item.id), close)}
+            onConfirm={() => removeThen(() => actions.remove(item.id))}
           />
         )}
       </div>
     </div>
   );
+}
+
+/** The row drawn after the one for `key` on the page (else the one before), outside the panel, as the element that takes focus. */
+function neighbourOf(key: string): HTMLElement | null {
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-quick]")].filter((r) => !r.closest("aside"));
+  const at = rows.findIndex((r) => r.dataset.quick === key);
+  if (at === -1) return null;
+  const other = (r: HTMLElement) => r.dataset.quick !== key;
+  const next = rows.slice(at + 1).find(other) ?? rows.slice(0, at).reverse().find(other);
+  return next ? focusTarget(next) : null;
 }

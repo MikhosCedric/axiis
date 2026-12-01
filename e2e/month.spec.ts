@@ -162,7 +162,7 @@ signedIn.describe("the Month", () => {
     await expect(page.getByRole("textbox", { name: "Capture for Sunday 2 August" })).toBeVisible();
     await page.getByRole("textbox", { name: "Capture for Sunday 2 August" }).fill("Water the garden 7:30");
     await page.keyboard.press("Enter");
-    await expect(page.getByText("Planned for Sunday 2 August, 07:30.")).toBeVisible();
+    await expect(page.getByText("Planned for Sunday 2 August 2099, 07:30.")).toBeVisible();
     const mark = cell(page, /^Sunday 2 August/).getByRole("button", { name: /^07:30, Water the garden/ });
     await expect(mark).toBeVisible();
 

@@ -1,7 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_TYPES, type ItemId, type LocalDate } from "@/domain/item";
 import { area, makeItem } from "@/features/today/test-support";
-import { buildDetail, describeWhen, planOptions, progressLine, subtaskPolicy, timeFrom } from "./model";
+import { buildDetail, describeWhen, planOptions, progressLine, retimed, subtaskPolicy, timeFrom } from "./model";
+
+describe("retimed", () => {
+  const standup = { start: 570, length: 15 };
+
+  it("keeps the length when only the start was changed, so 09:30 to 09:45 moved to 11:00 ends at 11:15", () => {
+    expect(retimed(standup, "11:00", "09:45", false)).toEqual({ start: 660, length: 15 });
+  });
+
+  it("takes the end as typed once the end field was changed too", () => {
+    expect(retimed(standup, "09:00", "09:45", true)).toEqual({ start: 540, length: 45 });
+    expect(retimed(standup, "09:30", "10:30", true)).toEqual({ start: 570, length: 60 });
+  });
+
+  it("reads the fields as they are with no time before, or when they cannot be read", () => {
+    expect(retimed(null, "11:00", "", false)).toEqual({ start: 660, length: 30 });
+    expect(retimed(standup, "nope", "09:45", false)).toBeNull();
+  });
+});
 
 describe("timeFrom", () => {
   it("reads a start and an end as minutes and a length", () => {

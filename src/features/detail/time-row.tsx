@@ -5,7 +5,7 @@ import type { LocalDate } from "@/domain/item";
 import { DATE_RANGE_ERROR, FIRST_DATE, LAST_DATE, outOfRange, parseLocalDate } from "@/lib/dates";
 import { useClock } from "@/components/shell/clock-context";
 import { formatMinutes } from "@/lib/clock";
-import { timeFrom, type TimeOfDay } from "./model";
+import { retimed, type TimeOfDay } from "./model";
 import { CalendarIcon, ClockIcon, CloseIcon, DueIcon } from "./icons";
 import { Row, smallField } from "./rows";
 
@@ -40,6 +40,9 @@ export function TimeRow({
   const inner = useRef<HTMLInputElement>(null);
   const first = startRef ?? inner;
   const asked = useRef(false);
+  // The time the fields last showed as saved, and whether the end has been typed in since, so a new start alone keeps the length.
+  const shownTime = useRef(time);
+  const [endChanged, setEndChanged] = useState(false);
   const shown = timed || adding || needed;
 
   useEffect(() => {
@@ -49,13 +52,16 @@ export function TimeRow({
   }, [adding, first]);
 
   function commit() {
-    const next = timeFrom(start, end);
+    const before = shownTime.current;
+    const next = retimed(before, start, end, endChanged);
     setUnread(next === null && (start.trim() !== "" || end.trim() !== ""));
     if (!next) return;
+    setEndChanged(false);
+    shownTime.current = next;
     setStart(formatMinutes(next.start, clock));
     setEnd(formatMinutes(next.start + next.length, clock));
     setTimed(true);
-    if (time?.start !== next.start || time.length !== next.length) save(next);
+    if (before?.start !== next.start || before.length !== next.length) save(next);
   }
 
   function clockField(label: string, value: string, set: (value: string) => void, ref?: RefObject<HTMLInputElement | null>) {
@@ -86,6 +92,8 @@ export function TimeRow({
     setTimed(false);
     setAdding(false);
     setUnread(false);
+    shownTime.current = null;
+    setEndChanged(false);
     clear();
   }
 
@@ -112,7 +120,10 @@ export function TimeRow({
             <span aria-hidden="true" className="text-ink-3">
               –
             </span>
-            {clockField("Ends at", end, setEnd)}
+            {clockField("Ends at", end, (value) => {
+              setEndChanged(true);
+              setEnd(value);
+            })}
           </span>
         )}
         <button
