@@ -188,6 +188,17 @@ export function instantAt(date: LocalDate, minutes: number, timeZone: string): D
   return new Date(resolveWall(date, minutes, timeZone).at);
 }
 
+/**
+ * A new timed span on `date` from wall-clock minutes, as capture saves it: each end placed with `instantAt`.
+ * When a start the clocks skip moves past the end (02:30 to 03:00 on a spring-forward day), the end is the
+ * span's length after the start instead, so it never ends before it begins.
+ */
+export function spanAt(date: LocalDate, startMinutes: number, endMinutes: number, timeZone: string): { start: Date; end: Date } {
+  const start = instantAt(date, startMinutes, timeZone);
+  const end = instantAt(date, endMinutes, timeZone);
+  return { start, end: end > start ? end : new Date(start.getTime() + (endMinutes - startMinutes) * MINUTE) };
+}
+
 /** `instantAt`, and whether the clocks show that time at all. */
 function resolveWall(date: LocalDate, minutes: number, timeZone: string): { at: number; shown: boolean } {
   const wall = utcMidnight(date) + minutes * MINUTE;
