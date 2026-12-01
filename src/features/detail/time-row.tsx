@@ -40,7 +40,8 @@ export function TimeRow({
   const inner = useRef<HTMLInputElement>(null);
   const first = startRef ?? inner;
   const asked = useRef(false);
-  // The time the fields last showed as saved, and whether the end has been typed in since, so a new start alone keeps the length.
+  // The time the fields last showed as saved, and whether the end has been typed in while the panel is open. Until it
+  // has, a new start alone keeps the length; once it has, an end the person typed is never moved by a later start.
   const shownTime = useRef(time);
   const [endChanged, setEndChanged] = useState(false);
   const shown = timed || adding || needed;
@@ -56,7 +57,6 @@ export function TimeRow({
     const next = retimed(before, start, end, endChanged);
     setUnread(next === null && (start.trim() !== "" || end.trim() !== ""));
     if (!next) return;
-    setEndChanged(false);
     shownTime.current = next;
     setStart(formatMinutes(next.start, clock));
     setEnd(formatMinutes(next.start + next.length, clock));
