@@ -39,6 +39,20 @@ async function middle(locator: Locator) {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, box };
 }
 
+/** What the page's live regions hold for a screen reader: each one's text, leaving out what is hidden from it. */
+async function spoken(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('[role="status"], [aria-live]:not([aria-live="off"])')]
+      .filter((el) => !el.closest("[aria-hidden='true']"))
+      .map((el) => {
+        const copy = el.cloneNode(true) as HTMLElement;
+        for (const hidden of copy.querySelectorAll("[aria-hidden='true'], button")) hidden.remove();
+        return copy.textContent?.trim() ?? "";
+      })
+      .filter(Boolean),
+  );
+}
+
 async function open(page: Page, url = WEEK) {
   await page.goto(url);
   await expect(page.locator("[data-calendar-grid]")).toBeVisible();
@@ -137,8 +151,23 @@ test.describe("calendar grid", () => {
     await drag(page, from, { x: to.x, y: from.y + (await scale(page)).hour });
     await expect(block(page, /^Call the landlord 13:00, to 13:30, Thursday 12 March/)).toBeVisible();
     await expect(call).toHaveCount(0);
+    await expect(page.locator("[data-calendar-status]")).toHaveText("Call the landlord, Thursday 12 March, 13:00 to 13:30.");
+    expect(await spoken(page)).toEqual(["Call the landlord, Thursday 12 March, 13:00 to 13:30."]);
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(call).toBeVisible();
+  });
+
+  test("a move is said once, by the note that carries Undo; putting it back is still said", async ({ page }) => {
+    const moved = "Design sync, Monday 9 March, 13:15 to 14:15.";
+    await block(page, /^Design sync 13:00 to 14:00, Monday 9 March/).focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+    await expect(page.locator("[data-calendar-status]")).toHaveText(moved);
+    // Read once while the note is up: a poll would pass when the note leaves.
+    expect(await spoken(page)).toEqual([moved]);
+    await page.getByRole("button", { name: "Undo" }).click();
+    // Undo shows no note of its own, so the calendar's line says it.
+    await expect.poll(() => spoken(page)).toEqual(["Design sync, Monday 9 March, 13:00 to 14:00."]);
   });
 
   test("Escape during a drag puts the block back and opens nothing", async ({ page }) => {

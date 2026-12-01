@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Moves said once, and capture's preview on a clock-change day",
+    body: "A screen reader hears a moved block once, in the note that offers Undo. On a day the clocks go forward, the capture preview shows the time the item is saved at, not one the clocks skip.",
+  },
+  {
     date: "2026-11-28",
     title: "Due counts today",
     body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",

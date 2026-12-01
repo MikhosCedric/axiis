@@ -662,6 +662,11 @@ export type Moment = {
   begun: (minutes: number) => boolean;
   /** Where "in 2 hours" lands, see `soonAt`. */
   soon?: (after: number) => { on: LocalDate; start: number };
+  /**
+   * The wall-clock minute a time saved on `on`, `minutes` past midnight, shows
+   * once placed with `instantAt`: itself, unless the clocks skip it that day.
+   */
+  shown?: (on: LocalDate, minutes: number) => number;
 };
 
 /** How finely a start counted from now is placed: the Score's quarter hour. */
@@ -692,6 +697,7 @@ export function momentAt(now: Date, timeZone: string): Moment {
     today,
     begun: (minutes) => instantAt(today, minutes, timeZone).getTime() <= now.getTime(),
     soon: (after) => soonAt(after, now, timeZone),
+    shown: (on, minutes) => wallMinutes(instantAt(on, minutes, timeZone), timeZone),
   };
 }
 
@@ -835,11 +841,10 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
       : c.time
         ? "today"
         : null;
-  const time = c.time
-    ? c.time.length === null
-      ? formatMinutes(c.time.start, clock)
-      : `${formatMinutes(c.time.start, clock)} to ${formatMinutes(c.time.start + c.time.length, clock)}`
-    : null;
+  // Read on the clock of the day it lands on, as the save places it, so a time the clocks skip says where it went.
+  const on = c.time && full?.shown ? landsOn(c, full) : null;
+  const wall = (minutes: number) => formatMinutes(on && full?.shown ? full.shown(on, minutes) : minutes, clock);
+  const time = c.time ? (c.time.length === null ? wall(c.time.start) : `${wall(c.time.start)} to ${wall(c.time.start + c.time.length)}`) : null;
   const repeat = c.repeat;
   const lastOn = repeat?.end.kind === "monthEnd" ? monthEndOn({ ...c, repeat }, repeat.end.month, full) : null;
   const end = repeat ? endWords(repeat.end, lastOn && dayMonth(lastOn, full?.today ?? null)) : null;
@@ -853,6 +858,13 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
   return c.quoteToKeep ? `${said} (in quotes, “${c.quoteToKeep}” stays a title)` : said;
 }
 
+/** The day a timed line is saved on, as `captureTask` finds it: the day it names, else today; a repeat's first day. */
+function landsOn(c: CaptureText, moment: Moment): LocalDate {
+  const { today } = moment;
+  const from = c.day ? dayOf(c.day, today, c.weekStart) : today;
+  return c.repeat ? (seriesFor(c.repeat, from, today, passesToday(c, moment), c.weekStart)?.first ?? from) : from;
+}
+
 const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
 /** "today, 14:15 to 14:45" once the moment is known; before that, "in 2 hours". */
@@ -863,7 +875,7 @@ function soonWords(soon: CaptureSoon, clock: Clock, moment: Moment | undefined):
     return `in ${after}${soon.length === null ? "" : ` for ${plural(soon.length, "minute")}`}`;
   }
   const day = at.on === moment.today ? "today" : at.on === addDays(moment.today, 1) ? "tomorrow" : formatDayIn(at.on, moment.today);
-  const end = soon.length === null ? "" : ` to ${formatMinutes(at.start + soon.length, clock)}`;
+  const end = soon.length === null ? "" : ` to ${formatMinutes(moment.shown ? moment.shown(at.on, at.start + soon.length) : at.start + soon.length, clock)}`;
   return `${day}, ${formatMinutes(at.start, clock)}${end}`;
 }
 
