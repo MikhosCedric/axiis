@@ -1,4 +1,5 @@
 import type { ItemType, LocalDate } from "@/domain/item";
+import { addDays } from "@/lib/dates";
 
 /**
  * What the quick actions need to know about something drawn on a row, a beam,
@@ -34,12 +35,13 @@ export function canDo(item: QuickItem, action: QuickAction): boolean {
 }
 
 /** The More menu's entries, in order. */
-export type MoreEntry = "duplicate" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
+export type MoreEntry = "duplicate" | "copy" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
 
 export function moreEntries(item: QuickItem): MoreEntry[] {
   const retypable = item.type !== "note" && !item.subtask;
   return [
     "duplicate",
+    "copy",
     ...(retypable && item.type !== "event" ? (["make-event"] as const) : []),
     ...(retypable && item.type === "event" ? (["make-task"] as const) : []),
     ...(item.type !== "note" && item.series === "none" && item.day !== null ? (["inbox"] as const) : []),
@@ -134,4 +136,25 @@ export function bulkWords(count: number, state?: string): string {
 /** How many rows are chosen, as the bar for a change to many says it. */
 export function chosenWords(count: number): string {
   return `${count} chosen`;
+}
+
+/** Whether a row can carry a due date, as the detail panel's Due allows: a task or checklist that does not repeat. */
+export function takesDueDate(item: QuickItem): boolean {
+  return (item.type === "task" || item.type === "checklist") && item.series === "none";
+}
+
+/** The news after due dates change on many rows: "2 are due tomorrow.", with how many could not hold one. */
+export function dueNews(saved: number, skipped: number, day: string | null): string {
+  const said = saved === 0 ? "" : day === null ? (saved === 1 ? "1 has no due date now." : `${saved} have no due date now.`) : `${bulkWords(saved, `due ${day}`)}.`;
+  const left = skipped === 0 ? "" : skipped === 1 ? "1 cannot have a due date." : `${skipped} cannot have a due date.`;
+  return [said, left].filter(Boolean).join(" ") || "That did not save. Try again.";
+}
+
+/** The one-tap due dates, the same as the detail panel's Due by: Today, Tomorrow and a week from today. */
+export function dueChoices(today: LocalDate): { label: string; on: LocalDate }[] {
+  return [
+    { label: "Today", on: today },
+    { label: "Tomorrow", on: addDays(today, 1) },
+    { label: "Next week", on: addDays(today, 7) },
+  ];
 }

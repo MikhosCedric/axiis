@@ -8,6 +8,7 @@ import type { AreaId, ItemType } from "@/domain/item";
 import type { ActionResult } from "@/features/today/commands";
 import { ChipSelect } from "./chip-select";
 import { ConfirmDelete } from "./confirm-delete";
+import { usePanelSwitch } from "./detail-aside";
 import { GlyphCheckbox } from "./glyph-checkbox";
 import { BackIcon, CloseIcon, DueIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon } from "./icons";
 import type { ConnectedRow } from "@/features/notes/model";
@@ -27,7 +28,7 @@ import { Row, rowButton } from "./rows";
 import { SkippedDates } from "./skipped-dates";
 import { Subtasks } from "./subtasks";
 import { DateRow, TimeRow } from "./time-row";
-import { formatDayHeading, formatDayShort } from "@/features/today/format";
+import { formatDayIn, formatDayShort } from "@/features/today/format";
 import { useClock } from "@/components/shell/clock-context";
 import { formatMinutes } from "@/lib/clock";
 import { TagField } from "@/features/tags/tag-field";
@@ -116,6 +117,7 @@ export function DetailSheet({
   const { item, nesting, repeat } = view;
   const itemHref = useItemHref();
   const { select, selectedParam } = useItemSelection();
+  const switchTo = usePanelSwitch();
   // On its own page there is nothing to close and nowhere else to open it.
   const alone = usePathname().startsWith("/item/");
   const [done, setDone] = useOptimistic(item.done);
@@ -224,6 +226,12 @@ export function DetailSheet({
             (nesting.parent ? (
               <Link
                 href={itemHref(nesting.parent.id)}
+                onClick={(e) => {
+                  // A plain click is an item switch like any other, so the panel shows it is busy until the parent arrives.
+                  if (!switchTo || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0 || !nesting.parent) return;
+                  e.preventDefault();
+                  switchTo(nesting.parent.id);
+                }}
                 className="-ml-1.5 inline-flex min-w-0 items-center gap-1 rounded-md py-1 pr-2 pl-1 text-[13px] text-ink-2 hover:bg-hover active:bg-press hover:text-ink"
               >
                 <BackIcon />
@@ -378,7 +386,7 @@ export function DetailSheet({
               save={(on) =>
                 write(
                   () => actions.setFirstDay(item.id, on),
-                  () => setStatus(`It starts on ${formatDayHeading(on)} now.`),
+                  () => setStatus(`It starts on ${formatDayIn(on, view.today)} now.`),
                 )
               }
             />
@@ -417,7 +425,7 @@ export function DetailSheet({
                   { label: "Tomorrow", on: addDays(view.today, 1) },
                   { label: "Next week", on: addDays(view.today, 7) },
                 ]}
-                save={(on) => write(() => actions.setDue(item.id, on), () => setStatus(`Due ${formatDayHeading(on)}.`))}
+                save={(on) => write(() => actions.setDue(item.id, on), () => setStatus(`Due ${formatDayIn(on, view.today)}.`))}
                 clear={{
                   label: "No due date",
                   run: () => write(() => actions.setDue(item.id, null), () => setStatus("No due date now.")),
@@ -434,7 +442,7 @@ export function DetailSheet({
             view.due.on && (
               <Row icon={<DueIcon />}>
                 <span className="text-[13px] text-ink-2">Due by </span>
-                <span className="tabular">{formatDayHeading(view.due.on)}</span>
+                <span className="tabular">{formatDayIn(view.due.on, view.today)}</span>
               </Row>
             )
           )}

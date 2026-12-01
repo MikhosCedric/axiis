@@ -4,7 +4,7 @@ import { occurrenceKey } from "@/domain/item-key";
 import type { Rule } from "@/domain/recurrence";
 import { deleteItem } from "@/features/detail/commands";
 import { area, fakeRepo, makeItem } from "@/features/today/test-support";
-import { duplicateItem, restoreItems, tagChoices } from "./commands";
+import { duplicateItem, itemsText, restoreItems, setDues, tagChoices } from "./commands";
 
 const TZ = "UTC";
 const d = (s: string) => s as LocalDate;
@@ -144,5 +144,66 @@ describe("tagChoices", () => {
     fake.tag(series.id, "team");
     expect((await tagChoices(fake.repo, occurrenceKey(series.id, d("2026-10-07")), TZ))?.on).toEqual(["team"]);
     expect(await tagChoices(fake.repo, "nope", TZ)).toBeNull();
+  });
+});
+
+describe("itemsText", () => {
+  const now = new Date("2026-10-06T09:00:00Z");
+
+  it("copies items in the order given, with their lines and due date, leaving dropped lines out", async () => {
+    const list = makeItem({ title: "Pack", type: "checklist", dueOn: d("2026-10-08") });
+    const lines = [
+      makeItem({ title: "Passport", parentId: list.id, position: 0, status: "done" }),
+      makeItem({ title: "Old line", parentId: list.id, position: 1, status: "dropped" }),
+      makeItem({ title: "Adapter", parentId: list.id, position: 2 }),
+    ];
+    const other = makeItem({ title: "Call the plumber", status: "done" });
+    const fake = fakeRepo([list, ...lines, other]);
+    expect(await itemsText(fake.repo, [other.id, list.id], TZ, now)).toEqual({
+      ok: true,
+      count: 2,
+      text: "- [x] Call the plumber\n- [ ] Pack (due Thursday 8 October)\n  - [x] Passport\n  - [ ] Adapter",
+    });
+  });
+
+  it("copies one time a series happens without storing it, and leaves out keys that name nothing", async () => {
+    const series = makeItem({ title: "Standup", schedule: { kind: "day", on: d("2026-10-05") }, recurrence: { kind: "series", rule: daily } });
+    const fake = fakeRepo([series]);
+    const result = await itemsText(fake.repo, [occurrenceKey(series.id, d("2026-10-07")), "00000000-0000-4000-8000-000000000999"], TZ, now);
+    expect(result).toEqual({ ok: true, count: 1, text: "- [ ] Standup" });
+    expect(fake.items).toHaveLength(1);
+  });
+
+  it("says so when nothing is left to copy", async () => {
+    const fake = fakeRepo([]);
+    expect((await itemsText(fake.repo, ["00000000-0000-4000-8000-000000000999"], TZ, now)).ok).toBe(false);
+    expect((await itemsText(fake.repo, [], TZ, now)).ok).toBe(false);
+    expect((await itemsText(fake.repo, "nope", TZ, now)).ok).toBe(false);
+  });
+});
+
+describe("setDues", () => {
+  it("sets many due dates, gives back the old ones, and skips what cannot hold one", async () => {
+    const a = makeItem({ title: "A", dueOn: d("2026-10-01") });
+    const b = makeItem({ title: "B", type: "checklist" });
+    const event = makeItem({ title: "Sync", type: "event" });
+    const series = makeItem({ title: "Standup", schedule: { kind: "day", on: d("2026-10-05") }, recurrence: { kind: "series", rule: daily } });
+    const fake = fakeRepo([a, b, event, series]);
+    const result = await setDues(fake.repo, [a, b, event, series].map((i) => ({ id: i.id, on: "2026-10-09" })));
+    expect(result).toEqual({ ok: true, skipped: 2, before: [{ id: a.id, on: "2026-10-01" }, { id: b.id, on: null }] });
+    expect(fake.items.map((i) => i.dueOn)).toEqual(["2026-10-09", "2026-10-09", null, null]);
+
+    if (!result.ok) throw new Error(result.error);
+    expect((await setDues(fake.repo, result.before)).ok).toBe(true);
+    expect(fake.items.map((i) => i.dueOn)).toEqual(["2026-10-01", null, null, null]);
+  });
+
+  it("clears with null, and refuses a date no calendar has", async () => {
+    const a = makeItem({ dueOn: d("2026-10-01") });
+    const fake = fakeRepo([a]);
+    expect(await setDues(fake.repo, [{ id: a.id, on: null }])).toEqual({ ok: true, skipped: 0, before: [{ id: a.id, on: "2026-10-01" }] });
+    expect(fake.items[0].dueOn).toBeNull();
+    expect((await setDues(fake.repo, [{ id: a.id, on: "2026-02-30" }])).ok).toBe(false);
+    expect((await setDues(fake.repo, [])).ok).toBe(false);
   });
 });

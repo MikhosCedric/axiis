@@ -140,6 +140,10 @@ test("detail: a due date is set and cleared", async ({ page }) => {
   await due.fill("2026-10-20");
   await due.press("Enter");
   await expect(status(page, "Due Tuesday 20 October.")).toBeVisible();
+  // A date in another year names it.
+  await due.fill("2027-01-05");
+  await due.press("Enter");
+  await expect(status(page, "Due Tuesday 5 January 2027.")).toBeVisible();
 
   await details(page).getByRole("button", { name: "No due date" }).click();
   await expect(status(page, "No due date now.")).toBeVisible();
