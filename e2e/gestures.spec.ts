@@ -174,4 +174,36 @@ signedIn.describe("a change to many", () => {
     await expect(page.getByRole("button", { name: /^Read the lease/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /^Book flights to Lisbon/ })).toBeVisible();
   });
+
+  signedIn("Due sets a due date on the chosen rows that can hold one, with Undo", async ({ page }) => {
+    await openList(page);
+    await title(page, "Call the plumber").click({ modifiers: ["Control"] });
+    await title(page, "Dentist").click({ modifiers: ["Control"] });
+    await title(page, "Send the invoice").click({ modifiers: ["Control"] });
+    await page.getByRole("toolbar", { name: "3 chosen" }).getByRole("button", { name: "Due" }).click();
+    const dialog = page.getByRole("dialog", { name: "Due date for 3 items" });
+    await expect(dialog).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await dialog.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(note(page)).toHaveText("2 are due tomorrow. 1 cannot have a due date.");
+    await expect(title(page, "Call the plumber")).toContainText("Due tomorrow");
+    await expect(title(page, "Send the invoice")).toContainText("Due tomorrow");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(note(page)).toHaveText("2 are back as they were.");
+    await expect(title(page, "Send the invoice")).toContainText("Due today");
+    await expect(title(page, "Call the plumber")).not.toContainText("Due");
+  });
+
+  signedIn("Copy puts the chosen rows on the clipboard as one Markdown list", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openList(page);
+    await title(page, "Groceries").click({ modifiers: ["Control"] });
+    await title(page, "Call the plumber").click({ modifiers: ["Control"] });
+    await page.getByRole("toolbar", { name: "2 chosen" }).getByRole("button", { name: "Copy" }).click();
+    await expect(note(page)).toHaveText("2 items are copied as text.");
+    // Windows hands plain text back with CRLF line ends.
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe(
+      "- [ ] Groceries\n  - [x] Milk\n  - [ ] Eggs\n  - [ ] Coffee\n- [ ] Call the plumber",
+    );
+  });
 });

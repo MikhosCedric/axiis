@@ -36,6 +36,16 @@ const DRAWINGS = {
       <path d="M11.75 3.75v-.5a1 1 0 0 0-1-1h-7.5a1 1 0 0 0-1 1v7.5a1 1 0 0 0 1 1h.5" />
     </>
   ),
+  /** A clipboard with lines of text: Copy as text. */
+  copy: (
+    <>
+      <path d="M6.5 3.25h-1.75a1 1 0 0 0-1 1v10.5a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1V4.25a1 1 0 0 0-1-1H11.5" />
+      <rect x="6.5" y="2.25" width="5" height="2.5" rx=".75" />
+      <path d="M6.5 8.5h5M6.5 11.5h3.5" />
+    </>
+  ),
+  /** The due mark's flag: Due. */
+  due: <path d="M4.75 15.75V2.75M4.75 3.25h8.5l-2 3.25 2 3.25h-8.5" />,
   /** An event's beam, with the two ticks that close it. */
   event: <path d="M3 5.5v7M15 5.5v7M3 9h12" />,
   up: <path d="M4 11.5L9 6.5l5 5" />,

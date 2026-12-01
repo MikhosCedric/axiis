@@ -4,15 +4,17 @@ import { useRef, useState, type FormEvent, type MouseEvent, type Ref } from "rea
 import { AreaMark } from "@/components/area-mark";
 import { Floating } from "@/components/floating";
 import { dayWords, planDate, quickPlans, type PlanFor } from "@/features/inbox/model";
+import type { LocalDate } from "@/domain/item";
 import type { ActionResult } from "@/features/today/commands";
 import { reach } from "@/lib/reach";
 import { useQuick, type Patch, type Quick, type RowEntry } from "./context";
 import type { Box } from "@/lib/placement";
-import { bulkWords, canDo, chosenWords, deleteKind, type QuickItem } from "./model";
+import { copyAsText } from "./copy";
+import { bulkWords, canDo, chosenWords, deleteKind, dueChoices, dueNews, takesDueDate, type QuickItem } from "./model";
 import { QuickIcon } from "./icons";
 import type { QuickIconName } from "./icon-sprite";
 
-type Open = "plan" | "area" | "tag" | null;
+type Open = "plan" | "due" | "area" | "tag" | null;
 
 const tool =
   "inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium text-ink hover:bg-hover active:bg-press [&:active>svg]:translate-y-px pointer-coarse:h-11";
@@ -36,6 +38,7 @@ export default function Bulk() {
   // Kept as it was when opened, so a render of the bar does not move or reopen the popover.
   const [anchor, setAnchor] = useState<Box | null>(null);
   const plan = useRef<HTMLButtonElement>(null);
+  const due = useRef<HTMLButtonElement>(null);
   const area = useRef<HTMLButtonElement>(null);
   const tag = useRef<HTMLButtonElement>(null);
   if (!quick) return null;
@@ -50,7 +53,7 @@ export default function Bulk() {
   }
 
   function shut(refocus: boolean) {
-    const back = open === "plan" ? plan : open === "area" ? area : tag;
+    const back = open === "plan" ? plan : open === "due" ? due : open === "area" ? area : tag;
     setOpen(null);
     if (refocus) back.current?.focus();
   }
@@ -69,8 +72,12 @@ export default function Bulk() {
           <>
             <Tool icon="done" label={items.every((i) => i.done) ? "Open again" : "Done"} onClick={() => done(quick, entries)} />
             <Tool ref={plan} icon="plan" label="Plan" expanded={open === "plan"} onClick={(e) => show("plan", e.currentTarget)} />
+            {quick.actions.setDues && items.some(takesDueDate) && (
+              <Tool ref={due} icon="due" label="Due" expanded={open === "due"} onClick={(e) => show("due", e.currentTarget)} />
+            )}
             <Tool ref={area} icon="labels" label="Area" expanded={open === "area"} onClick={(e) => show("area", e.currentTarget)} />
             <Tool ref={tag} icon="labels" label="Tag" expanded={open === "tag"} onClick={(e) => show("tag", e.currentTarget)} />
+            {quick.actions.copyText && <Tool icon="copy" label="Copy" onClick={() => copyAll(quick, entries)} />}
             <Tool icon="delete" label="Delete" onClick={() => remove(quick, entries)} />
           </>
         )}
@@ -82,7 +89,7 @@ export default function Bulk() {
       {open && anchor && (
         <Floating
           at={anchor}
-          label={open === "plan" ? `Plan ${bulkWords(count)}` : open === "area" ? `Area for ${bulkWords(count)}` : `Tag ${bulkWords(count)}`}
+          label={open === "plan" ? `Plan ${bulkWords(count)}` : open === "due" ? `Due date for ${bulkWords(count)}` : open === "area" ? `Area for ${bulkWords(count)}` : `Tag ${bulkWords(count)}`}
           onClosed={shut}
           className="w-[min(320px,calc(100vw-32px))] p-3"
         >
@@ -93,6 +100,18 @@ export default function Bulk() {
                   {q.label}
                 </button>
               ))}
+            </div>
+          )}
+          {open === "due" && (
+            <div data-roving className="flex flex-wrap gap-2">
+              {dueChoices(quick.today).map((q) => (
+                <button key={q.label} type="button" className={choice} onClick={() => (shut(true), dueAll(quick, entries, q.on))}>
+                  {q.label}
+                </button>
+              ))}
+              <button type="button" className={choice} onClick={() => (shut(true), dueAll(quick, entries, null))}>
+                No due date
+              </button>
             </div>
           )}
           {open === "area" && (
@@ -208,6 +227,36 @@ function planAll(quick: Quick, entries: RowEntry[], when: PlanFor) {
         : undefined,
     };
   });
+}
+
+/** Sets or clears the due date on every chosen row that can carry one, with one Undo that puts the old dates back. */
+function dueAll(quick: Quick, entries: RowEntry[], on: LocalDate | null) {
+  const set = quick.actions.setDues;
+  if (!set) return;
+  const items = entries.map((e) => e.item);
+  const able = items.filter(takesDueDate);
+  const skipped = items.length - able.length;
+  quick.clearPicked();
+  quick.batch([], async () => {
+    if (able.length === 0) return { news: dueNews(0, skipped, null) };
+    const result = await reach(set(able.map((i) => ({ id: i.key, on }))));
+    if (!result.ok) return { news: result.error };
+    const before = result.before;
+    return {
+      news: dueNews(before.length, skipped + result.skipped, on === null ? null : dayWords(on, quick.today)),
+      undo: before.length
+        ? () => quick.batch([], async () => {
+            const back = await reach(set(before));
+            return { news: back.ok ? `${bulkWords(before.length, "back as they were")}.` : back.error };
+          })
+        : undefined,
+    };
+  });
+}
+
+/** Copies the chosen rows as one Markdown list, in the order they were chosen; the rows stay chosen. */
+function copyAll(quick: Quick, entries: RowEntry[]) {
+  void copyAsText(quick, entries.map((e) => e.item.key));
 }
 
 function areaAll(quick: Quick, entries: RowEntry[], id: string | null, name: string) {

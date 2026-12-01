@@ -439,6 +439,46 @@ signedIn.describe("signed in", () => {
     await expect(page).toHaveURL("/login?next=%2Ftoday");
   });
 
+  signedIn("the Part of link switches to the parent the way any item switch does, busy until it arrives", async ({ page }) => {
+    await page.goto("/day/2099-05-20?item=e2e00000-0000-4000-8000-000000000004");
+    await hydrated(page);
+    const details = page.getByRole("complementary", { name: "Details" });
+    await expect(details.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Adapter plug");
+    await expect(details).toHaveAttribute("aria-busy", "false");
+
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.searchParams.has("_rsc"),
+      async (route) => {
+        await held;
+        await route.continue();
+      },
+    );
+    await details.getByRole("link", { name: "Part of Packing for Lisbon" }).click();
+    await expect(details).toHaveAttribute("aria-busy", "true");
+    expect(await details.locator("h2").evaluate((h) => h.closest("[inert]") !== null)).toBe(true);
+
+    release();
+    await expect(details.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Packing for Lisbon");
+    await expect(details).toHaveAttribute("aria-busy", "false");
+    await expect(page).toHaveURL(/\/day\/2099-05-20\?item=e2e00000-0000-4000-8000-000000000002$/);
+  });
+
+  signedIn("a note's last words are saved before a side panel link opens the next page", async ({ page }) => {
+    await page.goto("/notes?q=zzz-none");
+    await hydrated(page);
+    await page.getByRole("button", { name: "New note" }).click();
+    await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
+    await hydrated(page);
+    const title = `Typed then left ${Date.now()}`;
+    await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+    // A click that does not move focus, as Safari's does on a link, so the title field's own blur save never runs.
+    await page.getByRole("navigation", { name: "Primary" }).first().getByRole("link", { name: /^Notes/ }).dispatchEvent("click");
+    await expect(page).toHaveURL(/\/notes$/);
+    await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
+  });
+
   for (const path of ["/today", "/inbox", "/due", "/settings"]) {
     signedIn(`${path} has no serious or critical axe violations`, async ({ page }) => {
       await page.goto(path);
