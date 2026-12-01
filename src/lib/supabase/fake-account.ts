@@ -105,11 +105,28 @@ function busyFixtures(areas: Area[], now: Date): Item[] {
 }
 
 /**
+ * A fixed week far from any real today (Monday 11 to Sunday 17 March 2030, times in UTC), for e2e/signed-in-flows.spec.ts:
+ * blocks to drag on the Day and the Week, a waiting task for the detail panel, a note to edit and one tag.
+ */
+function flowsFixtures(): Item[] {
+  const timed = (date: string, from: string, to: string) =>
+    ({ kind: "timed", start: new Date(`${date}T${from}:00Z`), end: new Date(`${date}T${to}:00Z`) }) as const;
+  const make = (n: number, over: Partial<Item>) => makeItem({ id: id(300 + n), createdAt: created, updatedAt: created, ...over });
+  return [
+    make(1, { title: "Review the draft", schedule: timed("2030-03-13", "10:00", "11:00") }),
+    make(2, { title: "Call the bank", schedule: timed("2030-03-12", "14:00", "14:30") }),
+    make(3, { title: "Water the roses", schedule: timed("2030-03-14", "09:00", "09:30") }),
+    make(4, { title: "Pack for the trip", schedule: { kind: "unscheduled" } }),
+    make(5, { type: "note", title: "Trip ideas", body: gardenBody }),
+  ];
+}
+
+/**
  * Which in-memory account a request uses: the fixtures, one that has never stored an item, one whose items sit
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
@@ -128,10 +145,13 @@ function createAccount(kind: FakeAccountKind) {
         ? areaFixtures(areas.rows)
         : busy
           ? busyFixtures(areas.rows, new Date())
-          : [];
+          : kind === "flows"
+            ? flowsFixtures()
+            : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   if (kind === "fixtures" || kind === "settings") fake.tag(id(1), "errands");
+  if (kind === "flows") fake.tag(id(304), "errands");
   // A second tag on the settings account, for the merge test.
   if (kind === "settings") fake.tag(id(2), "travel");
   // One tag across two areas, for the tag colour and tag filter tests.

@@ -35,7 +35,10 @@ export function DetailAside({ pending, children }: { pending: boolean; children:
   useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
-      if (isTypingTarget(e.target as HTMLElement | null)) return;
+      // A checkbox (the done tick, a subtask's tick) is an input but takes no text, so Escape on it still closes.
+      const target = e.target as HTMLElement | null;
+      const isTick = target instanceof HTMLInputElement && (target.type === "checkbox" || target.type === "radio");
+      if (isTypingTarget(target) && !isTick) return;
       if (document.querySelector("dialog[open], :popover-open")) return;
       e.preventDefault();
       close.current(null);
