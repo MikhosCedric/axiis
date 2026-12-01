@@ -36,13 +36,32 @@ function parseAreaId(raw: unknown): AreaId | null {
 
 const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-async function attempt(work: () => Promise<ActionResult | void>): Promise<ActionResult> {
+/** Postgres's unique violation: the live-name index `areas_user_name_live` (migration 0005) refused a name. */
+const UNIQUE_VIOLATION = "23505";
+
+function isUniqueViolation(error: unknown): boolean {
+  for (let e = error, depth = 0; e && typeof e === "object" && depth < 5; e = (e as { cause?: unknown }).cause, depth++) {
+    if ((e as { code?: unknown }).code === UNIQUE_VIOLATION) return true;
+  }
+  return false;
+}
+
+/**
+ * Runs a save. When another request took the name between the check and the write, the database refuses it,
+ * and `nameTaken` says so in the same words as the check.
+ */
+async function attempt(work: () => Promise<ActionResult | void>, nameTaken?: () => Promise<ActionResult>): Promise<ActionResult> {
   try {
     return (await work()) ?? { ok: true };
   } catch (error) {
+    if (nameTaken && isUniqueViolation(error)) return nameTaken().catch(() => ({ ok: false, error: NOT_SAVED }));
     return { ok: false, error: saveFailure(error, NOT_SAVED) };
   }
 }
+
+/** The live area called `name` in any case, for the message after the database refused it. */
+const holder = async (repo: AreasRepo, name: string, except?: AreaId) =>
+  (await repo.list()).find((a) => a.id !== except && sameName(a.name, name)) ?? null;
 
 export async function addArea(repo: AreasRepo, rawName: unknown): Promise<ActionResult> {
   const name = nameSchema.safeParse(rawName);
@@ -55,7 +74,7 @@ export async function addArea(repo: AreasRepo, rawName: unknown): Promise<Action
       return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove one to make room.` };
     }
     await repo.create(name.data);
-  });
+  }, async () => ({ ok: false, error: taken((await holder(repo, name.data))?.name ?? name.data) }));
 }
 
 export async function renameArea(repo: AreasRepo, rawId: unknown, rawName: unknown): Promise<ActionResult> {
@@ -71,7 +90,7 @@ export async function renameArea(repo: AreasRepo, rawId: unknown, rawName: unkno
     const clash = areas.find((a) => a.id !== id && sameName(a.name, name.data));
     if (clash) return { ok: false, error: taken(clash.name) };
     await repo.rename(id, name.data);
-  });
+  }, async () => ({ ok: false, error: taken((await holder(repo, name.data, id))?.name ?? name.data) }));
 }
 
 /** Sets an area's colour to a palette name, or clears it with null. */
@@ -100,14 +119,21 @@ export async function removeArea(repo: AreasRepo, rawId: unknown): Promise<Actio
 export async function restoreArea(repo: AreasRepo, rawId: unknown): Promise<ActionResult> {
   const id = parseAreaId(rawId);
   if (!id) return { ok: false, error: MISSING };
-  return attempt(async () => {
-    const [name, areas] = await Promise.all([repo.removedName(id), repo.list()]);
-    if (name === null) return areas.some((a) => a.id === id) ? undefined : { ok: false, error: MISSING };
-    const clash = areas.find((a) => sameName(a.name, name));
-    if (clash) return { ok: false, error: `${name} cannot come back while another area is called ${clash.name}.` };
-    if (areas.length >= AREA_LIMIT) return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove one to bring ${name} back.` };
-    if (!(await repo.restore(id))) return { ok: false, error: MISSING };
-  });
+  let removed = "That area";
+  const blocked = (name: string, clash: string): ActionResult => ({ ok: false, error: `${name} cannot come back while another area is called ${clash}.` });
+  return attempt(
+    async () => {
+      const [name, areas] = await Promise.all([repo.removedName(id), repo.list()]);
+      if (name === null) return areas.some((a) => a.id === id) ? undefined : { ok: false, error: MISSING };
+      removed = name;
+      const clash = areas.find((a) => sameName(a.name, name));
+      if (clash) return blocked(name, clash.name);
+      if (areas.length >= AREA_LIMIT) return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove one to bring ${name} back.` };
+      if (!(await repo.restore(id))) return { ok: false, error: MISSING };
+    },
+    // Another request gave a live area this name after the check above.
+    async () => blocked(removed, (await holder(repo, removed, id))?.name ?? removed),
+  );
 }
 
 /** The ids with `id` swapped one place up or down, or `null` when it is missing or already at that end. */

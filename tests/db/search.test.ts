@@ -5,7 +5,7 @@ let db: TestDb;
 let alice: string;
 let bob: string;
 
-// The same predicate SupabaseNotesRepo.search sends through PostgREST:
+// The same predicate SupabaseNotesRepo.search sends through PostgREST when search_items (0016) is missing:
 // textSearch("search", q, { type: "websearch", config: "simple" }) plus deleted_at is null.
 async function search(tx: Tx, q: string): Promise<string[]> {
   const { rows } = await tx.query<{ title: string }>(

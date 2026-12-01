@@ -140,6 +140,8 @@ signedIn.describe("signed in", () => {
 
   signedIn("the rail's account menu opens Settings and marks the row current there", async ({ page }) => {
     await page.goto("/inbox");
+    // A click before hydration opens nothing, and the menu link never appears.
+    await hydrated(page);
     const nav = page.getByRole("navigation", { name: "Primary" });
     await nav.getByRole("button", { name: "Account" }).click();
     await nav.getByRole("group", { name: "Account" }).getByRole("link", { name: "Settings" }).click();

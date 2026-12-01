@@ -64,14 +64,15 @@ function fixtures(): Item[] {
 
 function createStore() {
   const items = fixtures();
-  const notesStore: NotesStore = { items, bodyText: new Map(), links: [] };
+  const fake = fakeRepo(items, AREAS);
+  const notesStore: NotesStore = { items, bodyText: new Map(), links: [], tagged: fake };
   for (const i of items) if (i.type === "note") notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
   notesStore.links.push(
     { id: "10000000-0000-4000-8000-000000000001" as LinkId, fromId: id(20), toId: id(2) },
     { id: "10000000-0000-4000-8000-000000000002" as LinkId, fromId: id(21), toId: id(20) },
     { id: "10000000-0000-4000-8000-000000000003" as LinkId, fromId: id(21), toId: id(1) },
   );
-  const items_ = fakeRepo(items, AREAS).repo;
+  const items_ = fake.repo;
   items_.softDelete = async (gone) => {
     const at = items.findIndex((i) => i.id === gone);
     if (at >= 0) items.splice(at, 1);
