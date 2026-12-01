@@ -37,8 +37,11 @@ export interface NotesRepo {
   createNote(input: { title: string; areaId: AreaId | null }): Promise<Note>;
   /** Writes title and body of a live note. Throws if there is no such note. */
   saveNote(id: ItemId, content: NoteContent): Promise<Note>;
-  /** Full-text search over items of every type (or one type), newest edit first, at most 30. */
-  search(query: string, options?: { type?: ItemType }): Promise<SearchHit[]>;
+  /**
+   * Full-text search over items of every type (or one type), best match first, at most 30. With `tags`, only
+   * items carrying every one of them, by name in any case; an override carries its series' tags.
+   */
+  search(query: string, options?: { type?: ItemType; tags?: readonly string[] }): Promise<SearchHit[]>;
   linksFor(itemId: ItemId): Promise<LinkedItem[]>;
   /** Creates a reference link from one item to another. Linking twice leaves one link. */
   link(fromId: ItemId, toId: ItemId): Promise<void>;
