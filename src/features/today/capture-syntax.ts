@@ -784,19 +784,21 @@ function endWords(end: RepeatEnd, monthEndDay: string | null): string | null {
  * How a repeat reads, capitalised, with its first day when that needs saying:
  * the one typed ("starting tomorrow"), or, given the `moment`, the next day it
  * falls on when its time today has passed. Given the moment, a weekly repeat
- * that names no weekday names today's.
+ * that names no weekday names today's. One with a time and no day, typed on a
+ * Day page for another day, says the day it starts on from there.
  */
-function repeatPreview(c: CaptureText & { repeat: RepeatWords }, moment: Moment | undefined): string {
+function repeatPreview(c: CaptureText & { repeat: RepeatWords }, moment: Moment | undefined, viewed: LocalDate | null): string {
   const typedDay = c.day?.kind === "weekday" ? ruleDay(c.day.weekday) : null;
   if (!moment) return `${capitalise(cadenceWords(c.repeat, typedDay))}${c.day ? ` starting ${dayWordText(c.day, c.weekStart)}` : ""}`;
   const { today } = moment;
-  const from = c.day ? dayOf(c.day, today, c.weekStart) : today;
+  const from = startsFrom(c, today, viewed);
   const passed = passesToday(c, moment);
   const series = seriesFor(c.repeat, from, today, passed, c.weekStart);
   const first = series?.first ?? from;
   const cadence = capitalise(cadenceWords(c.repeat, typedDay ?? ruleDay(weekdayOf(first))));
   const movedOff = passed && seriesFor(c.repeat, from, today, false, c.weekStart)?.first === today && first !== today;
   if (movedOff) return `${cadence} starting ${first === addDays(today, 1) ? "tomorrow" : formatDayIn(first, today)}`;
+  if (!c.day && from !== today) return `${cadence} starting ${dayIn(first, today)}`;
   if (c.day) return `${cadence} starting ${dayWordText(c.day, c.weekStart, today)}`;
   // "Every other Friday" could be either of two, so it says which it starts on.
   return c.repeat.interval > 1 ? `${cadence}, from ${shortDay(first, today)}` : cadence;
@@ -817,10 +819,10 @@ function dayMonth(on: LocalDate, today: LocalDate | null): string {
 const yearOfDate = (date: LocalDate) => date.slice(0, 4);
 
 /** The last day a repeat that runs to a month's end stops on, when it is known without a year or from the moment. */
-function monthEndOn(c: CaptureText & { repeat: RepeatWords }, month: number | null, moment: Moment | undefined): LocalDate | null {
+function monthEndOn(c: CaptureText & { repeat: RepeatWords }, month: number | null, moment: Moment | undefined, viewed: LocalDate | null): LocalDate | null {
   if (moment) {
     const { today } = moment;
-    const end = seriesFor(c.repeat, c.day ? dayOf(c.day, today, c.weekStart) : today, today, passesToday(c, moment), c.weekStart)?.rule.end;
+    const end = seriesFor(c.repeat, startsFrom(c, today, viewed), today, passesToday(c, moment), c.weekStart)?.rule.end;
     return end?.kind === "until" ? end.on : null;
   }
   // February's last day needs a year; any other month's is the same every year.
@@ -830,24 +832,29 @@ function monthEndOn(c: CaptureText & { repeat: RepeatWords }, month: number | nu
 /**
  * What a line will do, for a preview under the field before it is sent, or
  * null when it is all title. Given the `moment` it is read at, a repeat whose
- * time today has passed says the later day it starts on.
+ * time today has passed says the later day it starts on. Typed on a Day page
+ * for another day (`viewed`), a time with no day says that day, as it lands there.
  */
-export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { today: LocalDate }): string | null {
+export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { today: LocalDate }, viewed: LocalDate | null = null): string | null {
   if (c.untitled) return `Add what to do: “${c.title}” alone has no title`;
   const full = moment && "begun" in moment ? moment : undefined;
   const today = moment?.today;
   const soon = c.soon ? soonWords(c.soon, clock, full) : null;
   const day = c.repeat
-    ? repeatPreview({ ...c, repeat: c.repeat }, full)
+    ? repeatPreview({ ...c, repeat: c.repeat }, full, viewed)
     : c.day
       ? dayWordText(c.day, c.weekStart, today)
       : c.time
-        ? "today"
+        ? viewed
+          ? today
+            ? dayIn(viewed, today)
+            : formatDayHeading(viewed)
+          : "today"
         : null;
   // Read on the clock of the day it lands on, as the save places it, so a time the clocks skip says where it went.
-  const time = c.time ? spanWords(c.time.start, c.time.length, clock, full?.shown && ((s, e) => full.shown!(landsOn(c, full), s, e))) : null;
+  const time = c.time ? spanWords(c.time.start, c.time.length, clock, full?.shown && ((s, e) => full.shown!(landsOn(c, full, viewed), s, e))) : null;
   const repeat = c.repeat;
-  const lastOn = repeat?.end.kind === "monthEnd" ? monthEndOn({ ...c, repeat }, repeat.end.month, full) : null;
+  const lastOn = repeat?.end.kind === "monthEnd" ? monthEndOn({ ...c, repeat }, repeat.end.month, full, viewed) : null;
   const end = repeat ? endWords(repeat.end, lastOn && dayMonth(lastOn, full?.today ?? null)) : null;
   const due = c.due ? `due ${dayWordText(c.due, c.weekStart, today)}` : null;
   const area = c.area ? `@${c.area.name}` : null;
@@ -857,6 +864,19 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
   if (!parts.length) return null;
   const said = parts.length === 1 && noArea ? capitalise(noArea) : parts.join(", ");
   return c.quoteToKeep ? `${said} (in quotes, “${c.quoteToKeep}” stays a title)` : said;
+}
+
+/**
+ * The day a repeat counts its first day from, as `captureTask` finds it: the day it names; else, for a line with a
+ * time typed on a Day page for another day, that day; else today.
+ */
+function startsFrom(c: CaptureText, today: LocalDate, viewed: LocalDate | null): LocalDate {
+  return c.day ? dayOf(c.day, today, c.weekStart) : (c.time && viewed) || today;
+}
+
+/** "today", "tomorrow", or "Monday 15 March", with the year when it is not this one. */
+function dayIn(on: LocalDate, today: LocalDate): string {
+  return on === today ? "today" : on === addDays(today, 1) ? "tomorrow" : formatDayIn(on, today);
 }
 
 /**
@@ -870,10 +890,13 @@ function spanWords(start: number, length: number | null, clock: Clock, shown?: (
   return length === null ? formatMinutes(at.start, clock) : `${formatMinutes(at.start, clock)} to ${formatMinutes(at.end, clock)}`;
 }
 
-/** The day a timed line is saved on, as `captureTask` finds it: the day it names, else today; a repeat's first day. */
-function landsOn(c: CaptureText, moment: Moment): LocalDate {
+/**
+ * The day a timed line is saved on, as `captureTask` finds it: the day it names, else the viewed day (a Day page
+ * for another day), else today; a repeat's first day.
+ */
+function landsOn(c: CaptureText, moment: Moment, viewed: LocalDate | null): LocalDate {
   const { today } = moment;
-  const from = c.day ? dayOf(c.day, today, c.weekStart) : today;
+  const from = startsFrom(c, today, viewed);
   return c.repeat ? (seriesFor(c.repeat, from, today, passesToday(c, moment), c.weekStart)?.first ?? from) : from;
 }
 

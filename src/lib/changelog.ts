@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-01",
+    title: "A time typed on another day's page plans for that day",
+    body: "On the page for a day other than today, a line with a time and no day, such as “call Sam 13:30”, goes on the day you are looking at, and the line under the field names it. Today, tomorrow, weekdays and dates still count from today, and a line with no time still waits in the Inbox.",
+  },
+  {
+    date: "2026-12-01",
     title: "Moves said once, and capture's preview on a clock-change day",
     body: "A screen reader hears a moved block once, in the note that offers Undo. On a day the clocks go forward, the capture preview shows the time the item is saved at, not one the clocks skip.",
   },

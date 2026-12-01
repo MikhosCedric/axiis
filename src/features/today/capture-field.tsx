@@ -9,6 +9,7 @@ import { useAreas } from "@/components/shell/areas-context";
 import { captureAction as serverCapture, captureLinesAction, captureListAction } from "./actions";
 import { oneLine, pastedLines, shortName } from "./capture-paste";
 import type { ActionResult, CaptureResult } from "./commands";
+import type { LocalDate } from "@/domain/item";
 import {
   CAPTURE_EXAMPLES,
   CAPTURE_LEAD,
@@ -77,8 +78,12 @@ function useExample(on: boolean): string {
 type Status = { text: string; error: boolean; link?: { href: string; label: string } };
 
 /** What a pasted block of lines may become: one task a line, or a checklist named by the first line with the rest as its lines. */
+/** A screen's own capture: the line, and the day the page shows when it has one. */
+type ScreenCapture = (title: string, viewed?: LocalDate) => Promise<CaptureResult | ActionResult>;
+
 export type PasteActions = {
-  items: (lines: string[]) => Promise<CaptureResult | ActionResult>;
+  /** `viewed`: the day the page shows, which a pasted line with a bare time lands on. */
+  items: (lines: string[], viewed?: LocalDate) => Promise<CaptureResult | ActionResult>;
   list: (lines: string[]) => Promise<CaptureResult | ActionResult>;
 };
 
@@ -88,7 +93,7 @@ const OFFER_BUTTON =
   "press rounded border border-rule px-2 py-0.5 font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:px-3 pointer-coarse:py-2";
 
 export function CaptureField({
-  captureAction = serverCapture,
+  captureAction,
   pasteActions,
   label = "Capture anything",
   placeholder = "Capture",
@@ -96,9 +101,11 @@ export function CaptureField({
   firstDay = false,
   screenStatus,
   inline = false,
+  viewedDay,
 }: {
   // Some screens still type their capture as a plain ActionResult; the server sends the full CaptureResult.
-  captureAction?: (title: string) => Promise<CaptureResult | ActionResult>;
+  // The app's own (the default) when not given; a screen's own gets the viewed day as its second argument.
+  captureAction?: ScreenCapture | typeof serverCapture;
   /** What a pasted block of lines is offered as. The app's own capture gets the app's own; a screen with another capture offers nothing unless it says. */
   pasteActions?: PasteActions;
   label?: string;
@@ -114,6 +121,11 @@ export function CaptureField({
   screenStatus?: ReactNode;
   /** In a calendar view's one-row head (wide): fill the room, and lay the status under the field without taking row height. */
   inline?: boolean;
+  /**
+   * The day the page shows (a Day page). A time with no day lands on it rather than today, and the preview
+   * says so; "today", "tomorrow" and dates keep their meaning. It is sent with the line and kept with it offline.
+   */
+  viewedDay?: LocalDate;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const params = useSearchParams();
@@ -128,8 +140,10 @@ export function CaptureField({
   const areas = useAreas() as readonly CaptureArea[] | undefined;
   // A page narrowed to one area files what is captured there in it, unless the words name another.
   const here = plans ? filteredArea(params, areas) : null;
-  const preview = plans ? previewWords(parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }), clock, moment) : null;
-  const paste = pasteActions ?? (captureAction === serverCapture ? serverPaste : undefined);
+  const preview = plans ? previewWords(parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }), clock, moment, viewedDay) : null;
+  // The app's own capture, which can queue offline and takes the viewed day as its third argument.
+  const own = captureAction === undefined || captureAction === serverCapture;
+  const paste = pasteActions ?? (own ? serverPaste : undefined);
   // The lines of a block just pasted, while the choice of what to make of them stands. Any typing withdraws it.
   const [pasted, setPasted] = useState<string[] | null>(null);
   const example = useExample(firstDay);
@@ -172,10 +186,10 @@ export function CaptureField({
     // The answer lands after a refresh that ends the first day, so remember whether this was it.
     const first = firstDay;
     startTransition(async () => {
-      const result = await reach(captureAction(title));
-      if (!result.ok && result.error === UNREACHABLE && captureAction === serverCapture && queue) {
+      const result = await reach(own ? serverCapture(title, undefined, viewedDay) : (captureAction as ScreenCapture)(title, viewedDay));
+      if (!result.ok && result.error === UNREACHABLE && own && queue) {
         // No connection: keep the words on this device and send them when it returns (ADR-0002).
-        const queued = queue(title);
+        const queued = queue(title, viewedDay);
         if (queued.ok) {
           setStatus({ text: "Saved on this device. It will be sent when you are back online.", error: false });
           return;
@@ -204,7 +218,7 @@ export function CaptureField({
     setStatus(null);
     unmark.current();
     startTransition(async () => {
-      const result = await reach(make(lines));
+      const result = await reach(make(lines, viewedDay));
       if (!result.ok) {
         setValue((current) => current || kept);
         setStatus({ text: result.error, error: true });

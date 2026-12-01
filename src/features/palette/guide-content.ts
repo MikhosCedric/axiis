@@ -15,7 +15,7 @@ export const CAPTURE_WORDS: [string, string][] = [
     "After a word",
     "for, on or by before a day plans that day (“call mum on friday”, “groceries for sunday”), at the end of the line only, so “plan for monday’s meeting” stays as typed",
   ],
-  ["Times", "9:00, 14:30, 9am, 2:30pm, noon, midnight, at 9, or 9 and 0930 right after a day; a range as 2-3pm or from 2 to 3:30pm"],
+  ["Times", "9:00, 14:30, 9am, 2:30pm, noon, midnight, at 9, or 9 and 0930 right after a day; a range as 2-3pm or from 2 to 3:30pm. A time with no day plans for today, or, on another day’s page, for that day; today, tomorrow and dates still count from today"],
   ["Soon", "in 2 hours or in 30 min: today at that time, to the next quarter hour, or tomorrow past midnight"],
   ["Length", "after a time, 1h, 15m, 90min or for 45m; otherwise 30 minutes"],
   ["Due", "due friday or due 20 dec sets the deadline, apart from the day it is planned"],

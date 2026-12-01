@@ -296,7 +296,7 @@ function DayPage({
         controls={controls}
         bar
         inline={!firstDay}
-        capture={<CaptureField inline={!firstDay} captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} />}
+        capture={<CaptureField inline={!firstDay} captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
         <FilterChips filter={filter} className="mt-2.5" />

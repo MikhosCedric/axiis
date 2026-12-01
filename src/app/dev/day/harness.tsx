@@ -4,7 +4,7 @@ import { AreasProvider } from "@/components/shell/areas-context";
 import { PaletteProvider } from "@/features/palette/palette";
 import { useSearchParams } from "next/navigation";
 import { startTransition, useRef, useState } from "react";
-import type { Area, Item } from "@/domain/item";
+import type { Area, Item, LocalDate } from "@/domain/item";
 import { selectedIn } from "@/domain/item-key";
 import { DayView, type DayActions } from "@/features/day/day-view";
 import { SELECTED_ITEM_PARAM, type DayData, type DayViewMode } from "@/features/day/types";
@@ -52,9 +52,9 @@ export function DayHarness({
   const actions: DayActions = {
     place: (id, placement) => run((repo) => placeItem(repo, id, placement, data.timeZone)),
     setDone: (id, done) => run((repo) => setDone(repo, id, done, data.timeZone)),
-    capture: (title) => run((repo) => captureTask(repo, title, new Date(data.nowIso), data.timeZone, null, undefined, undefined, areas)),
+    capture: (title, viewed?: LocalDate) => run((repo) => captureTask(repo, title, new Date(data.nowIso), data.timeZone, null, undefined, undefined, areas, viewed ?? null)),
     paste: {
-      items: (lines) => run((repo) => captureLines(repo, lines, new Date(data.nowIso), data.timeZone, null, undefined, areas)),
+      items: (lines, viewed) => run((repo) => captureLines(repo, lines, new Date(data.nowIso), data.timeZone, null, undefined, areas, viewed ?? null)),
       list: (lines) => run((repo) => captureList(repo, lines)),
     },
     timeSeries: (id, time) => run((repo) => setTime(repo, id, time, data.timeZone, "all")),
