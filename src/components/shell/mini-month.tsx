@@ -193,7 +193,8 @@ export function MiniMonth({
                     className={`inline-flex size-[26px] items-center justify-center rounded-full text-[12px] leading-none tabular pointer-coarse:size-10 pointer-coarse:text-[14px] ${
                       isToday
                         ? "bg-ink font-semibold text-paper"
-                        : `${outside ? "text-ink-3" : shown ? "font-medium text-ink" : "text-ink-2"} hover:bg-hover hover:text-ink active:bg-press`
+                        : // A neighbouring month's day is Ink Quiet, but Ink Secondary on the band: Ink Quiet on Press Tint over Rail Paper is 4.25:1.
+                          `${outside ? (shown ? "text-ink-2" : "text-ink-3") : shown ? "font-medium text-ink" : "text-ink-2"} hover:bg-hover hover:text-ink active:bg-press`
                     } ${ok ? "" : "pointer-events-none opacity-40"}`}
                   >
                     {Number(date.slice(-2))}
