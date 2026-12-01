@@ -23,7 +23,7 @@ export function GlanceLine({ glance, scope }: { glance: DayGlance; scope?: strin
       <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" data-glance>
         {glanceLine(glance, scope)}
       </p>
-      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 @min-[66rem]/page:hidden" />}
+      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 @min-[57.5rem]/page:hidden" />}
     </>
   );
 }
@@ -77,7 +77,7 @@ export function NextUp({
   if (entries.length === 0) return null;
   const titleOf = (e: TodayEntry) => quick?.patched(e.item.id)?.title ?? e.item.title;
   return (
-    <section aria-labelledby="next-up-h" className="side-part mb-4 max-w-[720px] rail:mb-7 @min-[66rem]/page:px-4 @min-[66rem]/page:py-3.5">
+    <section aria-labelledby="next-up-h" className="side-part mb-4 max-w-[720px] rail:mb-7 @min-[57.5rem]/page:px-4 @min-[57.5rem]/page:py-3.5">
       {/* A phone: one line that opens the card, so the grid starts high on the screen. */}
       <button
         type="button"
@@ -96,7 +96,7 @@ export function NextUp({
       <h2 id="next-up-h" className="font-display text-lg leading-tight font-medium max-rail:mt-3">
         Next up
       </h2>
-      <MotionList className="surface side-part overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0 mt-2.5 @min-[66rem]/page:px-0 @min-[66rem]/page:py-0">
+      <MotionList className="surface side-part overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0 mt-2.5 @min-[57.5rem]/page:px-0 @min-[57.5rem]/page:py-0">
         {entries.map((entry) => {
           const { item, state } = entry;
           const area = areas.find((a) => a.id === item.areaId);
