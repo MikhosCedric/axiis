@@ -35,6 +35,7 @@ import { TagField } from "@/features/tags/tag-field";
 import { reach } from "@/lib/reach";
 import { tellNews } from "@/components/news-bus";
 import { backNews, deletedNews } from "@/features/actions/delete-news";
+import { focusTarget } from "@/features/actions/context";
 
 const TYPE_WORD: Record<ItemType, string> = { task: "Task", event: "Event", note: "Note", checklist: "Checklist" };
 const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
@@ -190,6 +191,9 @@ export function DetailSheet({
   /** Deletes it, or skips this one, closes the panel and says so in the undo note, with Undo, as a row's delete does. */
   function remove(scope: Scope | undefined, everyTime: boolean) {
     const { title } = item;
+    // Deleting or skipping takes the item's row off the page with the panel, so focus would fall to the page itself.
+    // The row's neighbour is found while the row is still drawn, and takes focus once the item has gone.
+    const to = neighbourOf(item.id);
     write(async () => {
       const result = await actions.remove(item.id, scope);
       if (!result.ok) return result;
@@ -206,7 +210,10 @@ export function DetailSheet({
           void reach(bring()).then((back) => tellNews(back.ok ? backNews(title, skipped !== null) : back.error)));
       tellNews(deletedNews(title, skipped !== null, everyTime), undo ?? undefined);
       return result;
-    }, close);
+    }, () => {
+      if (to?.isConnected) to.focus();
+      close();
+    });
   }
   const subtaskCount = nesting.kind === "holds-subtasks" ? nesting.subtasks.length : 0;
   const word = TYPE_WORD[item.type].toLowerCase();
@@ -302,7 +309,7 @@ export function DetailSheet({
             label="Area"
             value={areaId ?? ""}
             onChange={changeArea}
-            mark={area ? <AreaMark color={area.color} /> : undefined}
+            mark={area?.color ? <AreaMark color={area.color} /> : undefined}
           >
             <option value="">No area</option>
             {view.areas.map((a) => (
@@ -576,4 +583,14 @@ export function DetailSheet({
       </div>
     </div>
   );
+}
+
+/** The row drawn after the one for `key` on the page (else the one before), outside the panel, as the element that takes focus. */
+function neighbourOf(key: string): HTMLElement | null {
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-quick]")].filter((r) => !r.closest("aside"));
+  const at = rows.findIndex((r) => r.dataset.quick === key);
+  if (at === -1) return null;
+  const other = (r: HTMLElement) => r.dataset.quick !== key;
+  const next = rows.slice(at + 1).find(other) ?? rows.slice(0, at).reverse().find(other);
+  return next ? focusTarget(next) : null;
 }

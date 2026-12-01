@@ -150,8 +150,9 @@ async function carryingAll(items: ItemsRepo, names: readonly TagName[]): Promise
 /**
  * Search across every item type, for the search page and the link picker.
  * `#name` words keep to items carrying that tag; an override of a tagged
- * series counts, since it wears the series' tags. With only tags, every item
- * carrying them is listed, most recently edited first like any search.
+ * series counts, since it wears the series' tags. Word searches put the best
+ * match first. With only tags, every item carrying them is listed, most
+ * recently edited first.
  */
 export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone = "UTC"): Promise<SearchRow[]> {
   const query = parseQuery(rawQuery);
@@ -167,13 +168,11 @@ export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: 
     quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
   });
   if (tags.length === 0) return (await notes.search(query)).map(({ item, snippet }) => toRow(item, snippet));
+  // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
+  if (text) return (await notes.search(text, { tags })).map(({ item, snippet }) => toRow(item, snippet));
 
   const tagged = await carryingAll(items, tags);
-  if (tagged.length === 0) return [];
-  if (!text) return [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
-  const ids = new Set<string>(tagged.map((i) => i.id));
-  const wears = (item: Item) => ids.has(item.id) || (item.recurrence.kind === "override" && ids.has(item.recurrence.seriesId));
-  return (await notes.search(text)).filter(({ item }) => wears(item)).map(({ item, snippet }) => toRow(item, snippet));
+  return [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
 }
 
 /** Connects two items. Already connected, in either direction, counts as done. */

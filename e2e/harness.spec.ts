@@ -198,13 +198,14 @@ test("detail: the series itself has a Time and a First day row", async ({ page }
   await time.getByLabel("Starts at").fill("0700");
   await time.getByLabel("Starts at").press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "All of them are at 07:00 now." })).toBeVisible();
-  await expect.poll(() => whenOf(page)).toBe("2026-10-05, 07:00 to 07:15");
+  // Only the start was changed, so the series keeps its 45 minutes.
+  await expect.poll(() => whenOf(page)).toBe("2026-10-05, 07:00 to 07:45");
 
   const first = page.getByLabel("First day");
   await expect(first).toHaveValue("2026-10-05");
   await first.fill("2026-10-07");
   await first.press("Enter");
-  await expect.poll(() => whenOf(page)).toBe("2026-10-07, 07:00 to 07:15");
+  await expect.poll(() => whenOf(page)).toBe("2026-10-07, 07:00 to 07:45");
 
   await page.getByRole("switch", { name: "Any time" }).click();
   await expect.poll(() => whenOf(page)).toBe("2026-10-07");
