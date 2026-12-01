@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Copy as text, and due dates for many",
+    body: "More on any row copies the item as a Markdown task line, with its due date and its lines, ready to paste elsewhere. With rows chosen, the bar can copy them all as one list, and Due sets or clears their due dates at once, with Undo.",
+  },
+  {
     date: "2026-11-28",
     title: "Due counts today",
     body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",

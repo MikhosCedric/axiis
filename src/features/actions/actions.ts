@@ -4,7 +4,7 @@ import { refresh } from "next/cache";
 import { getTimeZone } from "@/features/day/server";
 import type { ActionResult } from "@/features/today/commands";
 import { getItemsRepo } from "@/lib/items";
-import { duplicateItem, restoreItems, tagChoices, type DuplicateResult } from "./commands";
+import { duplicateItem, itemsText, restoreItems, setDues, tagChoices, type DuesResult, type DuplicateResult, type TextResult } from "./commands";
 
 // The repo is bound to the signed-in user's session and RLS scopes every
 // write, so ids from the client can only reach the caller's own rows. Inputs
@@ -24,4 +24,14 @@ export async function duplicateItemAction(key: string): Promise<DuplicateResult>
 
 export async function tagChoicesAction(key: string) {
   return tagChoices(await getItemsRepo(), key, await getTimeZone());
+}
+
+export async function itemsTextAction(keys: string[]): Promise<TextResult> {
+  return itemsText(await getItemsRepo(), keys, await getTimeZone());
+}
+
+export async function setDuesAction(changes: { id: string; on: string | null }[]): Promise<DuesResult> {
+  const result = await setDues(await getItemsRepo(), changes);
+  if (result.ok && result.before.length) refresh();
+  return result;
 }

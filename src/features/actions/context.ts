@@ -7,7 +7,7 @@ import type { DeleteResult } from "@/features/detail/commands";
 import type { TimeOfDay, TypeChoice } from "@/features/detail/model";
 import type { PlanFor } from "@/features/inbox/model";
 import type { ActionResult } from "@/features/today/commands";
-import type { DuplicateResult, TagChoices } from "./commands";
+import type { DuesResult, DuplicateResult, TagChoices, TextResult } from "./commands";
 import type { Box, QuickAction, QuickItem } from "./model";
 
 // The quick actions' shape and context, apart from the provider, so the views that draw rows
@@ -34,6 +34,10 @@ export type QuickActions = {
   setType: (key: string, type: TypeChoice) => Promise<ActionResult>;
   /** The item's tags and every tag, or null when the item is gone. */
   tagChoices: (key: string) => Promise<TagChoices | null>;
+  /** The items, in the order given, as Markdown text to copy. Without it, Copy as text is not offered. */
+  copyText?: (keys: string[]) => Promise<TextResult>;
+  /** Sets or clears many due dates at once, and gives back the old ones. Without it, the bar has no Due. */
+  setDues?: (changes: { id: string; on: string | null }[]) => Promise<DuesResult>;
 };
 
 
