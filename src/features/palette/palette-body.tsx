@@ -25,6 +25,7 @@ import { duplicateItemAction, restoreItemsAction } from "@/features/actions/acti
 import type { DuplicateResult } from "@/features/actions/commands";
 import { planAction } from "@/features/inbox/actions";
 import { planDate, type PlanFor } from "@/features/inbox/model";
+import { keepFilterOn } from "@/features/filter/href";
 import { searchItemsAction } from "@/features/notes/actions";
 import { TYPE_WORD, type SearchRow } from "@/features/notes/model";
 import { addTagAction } from "@/features/tags/actions";
@@ -251,7 +252,10 @@ export function PaletteBody({
         runCommand(command.run);
         return;
       default:
-        router.push(command.href);
+        // A place or a date keeps the page's area or tag, as the side panel's links do; an area command sets its own.
+        router.push(
+          command.kind === "date" || command.id.startsWith("go-") ? keepFilterOn(command.href, window.location.search) : command.href,
+        );
         onClose();
     }
   }

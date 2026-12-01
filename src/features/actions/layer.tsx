@@ -17,6 +17,7 @@ import type { QuickIconName } from "./icon-sprite";
 import { canDo, CLUSTER_ORDER, deleteKind, menuStep, moreEntries, type MoreEntry, type QuickAction, type QuickItem } from "./model";
 import { focusTarget, rowEntries, useQuick, type OpenLayer, type Quick, type RowEntry } from "./context";
 import { ACTION_KEY, ACTION_LABEL } from "./cluster";
+import { backNews, deletedNews } from "./delete-news";
 import { copyAsText } from "./copy";
 
 export default function Layer({ layer }: { layer: OpenLayer }) {
@@ -537,14 +538,9 @@ export async function removeItem(quick: Quick, item: QuickItem, scope: "one" | "
       const undone = await reach(result.skipped ? actions.unskip(result.skipped) : actions.restore(result.deleted));
       if (!undone.ok) return { news: undone.error };
       focusWhenBack(item.key, section);
-      return { news: result.skipped ? `${item.title} is back on its day.` : `${item.title} is back.` };
+      return { news: backNews(item.title, result.skipped !== null) };
     });
-  const news = result.skipped
-    ? `${item.title} is skipped on this day.`
-    : scope === "all"
-      ? `${item.title} is deleted, every time.`
-      : `${item.title} is deleted.`;
-  return { news, undo };
+  return { news: deletedNews(item.title, result.skipped !== null, scope === "all"), undo };
 }
 
 /**

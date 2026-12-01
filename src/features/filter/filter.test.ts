@@ -11,7 +11,7 @@ import { loadInbox } from "@/features/inbox/commands";
 import { loadWeek } from "@/features/week/load";
 import { filterDay, filterInbox, filterRows, filterWeek } from "./apply";
 import { areaSection } from "@/features/palette/model";
-import { areaHref, filterable, withFilter } from "./href";
+import { areaHref, filterable, keepFilterOn, withFilter } from "./href";
 import { checkTag, filterWords, isFiltered, keeps, narrows, NO_FILTER, readFilter, scopePrefix, scopeWords, type ViewFilter } from "./model";
 
 const work = { ...area("Work"), color: "slate" as const };
@@ -113,6 +113,20 @@ describe("withFilter", () => {
     expect(withFilter("/week?area=a1&item=x", { area: null })).toBe("/week?item=x");
     expect(withFilter("/week?area=a1", { area: null, tag: null })).toBe("/week");
     expect(withFilter("/month?area=a1", {})).toBe("/month?area=a1");
+  });
+});
+
+describe("keepFilterOn", () => {
+  it("carries the address's area and tag to a place a filter narrows, as the side panel's links do", () => {
+    expect(keepFilterOn("/month", "tag=errands")).toBe("/month?tag=errands");
+    expect(keepFilterOn("/day/2026-12-02?view=list", "?area=a1&tag=x&item=k")).toBe("/day/2026-12-02?view=list&area=a1&tag=x");
+    expect(keepFilterOn("/week", "item=k")).toBe("/week");
+  });
+
+  it("leaves a place no filter narrows as it is", () => {
+    expect(keepFilterOn("/search", "tag=errands")).toBe("/search");
+    expect(keepFilterOn("/settings", "area=a1")).toBe("/settings");
+    expect(keepFilterOn("/tags/errands", "area=a1")).toBe("/tags/errands");
   });
 });
 
