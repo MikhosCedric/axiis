@@ -75,6 +75,15 @@ describe("calendar dates", () => {
     expect(say("pay rent 5/6", WED)).toBe("Saturday 5 June 2027");
   });
 
+  it.each([
+    ["pay rent 20 december 2027", "Monday 20 December 2027"],
+    ["pay rent 20/12/2027", "Monday 20 December 2027"],
+    ["pay rent 2024-01-01", "Monday 1 January 2024"],
+    ["pay rent 2026-12-20", "Sunday 20 December"],
+  ])("says the year of %j when it is not this one", (text, said) => {
+    expect(say(text, WED)).toBe(said);
+  });
+
   it.each(["pay 31/2", "pay 13/13", "pay 0/5", "pay 32 dec", "ratio 3/4 cup"])("keeps %j as typed when it is no date", (text) => {
     const c = parseCapture(text);
     if (text === "ratio 3/4 cup") expect(c.title).toBe(text);

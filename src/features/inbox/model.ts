@@ -1,6 +1,6 @@
 import type { Area, Item, LocalDate } from "@/domain/item";
 import type { TagColors, TagName } from "@/domain/tag";
-import { formatDayHeading } from "@/features/today/format";
+import { formatDayIn } from "@/features/today/format";
 import { WEEK_LENGTH, weekOf } from "@/features/week/model";
 import { addDays, parseLocalDate } from "@/lib/dates";
 import type { ChildCount } from "@/lib/items/repo";
@@ -61,11 +61,11 @@ export function rowKey(key: string, today: LocalDate): RowKey | null {
   return quick ? { plan: quick.when } : null;
 }
 
-/** "today", "tomorrow" or "Thursday 8 October", for a sentence about where an item went. */
+/** "today", "tomorrow" or "Thursday 8 October" (with the year when it is not this one), for a sentence about where an item went. */
 export function dayWords(date: LocalDate, today: LocalDate): string {
   if (date === today) return "today";
   if (date === addDays(today, 1)) return "tomorrow";
-  return formatDayHeading(date);
+  return formatDayIn(date, today);
 }
 
 /**
