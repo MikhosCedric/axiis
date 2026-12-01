@@ -6,6 +6,7 @@ import { memoryDeletionPort } from "@/lib/account/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
+import { fakeTemplatesRepo } from "@/lib/templates/fake";
 import { addDays, instantAt, localMinutes, toLocalDate, utcMidnight } from "@/lib/dates";
 
 // Loaded only through getFakeAccount in ./fake-session, which a production build drops.
@@ -159,6 +160,7 @@ function createAccount(kind: FakeAccountKind) {
   const notesStore: NotesStore = { items, bodyText: new Map(), links: [], tagged: fake };
   for (const i of items) if (i.type === "note") notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
+  const templates = fakeTemplatesRepo();
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
@@ -187,6 +189,8 @@ function createAccount(kind: FakeAccountKind) {
     tags: () => fake.tags.map((t) => ({ id: t.id, name: t.name, color: t.color, created_at: at(created), updated_at: at(created) })),
     item_tags: () =>
       fake.itemTags.map((l) => ({ item_id: l.itemId, tag_id: l.tagId, created_at: at(created), updated_at: at(created) })),
+    templates: () =>
+      templates.rows.map((t) => ({ id: t.id, name: t.name, kind: t.kind, payload: t.payload, created_at: at(t.createdAt), updated_at: at(t.updatedAt) })),
   };
   const readExport: PageReader = async (table, from, to) => tables[table]().slice(from, to + 1);
 
@@ -196,6 +200,7 @@ function createAccount(kind: FakeAccountKind) {
     items: fake.repo,
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
+    templates: templates.repo,
     deletion: memoryDeletionPort(),
     readExport,
   };

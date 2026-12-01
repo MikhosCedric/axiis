@@ -84,6 +84,10 @@ const itemTagRow = z
   .object({ item_id: z.string(), tag_id: z.string(), created_at: timestamp, updated_at: timestamp })
   .transform((r) => ({ itemId: r.item_id, tagId: r.tag_id, createdAt: r.created_at, updatedAt: r.updated_at }));
 
+const templateRow = z
+  .object({ id: z.string(), name: z.string(), kind: z.string(), payload: z.unknown(), created_at: timestamp, updated_at: timestamp })
+  .transform((r) => ({ id: r.id, name: r.name, kind: r.kind, payload: r.payload, createdAt: r.created_at, updatedAt: r.updated_at }));
+
 /**
  * Every table the user owns, the columns to read, and a total order so paging
  * neither skips nor repeats a row. Soft-deleted rows are included: they are still the user's data.
@@ -98,6 +102,7 @@ export const EXPORT_TABLES = {
   links: { columns: "id,from_id,to_id,kind,created_at,updated_at", orderBy: ["id"] },
   tags: { columns: "id,name,color,created_at,updated_at", orderBy: ["id"] },
   item_tags: { columns: "item_id,tag_id,created_at,updated_at", orderBy: ["item_id", "tag_id"] },
+  templates: { columns: "id,name,kind,payload,created_at,updated_at", orderBy: ["id"] },
 } as const;
 
 export type ExportTable = keyof typeof EXPORT_TABLES;
@@ -118,6 +123,8 @@ export type AxiisExport = {
   links: z.output<typeof linkRow>[];
   tags: z.output<typeof tagRow>[];
   itemTags: z.output<typeof itemTagRow>[];
+  /** Empty when the account has no templates table yet (migration 0019). */
+  templates: z.output<typeof templateRow>[];
 };
 
 /** Each table's key in the document and its row parser, in document order. */
@@ -127,6 +134,7 @@ const SECTIONS: Record<ExportTable, { key: keyof AxiisExport; row: z.ZodType }> 
   links: { key: "links", row: linkRow },
   tags: { key: "tags", row: tagRow },
   item_tags: { key: "itemTags", row: itemTagRow },
+  templates: { key: "templates", row: templateRow },
 };
 
 /**

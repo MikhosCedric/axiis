@@ -28,6 +28,8 @@ async function signedInSource(): Promise<{ user: ExportUser; read: PageReader } 
     let query = supabase.from(table).select(columns);
     for (const column of orderBy) query = query.order(column);
     const { data: rows, error } = await query.range(from, to);
+    // Templates came in migration 0019; an account without the table yet has none to export.
+    if (error && table === "templates" && (error.code === "PGRST205" || error.code === "42P01")) return [];
     if (error) throw new Error(`export of ${table} failed: ${error.message}`, { cause: error });
     return rows;
   };
