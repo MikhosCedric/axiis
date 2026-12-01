@@ -98,10 +98,44 @@ describe("SupabaseNotesRepo.search", () => {
       expect(q.get("search")).toBe("wfts(simple).tulips");
       expect(q.get("deleted_at")).toBe("is.null");
       expect(q.get("type")).toBe("eq.note");
-      expect(q.get("order")).toBe("updated_at.desc");
+      expect(q.get("order")).toBe("updated_at.desc,id.asc");
       expect(q.get("limit")).toBe("30");
       expect(hits.map((h) => h.item.id)).toEqual([A]);
     }
+  });
+
+  it("pages the rest by edit with a range, leaving out what the first page showed, one row past what it needs", async () => {
+    const { repo, requests } = withRpc([], [[itemRow(C, { body_text: "" }), itemRow(A, { body_text: "" })]]);
+    const rest = await repo.searchRest("tulips", { type: "note" }, [A, B], 1);
+    const q = requests[0].url.searchParams;
+    expect(requests[0].url.pathname).toBe("/rest/v1/items");
+    expect(q.get("search")).toBe("wfts(simple).tulips");
+    expect(q.get("id")).toBe(`not.in.(${A},${B})`);
+    expect(q.get("type")).toBe("eq.note");
+    expect(q.get("order")).toBe("updated_at.desc,id.asc");
+    expect(q.get("offset")).toBe("0");
+    expect(q.get("limit")).toBe("2");
+    expect(rest.hits.map((h) => h.item.id)).toEqual([C]);
+    expect(rest.more).toBe(true);
+  });
+
+  it("says no more are left when a page of the rest comes back short", async () => {
+    const { repo } = withRpc([], [[itemRow(C, { body_text: "" })]]);
+    expect(await repo.searchRest("x", {}, [], 30)).toEqual({ hits: [expect.objectContaining({ item: expect.objectContaining({ id: C }) })], more: false });
+  });
+
+  it("with tags, reads on past a page the tags thin out, until it has enough", async () => {
+    const TRIP = "10000000-0000-4000-8000-0000000000a1";
+    const full = (from: number) => Array.from({ length: 30 }, (_, n) => itemRow(`00000000-0000-4000-8000-${String(from + n).padStart(12, "0")}`, { body_text: "" }));
+    const first = full(100);
+    const second = full(200);
+    const tagLinks = (rows: { id: string }[]) => rows.filter((_, n) => n % 3 === 0).map((r) => ({ item_id: r.id, tag_id: TRIP }));
+    const { repo, requests } = withRpc([], [first, [{ id: TRIP, name: "trip" }], tagLinks(first), second, [{ id: TRIP, name: "trip" }], tagLinks(second), []]);
+    const rest = await repo.searchRest("x", { tags: ["trip"] }, [], 15);
+    expect(rest.hits).toHaveLength(15);
+    expect(rest.more).toBe(true);
+    const reads = requests.filter((r) => r.url.pathname === "/rest/v1/items").map((r) => r.url.searchParams.get("offset"));
+    expect(reads).toEqual(["0", "30"]);
   });
 
   it("in the fallback, keeps the hits carrying every tag, themselves or through their series", async () => {

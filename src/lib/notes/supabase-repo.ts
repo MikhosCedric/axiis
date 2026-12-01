@@ -22,6 +22,9 @@ const rows = (raw: unknown) => z.array(z.unknown()).parse(raw);
 /** PostgREST's code for an RPC it cannot find, and Postgres's for a missing function. */
 const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
 
+/** The most reads one "Show more" makes while tags thin out what each read finds. */
+const REST_READS = 10;
+
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseNotesRepo implements NotesRepo {
   constructor(private readonly db: SupabaseClient) {}
@@ -79,15 +82,47 @@ export class SupabaseNotesRepo implements NotesRepo {
   }
 
   private async searchByEdit(query: string, type: ItemType | undefined, tags: string[] | null): Promise<SearchHit[]> {
+    const result = await this.byEdit(query, type, []).limit(SEARCH_LIMIT);
+    const hits = unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+    return tags ? this.carryingAll(hits, tags) : hits;
+  }
+
+  /** Every live match but the `shown` ones, newest edit first (id breaks a tie, so pages hold still). */
+  private byEdit(query: string, type: ItemType | undefined, shown: readonly ItemId[]) {
     let request = this.db
       .from("items")
       .select(`${ITEM_COLUMNS},body_text`)
       .is("deleted_at", null)
       .textSearch("search", query, { type: "websearch", config: "simple" });
     if (type) request = request.eq("type", type);
-    const result = await request.order("updated_at", { ascending: false }).limit(SEARCH_LIMIT);
-    const hits = unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
-    return tags ? this.carryingAll(hits, tags) : hits;
+    if (shown.length) request = request.not("id", "in", `(${shown.join(",")})`);
+    return request.order("updated_at", { ascending: false }).order("id");
+  }
+
+  /**
+   * Offset paging with a range over the matches by edit. Without tags that is one read of one more than asked for,
+   * which says whether more are left. Tags are checked on each read's hits, as the fallback does, so it reads on
+   * until it has enough or the matches run out (at most `REST_READS` reads).
+   */
+  async searchRest(
+    query: string,
+    options: { type?: ItemType; tags?: readonly string[] },
+    shown: readonly ItemId[],
+    count: number,
+  ): Promise<{ hits: SearchHit[]; more: boolean }> {
+    const tags = options.tags?.length ? [...options.tags] : null;
+    const size = Math.max(count + 1, SEARCH_LIMIT);
+    const hits: SearchHit[] = [];
+    let from = 0;
+    for (let read = 0; read < REST_READS; read++) {
+      const result = await this.byEdit(query, options.type, shown).range(from, from + (tags ? size : count + 1) - 1);
+      const got = unwrap("searchRest", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+      hits.push(...(tags ? await this.carryingAll(got, tags) : got));
+      from += got.length;
+      const exhausted = got.length < (tags ? size : count + 1);
+      if (hits.length > count || exhausted) return { hits: hits.slice(0, count), more: hits.length > count };
+    }
+    return { hits: hits.slice(0, count), more: true };
   }
 
   /** The hits carrying every named tag, themselves or through their series. */

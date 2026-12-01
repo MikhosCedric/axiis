@@ -478,6 +478,10 @@ signedIn.describe("signed in", () => {
     const details = page.getByRole("complementary", { name: "Details" });
     await expect(details.getByRole("textbox", { name: "Title", exact: true })).toHaveValue("Adapter plug");
     await expect(details).toHaveAttribute("aria-busy", "false");
+    // The sheet is its own lazy chunk, hydrated after the page marks itself hydrated. A click in that gap is a plain
+    // link's full page load, which never shows busy, so wait until React has attached the link's click handler.
+    const partOf = details.getByRole("link", { name: "Part of Packing for Lisbon" });
+    await expect.poll(() => partOf.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
 
     let release!: () => void;
     const held = new Promise<void>((resolve) => (release = resolve));
@@ -488,7 +492,7 @@ signedIn.describe("signed in", () => {
         await route.continue();
       },
     );
-    await details.getByRole("link", { name: "Part of Packing for Lisbon" }).click();
+    await partOf.click();
     await expect(details).toHaveAttribute("aria-busy", "true");
     expect(await details.locator("h2").evaluate((h) => h.closest("[inert]") !== null)).toBe(true);
 

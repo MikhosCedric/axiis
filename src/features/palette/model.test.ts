@@ -208,7 +208,19 @@ describe("actSections", () => {
   it("offers to open a done item again, leaves Open out for the selected item, and gives a note only open and tag", () => {
     expect(acts("", { ...task, done: true })).toContain("Mark open again");
     expect(acts("", { ...task, href: null })).toEqual(["Mark done", "Plan for today", "Plan for tomorrow", "Plan for next week", "Add a tag", "Delete"]);
-    expect(acts("", { ...task, type: "note", quick: quickNote({ id: "k1", title: "dentist" }) })).toEqual(["Open", "Duplicate", "Add a tag", "Delete"]);
+    expect(acts("", { ...task, type: "note", quick: quickNote({ id: "k1", title: "dentist" }) })).toEqual(["Open", "Duplicate", "Copy as text", "Add a tag", "Delete"]);
+  });
+
+  it("offers Copy as text wherever the row's More menu does, and finds it by its other words", () => {
+    const quick = quickItem(makeItem({ title: "dentist" }), "UTC");
+    const withQuick: Target = { ...task, quick };
+    expect(acts("", withQuick)).toContain("Copy as text");
+    expect(acts("clipboard", withQuick)).toEqual(["Copy as text"]);
+    expect(acts("markdown", withQuick)).toEqual(["Copy as text"]);
+    expect(acts("copy as", withQuick)).toEqual(["Copy as text"]);
+    expect(actSections("clip", withQuick)[0].commands.map((c) => (c.kind === "act" ? c.act : null))).toEqual([{ do: "copy-text" }]);
+    // Without knowing what the item is, the palette offers only what it can always do.
+    expect(acts("", task)).not.toContain("Copy as text");
   });
 
   it("filters by the typing and its other words", () => {
@@ -234,6 +246,7 @@ describe("actSections", () => {
       "Plan for next week",
       "Move to Inbox",
       "Duplicate to tomorrow",
+      "Copy as text",
       "Make event",
       "Add a tag",
       "Delete",
@@ -251,7 +264,7 @@ describe("actSections", () => {
     expect(acts("", time)).toEqual(expect.arrayContaining(["Skip on this day", "Delete every time"]));
     expect(acts("", time)).not.toContain("Delete");
     const own = { ...task, quick: { ...quick, series: "series" as const } };
-    expect(acts("", own)).toEqual(["Open details", "Mark done", "Duplicate to tomorrow", "Make event", "Add a tag", "Delete every time"]);
+    expect(acts("", own)).toEqual(["Open details", "Mark done", "Duplicate to tomorrow", "Copy as text", "Make event", "Add a tag", "Delete every time"]);
     expect(actSections("skip", time)[0].commands.map((c) => (c.kind === "act" ? c.act : null))).toEqual([{ do: "delete", scope: "one" }]);
   });
 

@@ -59,6 +59,17 @@ signedIn.describe("the palette acts on an item", () => {
     await expect(act(page, "Make event")).toHaveCount(0);
   });
 
+  signedIn("copies it as Markdown text, as the row's More menu does, and stays open", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const box = await openPalette(page, "/today");
+    await openItem(page, box, "groceries", "Groceries, Checklist");
+    await act(page, "Copy as text").click();
+    await expect(status(page)).toHaveText("“Groceries” is copied as text.");
+    await expect(dialog(page)).toBeVisible();
+    // Windows hands plain text back with CRLF line ends.
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe("- [ ] Groceries\n  - [x] Milk\n  - [ ] Eggs\n  - [ ] Coffee");
+  });
+
   signedIn("deletes it with the same Undo a row has", async ({ page }) => {
     const box = await openPalette(page, "/inbox");
     await openItem(page, box, "read the lease", "Read the lease, Task");
