@@ -844,6 +844,7 @@ export function CalendarGrid({
           at={creating.at}
           today={today}
           clock={clock}
+          timeZone={timeZone}
           onCapture={onCapture}
           onCaptured={(result, text) => {
             setCreating(null);

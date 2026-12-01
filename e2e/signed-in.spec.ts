@@ -191,7 +191,7 @@ signedIn.describe("signed in", () => {
     await field.fill(`${call} 13:30`);
     await expect(preview).toHaveText("Understood: Monday 16 June 2031, 13:30");
     await field.press("Enter");
-    await expect(page.locator("#capture-status")).toContainText("Planned for Monday 16 June, 13:30");
+    await expect(page.locator("#capture-status")).toContainText("Planned for Monday 16 June 2031, 13:30");
     await expect(page.getByRole("button", { name: new RegExp(`^${call} 13:30, to 14:00, Monday 16 June`) })).toBeVisible();
 
     // "tomorrow" is the real tomorrow, not the day after the page's.

@@ -23,7 +23,7 @@ describe("capture on a Day page for another day", () => {
   it("plans a time with no day for the day on the page", async () => {
     const { result, schedule } = await saved("call Sam 13:30");
     expect(schedule).toEqual({ kind: "timed", start: new Date("2027-03-15T13:30:00Z"), end: new Date("2027-03-15T14:00:00Z") });
-    expect(result).toMatchObject({ ok: true, landed: { on: "2027-03-15", time: { start: 810, end: null } } });
+    expect(result).toMatchObject({ ok: true, landed: { on: "2027-03-15", day: "Monday 15 March 2027", time: { start: 810, end: null } } });
     expect((await saved("standup 9:00 for 15m")).schedule).toEqual({
       kind: "timed",
       start: new Date("2027-03-15T09:00:00Z"),
@@ -90,6 +90,19 @@ describe("the preview on a Day page for another day", () => {
   it("says the day a timed repeat starts on", () => {
     expect(preview("standup every weekday 9:00")).toBe("Every weekday starting Monday 15 March 2027, 09:00");
     expect(preview("standup every weekday 9:00", "2027-03-13" as LocalDate)).toBe("Every weekday starting Monday 15 March 2027, 09:00");
+  });
+
+  it("reads a bare time on the viewed day's clock, as the save places it", async () => {
+    // Viewing Sunday 8 March 2026 in New York, when 02:00 to 02:59 never shows, from the Saturday before.
+    const ny = "America/New_York";
+    const saturday = new Date("2026-03-07T17:00:00Z");
+    const spring = "2026-03-08" as LocalDate;
+    expect(previewWords(parseCapture("feed the cat 2:30"), "24", momentAt(saturday, ny), spring)).toBe("tomorrow, 03:30");
+    const { repo } = fakeRepo();
+    expect(await captureTask(repo, "feed the cat 2:30", saturday, ny, null, undefined, undefined, undefined, spring)).toMatchObject({
+      ok: true,
+      landed: { on: "2026-03-08", time: { start: 210 } },
+    });
   });
 
   it("names the day before the moment is known", () => {

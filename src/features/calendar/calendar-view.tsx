@@ -72,7 +72,8 @@ export type CalendarContext = {
 };
 
 type Patch = { id: ItemKey; changes: Partial<Pick<ShownItem, "schedule" | "status" | "completedAt">> };
-type Status = { text: string; error: boolean; offer?: PlaceOffer };
+/** `told`: the undo note says the same words, so the line shows them without saying them a second time. */
+type Status = { text: string; error: boolean; offer?: PlaceOffer; told?: boolean };
 
 function useNow(nowIso: string, ticking: boolean) {
   const [now, setNow] = useState(() => new Date(nowIso));
@@ -171,9 +172,10 @@ export function CalendarView({
       const result = await reach(actions.place(item.id, placement));
       if (!result.ok) return setStatus({ text: result.error, error: true });
       const text = describe(item, placement);
-      setStatus({ text, error: false, offer: (undoable && offer?.(item, placement)) || undefined });
-      // The note with Undo, where the page has one; putting it back is the same save, the other way.
-      if (undoable) quick?.tell(text, () => place({ ...item, schedule: placement.schedule }, { schedule: item.schedule }, false));
+      // The note with Undo, where the page has one, says it; putting it back is the same save, the other way, with no note.
+      const told = undoable && !!quick;
+      setStatus({ text, error: false, offer: (undoable && offer?.(item, placement)) || undefined, told });
+      if (told) quick.tell(text, () => place({ ...item, schedule: placement.schedule }, { schedule: item.schedule }, false));
     });
   }
 
@@ -199,7 +201,7 @@ export function CalendarView({
 
   const statusLine = (
     <p role="status" data-calendar-status className={status?.error ? "font-medium text-ink" : "text-ink-2"}>
-      {status?.text}
+      {status?.told ? <span aria-hidden="true">{status.text}</span> : status?.text}
       {status?.offer && " "}
       {status?.offer && (
         <button

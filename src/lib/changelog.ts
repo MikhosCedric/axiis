@@ -19,6 +19,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     date: "2026-12-01",
+    title: "Moves said once, and capture's preview on a clock-change day",
+    body: "A screen reader hears a moved block once, in the note that offers Undo. On a day the clocks go forward, the capture preview shows the time the item is saved at, not one the clocks skip.",
+  },
+  {
+    date: "2026-12-01",
     title: "Undo from the details, and skipped dates on every time",
     body: "Delete and Skip in an item's details now say what happened, with Undo, as a row's delete does. Each time a repeating item happens lists the series' other skipped dates, ready to restore, and G keys and palette places keep an area or tag filter.",
   },
