@@ -38,12 +38,12 @@ export function OutboxProvider({ owner, children }: { owner: string | null; chil
   return <OwnerContext value={owner}>{children}</OwnerContext>;
 }
 
-/** Queues a capture on this device. Null from `useQueueCapture` means the outbox is off. */
-export function useQueueCapture(): ((title: string) => Queued) | null {
+/** Queues a capture on this device, with the day the page showed (`on`), if any. Null from `useQueueCapture` means the outbox is off. */
+export function useQueueCapture(): ((title: string, on?: string) => Queued) | null {
   const owner = useContext(OwnerContext);
   if (!owner) return null;
-  return (title) => {
-    const queued = enqueue(storage(), owner, title, Date.now());
+  return (title, on) => {
+    const queued = enqueue(storage(), owner, title, Date.now(), undefined, on);
     window.dispatchEvent(new Event(CHANGED));
     return queued;
   };

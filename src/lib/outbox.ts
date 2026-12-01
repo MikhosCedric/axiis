@@ -13,6 +13,8 @@ export type QueuedCapture = {
   title: string;
   /** When it was typed, ms since the epoch. */
   at: number;
+  /** The day the page showed when it was typed (a Day page for another day), which a time with no day lands on. */
+  on?: string;
   /** Why the server refused it, once it has. A refused entry waits for the user to edit or discard it. */
   error?: string;
 };
@@ -22,7 +24,7 @@ const key = (owner: string) => `axiis-outbox:${owner}`;
 function isEntry(value: unknown): value is QueuedCapture {
   if (typeof value !== "object" || value === null) return false;
   const v = value as Record<string, unknown>;
-  return typeof v.id === "string" && typeof v.title === "string" && typeof v.at === "number" && (v.error === undefined || typeof v.error === "string");
+  return typeof v.id === "string" && typeof v.title === "string" && typeof v.at === "number" && (v.on === undefined || typeof v.on === "string") && (v.error === undefined || typeof v.error === "string");
 }
 
 export function readOutbox(store: Storage | undefined, owner: string): QueuedCapture[] {
@@ -76,10 +78,10 @@ export const OUTBOX_FULL = "Too many captures are waiting to be sent. Reconnect 
 export const OUTBOX_UNAVAILABLE = "This browser can't keep captures while offline.";
 
 /** Adds a capture at the end, oldest first. */
-export function enqueue(store: Storage | undefined, owner: string, title: string, now: number, id: string = crypto.randomUUID()): Queued {
+export function enqueue(store: Storage | undefined, owner: string, title: string, now: number, id: string = crypto.randomUUID(), on?: string): Queued {
   const entries = readOutbox(store, owner);
   if (entries.length >= OUTBOX_MAX) return { ok: false, error: OUTBOX_FULL };
-  const entry: QueuedCapture = { id, title, at: now };
+  const entry: QueuedCapture = { id, title, at: now, ...(on && { on }) };
   return write(store, owner, [...entries, entry]) ? { ok: true, entry } : { ok: false, error: OUTBOX_UNAVAILABLE };
 }
 
@@ -95,12 +97,12 @@ export function markRefused(store: Storage | undefined, owner: string, id: strin
 
 /** Puts a refused entry back in line, with its text changed. */
 export function retitle(store: Storage | undefined, owner: string, id: string, title: string): void {
-  write(store, owner, readOutbox(store, owner).map((e) => (e.id === id ? { id: e.id, at: e.at, title } : e)));
+  write(store, owner, readOutbox(store, owner).map((e) => (e.id === id ? { id: e.id, at: e.at, title, ...(e.on && { on: e.on }) } : e)));
 }
 
 export type Sender = (
   title: string,
-  entry: { id: string; at: number; owner: string },
+  entry: { id: string; at: number; owner: string; on?: string },
 ) => Promise<{ ok: true } | { ok: false; error: string; unreachable?: boolean; notOwner?: boolean }>;
 
 /**
@@ -114,7 +116,7 @@ export async function flush(store: Storage | undefined, owner: string, send: Sen
   let sent = 0;
   for (const entry of readOutbox(store, owner)) {
     if (entry.error) continue;
-    const answer = await send(entry.title, { id: entry.id, at: entry.at, owner });
+    const answer = await send(entry.title, { id: entry.id, at: entry.at, owner, ...(entry.on && { on: entry.on }) });
     if (answer.ok) {
       remove(store, owner, entry.id);
       sent += 1;

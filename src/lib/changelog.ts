@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-01",
+    title: "A time typed on another day's page plans for that day",
+    body: "On the page for a day other than today, a line with a time and no day, such as “call Sam 13:30”, goes on the day you are looking at, and the line under the field names it. Today, tomorrow, weekdays and dates still count from today, and a line with no time still waits in the Inbox.",
+  },
+  {
+    date: "2026-12-01",
     title: "Copy as text, and due dates for many",
     body: "More on any row copies the item as a Markdown task line, with its due date and its lines, ready to paste elsewhere. With rows chosen, the bar can copy them all as one list, and Due sets or clears their due dates at once, with Undo.",
   },

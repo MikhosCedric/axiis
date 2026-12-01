@@ -356,7 +356,9 @@ export function MonthView({
           capture={
             <CaptureField
               inline
-              captureAction={(title) => captureOnAction(title, active)}
+              captureAction={(title: string) => captureOnAction(title, active)}
+              // The line lands on the active day, so the preview names it.
+              viewedDay={active}
               label={`Capture for ${formatDayHeading(active)}`}
               placeholder={`Capture for ${formatDayHeading(active)}`}
               screenStatus={

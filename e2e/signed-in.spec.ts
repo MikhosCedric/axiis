@@ -178,6 +178,37 @@ signedIn.describe("signed in", () => {
     await expect(page.getByText(title).first()).toBeVisible();
   });
 
+  signedIn("on another day's page a bare time plans for that day, and today-relative words keep their meaning", async ({ page }) => {
+    const stamp = Date.now();
+    const field = page.getByLabel("Capture anything");
+    const preview = page.locator("#capture-preview");
+    await page.goto("/day/2031-06-16");
+    await hydrated(page);
+
+    const call = `Call Sam ${stamp}`;
+    await field.fill(`${call} 13:30`);
+    await expect(preview).toHaveText("Understood: Monday 16 June 2031, 13:30");
+    await field.press("Enter");
+    await expect(page.locator("#capture-status")).toContainText("Planned for Monday 16 June, 13:30");
+    await expect(page.getByRole("button", { name: new RegExp(`^${call} 13:30, to 14:00, Monday 16 June`) })).toBeVisible();
+
+    // "tomorrow" is the real tomorrow, not the day after the page's.
+    const dentist = `Dentist ${stamp}`;
+    await field.fill(`${dentist} tomorrow 9:00`);
+    await expect(preview).toHaveText("Understood: tomorrow, 09:00");
+    await field.press("Enter");
+    await expect(page.locator("#capture-status")).toContainText("Planned for tomorrow, 09:00");
+
+    // With no time, a line still waits in the Inbox.
+    await field.fill(`Buy milk ${stamp}`);
+    await expect(preview).toBeHidden();
+    await field.press("Enter");
+    await expect(page.locator("#capture-status")).toContainText("It is in the Inbox");
+
+    await page.goto(`/day/${await tomorrowForApp(page)}`);
+    await expect(page.getByRole("button", { name: new RegExp(`^${dentist} 09:00, to 09:30`) })).toBeVisible();
+  });
+
   signedIn("one day of a series opens in the panel from Today, the List view and the Week", async ({ page }) => {
     const title = `Stretch ${Date.now()}`;
     const details = page.getByRole("complementary", { name: "Details" }).first();

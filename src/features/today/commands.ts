@@ -87,9 +87,9 @@ export async function captureChecklist(repo: ItemsRepo, raw: unknown): Promise<C
 /**
  * A capture queued on the device: its own id, the moment it was typed (ms since the epoch), and the account whose
  * outbox it sat in. A tab left open across a sign-out and someone else's sign-in still holds the first account's
- * outbox, so the server checks the owner before it stores anything.
+ * outbox, so the server checks the owner before it stores anything. `on`: the day the page showed, which a bare time lands on.
  */
-export type QueuedEntry = { id: string; at: number; owner?: string };
+export type QueuedEntry = { id: string; at: number; owner?: string; on?: string };
 
 /** What a queued capture gets when it belongs to another account than the one signed in now. Never shown as an error. */
 export const NOT_OWNER: CaptureResult = { ok: false, error: "This capture belongs to another account.", notOwner: true };
@@ -126,6 +126,8 @@ export async function captureTask(
   weekStart?: WeekStart,
   /** The user's areas, which "@work" is matched against; with none given, an "@name" stays in the title. */
   areas?: readonly CaptureArea[],
+  /** The day the page shows (a Day page for another day): a time with no day lands on it instead of today. */
+  viewed: LocalDate | null = null,
 ): Promise<CaptureResult> {
   const text = titleSchema.safeParse(raw);
   if (!text.success) return { ok: false, error: TOO_LONG };
@@ -135,7 +137,8 @@ export async function captureTask(
   const soon = said.soon ? soonAt(said.soon.after, now, timeZone) : null;
   const time = soon && said.soon ? { start: soon.start, length: said.soon.length } : said.time;
   const named = soon ? soon.on : said.day ? dayOf(said.day, today, said.weekStart) : null;
-  let on = named ?? defaultOn ?? (time ? today : null);
+  // "today", "tomorrow", a weekday and a date still count from the real today; only a bare time takes the page's day.
+  let on = named ?? defaultOn ?? (time ? (viewed ?? today) : null);
   // A due date is the detail panel's `dueOn`, and an area its `areaId`: the same fields, written with the item so a resend stores them once.
   const dueOn = said.due ? dayOf(said.due, today, said.weekStart) : null;
 
@@ -215,13 +218,14 @@ export async function captureLines(
   defaultOn: LocalDate | null = null,
   weekStart?: WeekStart,
   areas?: readonly CaptureArea[],
+  viewed: LocalDate | null = null,
 ): Promise<CaptureResult> {
   const lines = linesSchema.safeParse(raw);
   if (!lines.success) return { ok: false, error: TOO_MANY };
   let last: CaptureResult | null = null;
   let saved = 0;
   for (const line of lines.data) {
-    const result = await captureTask(repo, line, now, timeZone, defaultOn, undefined, weekStart, areas);
+    const result = await captureTask(repo, line, now, timeZone, defaultOn, undefined, weekStart, areas, viewed);
     if (!result.ok) return { ok: false, error: `${saved} of ${lines.data.length} were added. ${result.error}` };
     last = result;
     saved++;

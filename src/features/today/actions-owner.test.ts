@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LocalDate } from "@/domain/item";
 import { fakeRepo } from "./test-support";
 
 // The capture action on its own, with the session and the repo stood in, so the owner check is what is tested.
@@ -48,6 +49,15 @@ describe("a queued capture sent after the account changed", () => {
 
   it("leaves a capture typed live alone", async () => {
     expect((await captureAction("typed now")).ok).toBe(true);
+  });
+
+  it("plans a bare time for the day the page showed, sent live or from the outbox, and ignores a day that does not parse", async () => {
+    const range = { date: "2027-03-15" as LocalDate, from: new Date("2027-03-15T00:00:00Z"), to: new Date("2027-03-16T00:00:00Z") };
+    const days = async () => (await repo.listForDay(range)).scheduled.map((i) => i.title);
+    expect((await captureAction("live 9:00", undefined, "2027-03-15")).ok).toBe(true);
+    expect((await captureAction("queued 10:00", { id: ID, at: AT, owner: "bob", on: "2027-03-15" })).ok).toBe(true);
+    expect(await captureAction("odd 11:00", undefined, "not a day")).toMatchObject({ ok: true, landed: { on: "2026-11-08" } });
+    expect(await days()).toEqual(["live", "queued"]);
   });
 
   it("matches only the exact owner", () => {
