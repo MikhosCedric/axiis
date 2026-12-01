@@ -6,6 +6,7 @@ import type { TagColors, TagName } from "@/domain/tag";
 import { addDays, localMinutes, toLocalDate } from "@/lib/dates";
 import { customOf, describeRule, presetOf, type CustomRepeat, type RepeatChoice, type RepeatPreset } from "./repeat";
 import type { ActionResult } from "@/features/today/commands";
+import type { DeleteResult } from "./commands";
 import { formatDayHeading, formatDayIn } from "@/features/today/format";
 import { formatClock, parseClock, type Clock } from "@/lib/clock";
 import type { Created, SearchRow } from "@/features/notes/model";
@@ -67,7 +68,13 @@ export type RepeatView =
   | { kind: "unavailable"; reason: string }
   | { kind: "off" }
   | ({ kind: "series"; skipped: SkippedDate[] } & RuleView)
-  | ({ kind: "occurrence"; on: string; skipped: SkippedDate | null } & RuleView);
+  | ({
+      kind: "occurrence";
+      on: string;
+      skipped: SkippedDate | null;
+      /** The series' other skipped dates, so they can be restored from any time it happens. */
+      otherSkipped: SkippedDate[];
+    } & RuleView);
 
 /** A skipped occurrence of a series: the key that restores it and its date for reading. */
 export type SkippedDate = { key: ItemKey; on: string };
@@ -156,7 +163,10 @@ export type DetailActions = {
   /** Stores the subtasks or checklist lines of one parent in the order given. */
   reorder: (parentId: string, ids: string[]) => Promise<ActionResult>;
   promote: (id: string) => Promise<ActionResult>;
-  remove: (id: string, scope?: Scope) => Promise<ActionResult>;
+  /** Deletes it, or skips one occurrence. The app's action also says what went, so the panel can offer Undo. */
+  remove: (id: string, scope?: Scope) => Promise<ActionResult | DeleteResult>;
+  /** Brings back what a delete took. Optional: without it the panel offers no Undo after a delete. */
+  restoreItems?: (ids: string[]) => Promise<ActionResult>;
   setRepeat: (id: string, choice: RepeatChoice) => Promise<ActionResult>;
   stopRepeating: (id: string) => Promise<ActionResult>;
   /** Brings back a skipped occurrence, named by its occurrence key. */
@@ -251,6 +261,10 @@ function repeatView(
     kind: "occurrence",
     on: formatDayIn(r.originalOn, today),
     skipped: item.status === "dropped" ? skippedDate(r.seriesId, r.originalOn, today) : null,
+    otherSkipped: skipped
+      .filter((on) => on !== r.originalOn)
+      .toSorted()
+      .map((on) => skippedDate(r.seriesId, on, today)),
     ...ruleView(series.recurrence.rule, firstDay(series.schedule, timeZone)!, r.originalOn, today),
   };
 }

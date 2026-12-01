@@ -195,6 +195,48 @@ signedIn.describe("quick actions on a row", () => {
   });
 });
 
+signedIn.describe("delete and skip from the detail panel", () => {
+  const details = (page: Page) => page.getByRole("complementary", { name: "Details" });
+
+  signedIn("Delete closes the panel and says so with Undo, as a row's delete does", async ({ page }) => {
+    await openList(page);
+    await list(page).getByRole("button", { name: /^Call the plumber/ }).press("Enter");
+    await details(page).getByRole("button", { name: "Delete this task" }).click();
+    await details(page).getByRole("button", { name: "Yes" }).click();
+    await expect(details(page)).toHaveCount(0);
+    await expect(list(page).getByRole("button", { name: /^Call the plumber/ })).toHaveCount(0);
+    await expect(note(page)).toHaveText("Call the plumber is deleted.");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(note(page)).toHaveText("Call the plumber is back.");
+    await expect(list(page).getByRole("button", { name: /^Call the plumber/ })).toBeVisible();
+  });
+
+  signedIn("Skip this one says so with Undo, which puts it back on its day", async ({ page }) => {
+    await openList(page);
+    await list(page).getByRole("button", { name: /^Standup/ }).press("Enter");
+    await details(page).getByRole("button", { name: "Skip this one" }).click();
+    await details(page).getByRole("button", { name: "Yes" }).click();
+    await expect(details(page)).toHaveCount(0);
+    await expect(list(page).getByRole("button", { name: /^Standup/ })).toHaveCount(0);
+    await expect(note(page)).toHaveText("Standup is skipped on this day.");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(note(page)).toHaveText("Standup is back on its day.");
+    await expect(list(page).getByRole("button", { name: /^Standup/ })).toBeVisible();
+  });
+});
+
+signedIn.describe("the Left over strip", () => {
+  signedIn("moving a row to today keeps focus: on the next row, then on the item where it now sits", async ({ page }) => {
+    await openList(page);
+    const strip = page.getByRole("region", { name: /earlier days? (are|is) still open$/ });
+    await strip.getByRole("button", { name: "Move to today: Return the library books" }).click();
+    await expect(strip.getByRole("button", { name: "Move to today: File the expense report" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(strip).toHaveCount(0);
+    await expect(page.locator(":focus")).toHaveAccessibleName(/^File the expense report/);
+  });
+});
+
 signedIn.describe("quick actions on the grid", () => {
   signedIn("a block shows its actions in brief, and still drags and answers its keys", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });

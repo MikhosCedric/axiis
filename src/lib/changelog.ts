@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Undo from the details, and skipped dates on every time",
+    body: "Delete and Skip in an item's details now say what happened, with Undo, as a row's delete does. Each time a repeating item happens lists the series' other skipped dates, ready to restore, and G keys and palette places keep an area or tag filter.",
+  },
+  {
     date: "2026-11-28",
     title: "Due counts today",
     body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",

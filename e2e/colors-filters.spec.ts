@@ -226,6 +226,32 @@ signedIn.describe("colours and filters", () => {
     await expect(page).toHaveURL(new RegExp(`${DAY}\\?area=${WORK}$`));
   });
 
+  signedIn("G then a letter and the palette's places keep the filter, as the side panel's links do", async ({ page }) => {
+    await page.goto(`${DAY}?tag=errands`);
+    await hydrated(page);
+    await page.locator("body").press("g");
+    await page.locator("body").press("i");
+    await expect(page).toHaveURL(/\/inbox\?tag=errands$/);
+    await expect(chips(page)).toContainText("#errands");
+    await hydrated(page);
+    await page.locator("body").press("g");
+    await page.locator("body").press("m");
+    await expect(page).toHaveURL(/\/month\?tag=errands$/);
+    // A place no filter narrows is reached without it.
+    await page.locator("body").press("g");
+    await page.locator("body").press("s");
+    await expect(page).toHaveURL(/\/search$/);
+
+    await page.goto(`/inbox?area=${WORK}`);
+    await hydrated(page);
+    await page.keyboard.press("Control+k");
+    const palette = page.getByRole("dialog", { name: "Search and commands" });
+    await palette.getByRole("combobox").fill("Month");
+    await expect(palette.getByRole("option", { name: /^Month/ }).first()).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/month\\?area=${WORK}$`));
+  });
+
   signedIn("a tag's colour is picked in Settings, kept, and shown beside the tag", async ({ page }) => {
     await page.goto("/settings");
     const tags = page.getByRole("region", { name: "Tags" });

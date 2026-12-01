@@ -101,15 +101,17 @@ export async function loadDetail(
   if (!found) return null;
   const item = found.item;
   const policy = subtaskPolicy(item);
+  // A series lists its skipped dates, and so does each time it happens, so they can be restored from either.
+  const r = item.recurrence;
+  const seriesId: ItemId | null =
+    found.kind === "virtual" ? found.series.id : r.kind === "series" ? found.item.id : r.kind === "override" ? r.seriesId : null;
   const [areas, subtasks, parent, series, known, overrides] = await Promise.all([
     repo.listAreas(),
     policy.kind === "holds-subtasks" && found.kind === "stored" ? repo.listChildren(found.item.id) : [],
     policy.kind === "is-subtask" ? repo.get(policy.parentId) : null,
     found.kind === "virtual" ? found.series : found.item.recurrence.kind === "override" ? seriesOf(repo, found.item) : null,
     repo.listTags(),
-    found.kind === "stored" && found.item.recurrence.kind === "series"
-      ? repo.listOverrides("0001-01-01" as LocalDate, "9999-12-31" as LocalDate, found.item.id)
-      : [],
+    seriesId ? repo.listOverrides("0001-01-01" as LocalDate, "9999-12-31" as LocalDate, seriesId) : [],
   ]);
   const owner = series?.id ?? found.item.id;
   const on = byName((await repo.tagsForItems([owner as ItemId]))[owner] ?? []).map((t) => t.name);
