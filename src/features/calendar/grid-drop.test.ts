@@ -4,7 +4,7 @@ import { placeItem } from "@/features/score/commands";
 import { dayOf, parseCapture } from "@/features/today/capture-syntax";
 import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { instantAt, localMinutes, toLocalDate } from "@/lib/dates";
-import { keyPlacement, lengthOf, minutesAt, moveTo, resizeTo, slotCapture, slotFor, slotWords, toAnyTime, type KeyContext } from "./grid-drop";
+import { keyPlacement, lengthOf, minutesAt, moveTo, resizeTo, slotCapture, slotFor, slotRange, slotWords, toAnyTime, type KeyContext } from "./grid-drop";
 import { GRID_PX, gridHeight, HOUR_PX, scaleOf } from "./grid-layout";
 
 const d = (s: string) => s as LocalDate;
@@ -154,6 +154,19 @@ describe("slotCapture", () => {
     expect(slotCapture("Dentist", slot, MON, "24")).toMatchObject({ day: false, time: false });
     expect(slotCapture("Dentist tomorrow", slot, MON, "24")).toMatchObject({ day: true, time: false });
     expect(slotCapture("Dentist 1h", slot, MON, "24")).toMatchObject({ day: false, time: true });
+  });
+});
+
+describe("slotRange", () => {
+  // Sunday 8 March 2026 in New York: the clocks go from 02:00 EST to 03:00 EDT.
+  const NEW_YORK = "America/New_York";
+  const SPRING = d("2026-03-08");
+
+  it("says the times the slot is saved at, not ones the clocks skip", () => {
+    expect(slotRange({ day: SPRING, start: 90, length: 60 }, "24", NEW_YORK)).toBe("01:30 to 03:30");
+    expect(slotRange({ day: SPRING, start: 150, length: 30 }, "24", NEW_YORK)).toBe("03:30 to 04:00");
+    expect(slotRange({ day: SPRING, start: 9 * 60, length: 30 }, "12", NEW_YORK)).toBe("9:00 AM to 9:30 AM");
+    expect(slotRange({ day: MON, start: 23 * 60 + 30, length: 60 }, "24", "UTC")).toBe("23:30 to 00:30");
   });
 });
 

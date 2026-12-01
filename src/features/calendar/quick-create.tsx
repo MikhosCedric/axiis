@@ -9,10 +9,10 @@ import { momentHere, parseCapture, previewWords, type CaptureArea, type Moment }
 import type { ActionResult, CaptureResult } from "@/features/today/commands";
 import { formatDayHeading } from "@/features/today/format";
 import { TITLE_MAX } from "@/features/today/model";
-import { formatMinutes, type Clock } from "@/lib/clock";
+import type { Clock } from "@/lib/clock";
 import type { Box } from "@/lib/placement";
 import { reach } from "@/lib/reach";
-import { slotCapture, type Slot } from "./grid-drop";
+import { slotCapture, slotRange, type Slot } from "./grid-drop";
 
 /**
  * Capture, opened on a slot of the grid: the same plain-English line the capture field takes, empty, with the
@@ -25,6 +25,7 @@ export function QuickCreate({
   at,
   today,
   clock,
+  timeZone,
   onCapture,
   onCaptured,
   onClosed,
@@ -33,6 +34,8 @@ export function QuickCreate({
   at: Box;
   today: LocalDate;
   clock: Clock;
+  /** The calendar's zone, which the slot's times are saved in. */
+  timeZone: string;
   onCapture: (text: string) => Promise<CaptureResult | ActionResult>;
   /** The capture saved; the layer closes itself after this. */
   onCaptured: (result: CaptureResult | ActionResult, text: string) => void;
@@ -48,7 +51,7 @@ export function QuickCreate({
   const full = slotCapture(value, slot, today, clock, options);
   const said = parseCapture(full.text, options);
   const typed = parseCapture(value, options);
-  const range = `${formatMinutes(slot.start, clock)} to ${formatMinutes(slot.start + slot.length, clock)}`;
+  const range = slotRange(slot, clock, timeZone);
   // What will be saved: the slot as written when nothing typed overrides it, else what capture read.
   const preview = (() => {
     if (full.day || full.time) return previewWords(said, clock, moment ?? { today });

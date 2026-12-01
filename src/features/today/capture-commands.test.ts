@@ -110,6 +110,19 @@ describe("the preview on a day the clocks go forward", () => {
     expect(soon.preview).toBe("today, 01:30 to 03:30");
   });
 
+  it("keeps the length when the start is skipped and the end is not, rather than ending before it starts", async () => {
+    const { schedule, preview, result } = await both("pills tomorrow 2:30 for 30m", SATURDAY_NOON);
+    expect(schedule).toEqual({ kind: "timed", start: new Date("2026-03-08T07:30:00Z"), end: new Date("2026-03-08T08:00:00Z") });
+    expect(result).toMatchObject({ ok: true, landed: { time: { start: 210, end: 240 } } });
+    expect(preview).toBe("tomorrow, 03:30 to 04:00");
+    // With no length typed, the default half hour after the moved start.
+    expect((await both("feed the cat tomorrow 2:45", SATURDAY_NOON)).schedule).toEqual({
+      kind: "timed",
+      start: new Date("2026-03-08T07:45:00Z"),
+      end: new Date("2026-03-08T08:15:00Z"),
+    });
+  });
+
   it("leaves an ordinary day as typed", async () => {
     expect((await both("call mum 1:30 to 2:30", SATURDAY_NOON)).preview).toBe("today, 01:30 to 02:30");
   });

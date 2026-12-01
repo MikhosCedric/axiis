@@ -2,7 +2,7 @@ import type { Area, LocalDate } from "@/domain/item";
 import { MAX_COUNT, nextNthWeekday, type Rule, type RuleEnd } from "@/domain/recurrence";
 import { parseTagName, tagKey, type TagName } from "@/domain/tag";
 import { WEEK_LENGTH, WEEK_STARTS_ON, weekOf, type WeekStart } from "@/features/week/week-of";
-import { addDays, instantAt, parseLocalDate, toLocalDate, wallMinutes } from "@/lib/dates";
+import { addDays, instantAt, parseLocalDate, spanAt, toLocalDate, wallMinutes } from "@/lib/dates";
 import type { CaptureResult, Landed } from "./commands";
 import { formatMinutes, type Clock } from "@/lib/clock";
 import { cadenceHit, cadenceWords, dateWords, monthName, monthWord, ruleDay, type Cadence } from "./capture-repeat";
@@ -663,10 +663,10 @@ export type Moment = {
   /** Where "in 2 hours" lands, see `soonAt`. */
   soon?: (after: number) => { on: LocalDate; start: number };
   /**
-   * The wall-clock minute a time saved on `on`, `minutes` past midnight, shows
-   * once placed with `instantAt`: itself, unless the clocks skip it that day.
+   * The wall-clock minutes a span typed on `on` shows once saved with `spanAt`:
+   * as typed, unless the clocks skip a time that day.
    */
-  shown?: (on: LocalDate, minutes: number) => number;
+  shown?: (on: LocalDate, start: number, end: number) => { start: number; end: number };
 };
 
 /** How finely a start counted from now is placed: the Score's quarter hour. */
@@ -697,7 +697,10 @@ export function momentAt(now: Date, timeZone: string): Moment {
     today,
     begun: (minutes) => instantAt(today, minutes, timeZone).getTime() <= now.getTime(),
     soon: (after) => soonAt(after, now, timeZone),
-    shown: (on, minutes) => wallMinutes(instantAt(on, minutes, timeZone), timeZone),
+    shown: (on, start, end) => {
+      const span = spanAt(on, start, end, timeZone);
+      return { start: wallMinutes(span.start, timeZone), end: wallMinutes(span.end, timeZone) };
+    },
   };
 }
 
@@ -842,9 +845,7 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
         ? "today"
         : null;
   // Read on the clock of the day it lands on, as the save places it, so a time the clocks skip says where it went.
-  const on = c.time && full?.shown ? landsOn(c, full) : null;
-  const wall = (minutes: number) => formatMinutes(on && full?.shown ? full.shown(on, minutes) : minutes, clock);
-  const time = c.time ? (c.time.length === null ? wall(c.time.start) : `${wall(c.time.start)} to ${wall(c.time.start + c.time.length)}`) : null;
+  const time = c.time ? spanWords(c.time.start, c.time.length, clock, full?.shown && ((s, e) => full.shown!(landsOn(c, full), s, e))) : null;
   const repeat = c.repeat;
   const lastOn = repeat?.end.kind === "monthEnd" ? monthEndOn({ ...c, repeat }, repeat.end.month, full) : null;
   const end = repeat ? endWords(repeat.end, lastOn && dayMonth(lastOn, full?.today ?? null)) : null;
@@ -856,6 +857,17 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
   if (!parts.length) return null;
   const said = parts.length === 1 && noArea ? capitalise(noArea) : parts.join(", ");
   return c.quoteToKeep ? `${said} (in quotes, “${c.quoteToKeep}” stays a title)` : said;
+}
+
+/**
+ * "09:00", or "09:00 to 09:30" with a length. Given how the day it lands on reads a span (`Moment.shown`),
+ * the times are the ones it is saved at, so a time the clocks skip says where it went.
+ */
+function spanWords(start: number, length: number | null, clock: Clock, shown?: (start: number, end: number) => { start: number; end: number }): string {
+  // The start does not depend on the end, so with no length the span is read as empty.
+  const end = start + (length ?? 0);
+  const at = shown ? shown(start, end) : { start, end };
+  return length === null ? formatMinutes(at.start, clock) : `${formatMinutes(at.start, clock)} to ${formatMinutes(at.end, clock)}`;
 }
 
 /** The day a timed line is saved on, as `captureTask` finds it: the day it names, else today; a repeat's first day. */
@@ -875,8 +887,7 @@ function soonWords(soon: CaptureSoon, clock: Clock, moment: Moment | undefined):
     return `in ${after}${soon.length === null ? "" : ` for ${plural(soon.length, "minute")}`}`;
   }
   const day = at.on === moment.today ? "today" : at.on === addDays(moment.today, 1) ? "tomorrow" : formatDayIn(at.on, moment.today);
-  const end = soon.length === null ? "" : ` to ${formatMinutes(moment.shown ? moment.shown(at.on, at.start + soon.length) : at.start + soon.length, clock)}`;
-  return `${day}, ${formatMinutes(at.start, clock)}${end}`;
+  return `${day}, ${spanWords(at.start, soon.length, clock, moment.shown && ((s, e) => moment.shown!(at.on, s, e)))}`;
 }
 
 /** "#a", "#a and #b", "#a, #b and #c". */

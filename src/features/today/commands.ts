@@ -6,7 +6,7 @@ import type { TagName } from "@/domain/tag";
 import { dayWords } from "@/features/inbox/model";
 import { DEFAULT_MINUTES } from "@/features/score/drop";
 import { tagCaptured } from "@/features/tags/commands";
-import { instantAt, toLocalDate, wallMinutes } from "@/lib/dates";
+import { spanAt, toLocalDate, wallMinutes } from "@/lib/dates";
 import type { WeekStart } from "@/features/week/week-of";
 import { materialize } from "@/lib/items/occurrences";
 import type { ItemsRepo } from "@/lib/items/repo";
@@ -147,8 +147,7 @@ export async function captureTask(
   let schedule: Schedule = { kind: "unscheduled" };
   let landed: Landed | null = null;
   if (on && time) {
-    const start = instantAt(on, time.start, timeZone);
-    const end = instantAt(on, time.start + (time.length ?? DEFAULT_MINUTES), timeZone);
+    const { start, end } = spanAt(on, time.start, time.start + (time.length ?? DEFAULT_MINUTES), timeZone);
     schedule = { kind: "timed", start, end };
     const shown = { start: wallMinutes(start, timeZone), end: time.length === null ? null : wallMinutes(end, timeZone) };
     landed = { on, day: dayWords(on, today), time: shown };

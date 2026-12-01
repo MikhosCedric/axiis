@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalDate } from "@/domain/item";
-import { addDays, dayRangeFor, instantAt, isSameDay, localMinutes, outOfRange, parseLocalDate, resolveTimeZone, toLocalDate } from "./dates";
+import { addDays, dayRangeFor, instantAt, isSameDay, localMinutes, outOfRange, parseLocalDate, resolveTimeZone, spanAt, toLocalDate } from "./dates";
 
 const d = (s: string) => s as LocalDate;
 const hours = (r: { from: Date; to: Date }) => (r.to.getTime() - r.from.getTime()) / 3_600_000;
@@ -140,6 +140,19 @@ describe("localMinutes and instantAt", () => {
     expect(iso("2026-09-06", 0, "America/Santiago")).toBe("2026-09-06T04:00:00.000Z");
     const from = dayRangeFor(d("2026-09-06"), "America/Santiago").from;
     expect(localMinutes(from, d("2026-09-06"), "America/Santiago")).toBe(60);
+  });
+});
+
+describe("spanAt", () => {
+  const NY = "America/New_York";
+  const spring = "2026-03-08" as LocalDate;
+
+  it("places both ends with instantAt, the end moving forward through a skipped hour", () => {
+    expect(spanAt(spring, 90, 150, NY)).toEqual({ start: new Date("2026-03-08T06:30:00Z"), end: new Date("2026-03-08T07:30:00Z") });
+  });
+
+  it("keeps the length in real time when the end would not come after the start", () => {
+    expect(spanAt(spring, 150, 180, NY)).toEqual({ start: new Date("2026-03-08T07:30:00Z"), end: new Date("2026-03-08T08:00:00Z") });
   });
 });
 

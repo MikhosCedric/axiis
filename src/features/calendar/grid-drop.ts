@@ -3,7 +3,7 @@ import { changes, DEFAULT_MINUTES, MIN_MINUTES, type Placement } from "@/feature
 import { parseCapture, type CaptureArea } from "@/features/today/capture-syntax";
 import type { WeekStart } from "@/features/week/week-of";
 import { clamp, SNAP_MINUTES, snap } from "@/features/score/snap";
-import { addDays, instantAt, localMinutes, toLocalDate, utcMidnight } from "@/lib/dates";
+import { addDays, instantAt, localMinutes, spanAt, toLocalDate, utcMidnight, wallMinutes } from "@/lib/dates";
 import { formatMinutes, type Clock } from "@/lib/clock";
 import { DAY_MINUTES, FULL_DAY, minutesAtY, type Scale } from "./grid-layout";
 
@@ -90,6 +90,15 @@ export function slotFor(day: LocalDate, from: number, to: number, fallback = DEF
   const b = floor(Math.max(from, to));
   if (a === b) return { day, start: a, length: Math.min(fallback, DAY_MINUTES - a) };
   return { day, start: a, length: b + SNAP_MINUTES - a };
+}
+
+/**
+ * "14:00 to 14:45": the times a slot is saved at, placed with `spanAt` as capture places them, so on a day
+ * the clocks go forward a slot in the skipped hour says where it lands rather than a time that never shows.
+ */
+export function slotRange(slot: Slot, clock: Clock, timeZone: string): string {
+  const { start, end } = spanAt(slot.day, slot.start, slot.start + slot.length, timeZone);
+  return `${formatMinutes(wallMinutes(start, timeZone), clock)} to ${formatMinutes(wallMinutes(end, timeZone), clock)}`;
 }
 
 /**
