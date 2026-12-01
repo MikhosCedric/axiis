@@ -270,7 +270,7 @@ export function DetailSheet({
             label="Area"
             value={areaId ?? ""}
             onChange={changeArea}
-            mark={area ? <AreaMark color={area.color} /> : undefined}
+            mark={area?.color ? <AreaMark color={area.color} /> : undefined}
           >
             <option value="">No area</option>
             {view.areas.map((a) => (

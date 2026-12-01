@@ -100,7 +100,7 @@ export function TagField({
           {shown.length > 0 && (
             <ul className="contents">
               {shown.map((name) => (
-                <li key={name} className="inline-flex items-center rounded-full border border-rule-soft text-[13px] text-ink-2">
+                <li key={name} className="inline-flex items-center rounded-full border border-rule text-[13px] text-ink-2">
                   <Link href={tagHref(name)} className="inline-flex items-center gap-1.5 rounded-l-full py-0.5 pr-1 pl-2.5 hover:text-ink">
                     <AreaMark color={colors[tagKey(name)] ?? null} size={6} />#{name}
                   </Link>

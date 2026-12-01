@@ -259,6 +259,8 @@
   & h1 {
     grid-area: title;
     min-width: 0;
+    /* On a phone the 44px Guide button is taller than the title: share its centre, not its top. */
+    align-self: center;
   }
   & > [data-slot="nav"] {
     grid-area: nav;
@@ -436,11 +438,11 @@
 
 /*
  * A block that is its own card on a narrow page and a section of one shared panel beside the day on a wide
- * one (Today's side column). The page container is named "page"; from 66rem the block gives up its own
+ * one (Today's side column). The page container is named "page"; from 57.5rem, where the panel forms (day-view.tsx), the block gives up its own
  * edge, shadow, fill and gap, and the panel's hairlines separate it from the next.
  */
 @utility side-part {
-  @container page (min-width: 66rem) {
+  @container page (min-width: 57.5rem) {
     border: 0 !important;
     border-radius: 0 !important;
     box-shadow: none !important;
