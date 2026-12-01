@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-01",
+    title: "Notes save before you leave, and dates name their year",
+    body: "A word typed in a note just before you click to another page is saved before that page opens. In the details panel, a date in another year names the year, and the Part of link shows the panel is busy while the parent opens.",
+  },
+  {
     date: "2026-11-28",
     title: "Due counts today",
     body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",

@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, ViewTransition, type ReactNode } from "react";
+import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useOptimistic, useRef, ViewTransition, type ReactNode } from "react";
 import { isTypingTarget } from "@/features/day/nav";
 import { useItemSelection } from "./use-item-selection";
+
+/**
+ * An item switch made from inside the panel, such as the "Part of" link. It marks the panel busy for as long as
+ * the switch takes, as the screen does for a switch it makes itself. Null outside a panel column.
+ */
+const PanelSwitch = createContext<((id: string) => void) | null>(null);
+
+export const usePanelSwitch = () => useContext(PanelSwitch);
 
 /** Below this width the panel stacks under the screen instead of sitting beside it; on a phone it is a sheet over the page. */
 const STACKED = "(max-width: 1179px)";
@@ -25,6 +33,14 @@ export function DetailAside({ pending, children }: { pending: boolean; children:
   const opener = useRef<HTMLElement | null>(null);
   const { select } = useItemSelection();
   const close = useRef(select);
+  const [switching, setSwitching] = useOptimistic(false);
+  const busy = pending || switching;
+  // The flag and the navigation share one transition, so the flag holds until the next item is drawn.
+  const switchTo = (id: string) =>
+    startTransition(() => {
+      setSwitching(true);
+      select(id);
+    });
 
   useLayoutEffect(() => {
     close.current = select;
@@ -74,13 +90,13 @@ export function DetailAside({ pending, children }: { pending: boolean; children:
       ref={ref}
       tabIndex={-1}
       aria-label="Details"
-      aria-busy={pending}
+      aria-busy={busy}
       className="scroll-mt-2 border-t border-rule bg-sheet outline-none motion-safe:animate-panel-rise max-rail:fixed max-rail:inset-x-0 max-rail:top-14 max-rail:bottom-0 max-rail:z-50 max-rail:overflow-y-auto max-rail:overscroll-contain max-rail:rounded-t-2xl max-rail:border-t-0 max-rail:shadow-[0_0_0_100vmax_rgb(8_7_10/0.4)] min-[1180px]:min-h-dvh min-[1180px]:border-t-0 min-[1180px]:border-l min-[1180px]:shadow-edge min-[1180px]:motion-safe:animate-panel-in"
     >
       <div className="px-4 py-6 rail:px-9 min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-dvh min-[1180px]:overflow-y-auto min-[1180px]:px-6 min-[1180px]:py-8">
         {/* The fade waits a beat, so a quick switch does not flicker. */}
-        <div inert={pending} className={pending ? "opacity-40 transition-opacity delay-150 duration-200" : undefined}>
-          {children}
+        <div inert={busy} className={busy ? "opacity-40 transition-opacity delay-150 duration-200" : undefined}>
+          <PanelSwitch value={switchTo}>{children}</PanelSwitch>
         </div>
       </div>
     </aside>

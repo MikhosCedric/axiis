@@ -7,6 +7,7 @@ import type { AreaId } from "@/domain/item";
 import { ConfirmDelete } from "@/features/detail/confirm-delete";
 import { BackIcon } from "@/features/detail/icons";
 import { createAutosave, hasUnsaved, SAVE_FAILED, statusLabel, type AutosaveState } from "./autosave";
+import { leavingHref, OWN_FLUSH } from "./leave";
 import { Connected } from "./connected";
 import { NOTE_TITLE_MAX } from "./doc";
 import type { NotesActions, NoteView } from "./model";
@@ -61,14 +62,33 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
       void autosave.flush();
       e.preventDefault();
     }
+    // A link elsewhere in the app (the side panel, the nav bar, a linked item) waits for the last words, so the
+    // page it opens is drawn from them. If they fail to save, the note stays open with its error and nothing is lost.
+    function onClick(e: MouseEvent) {
+      if (deleted.current || !hasUnsaved(autosave.state())) return;
+      const to = leavingHref(e, window.location.href);
+      if (to === null) return;
+      e.preventDefault();
+      void autosave.flush().then(() => {
+        if (autosave.state().kind !== "failed") router.push(to);
+      });
+    }
+    // A phone rarely sends beforeunload when the tab is put away or closed, so hiding the page saves too.
+    function onHide() {
+      if (document.visibilityState === "hidden" && hasUnsaved(autosave.state())) void autosave.flush();
+    }
     window.addEventListener("beforeunload", beforeUnload);
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("visibilitychange", onHide);
     return () => {
       window.removeEventListener("beforeunload", beforeUnload);
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("visibilitychange", onHide);
       autosave.dispose();
       // Leaving inside the app unmounts the editor; whatever is pending still goes out.
       if (!deleted.current) void autosave.flush();
     };
-  }, [autosave]);
+  }, [autosave, router]);
 
   function edit(next: Partial<Content>) {
     content.current = { ...content.current, ...next };
@@ -109,6 +129,7 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
         <div className="flex min-h-8 items-center justify-between gap-3">
           <Link
             href={basePath}
+            {...{ [OWN_FLUSH]: "" }}
             onClick={(e) => {
               if (e.metaKey || e.ctrlKey || e.shiftKey) return;
               // Back to wherever the note was opened from (a search, a filtered list, a day), else the list. The
