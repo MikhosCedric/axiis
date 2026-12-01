@@ -6,6 +6,7 @@ import type { TagColors, TagName } from "@/domain/tag";
 import { addDays, localMinutes, toLocalDate } from "@/lib/dates";
 import { customOf, describeRule, presetOf, type CustomRepeat, type RepeatChoice, type RepeatPreset } from "./repeat";
 import type { ActionResult } from "@/features/today/commands";
+import type { DeleteResult } from "./commands";
 import { formatDayHeading, formatDayIn } from "@/features/today/format";
 import { formatClock, parseClock, type Clock } from "@/lib/clock";
 import type { Created, SearchRow } from "@/features/notes/model";
@@ -59,6 +60,18 @@ export function timeFrom(start: string, end: string): TimeOfDay | null {
 }
 
 /**
+ * The time the fields describe after an edit. `endChanged` is whether the end has been typed in at all while the
+ * fields are open, so an end the person chose is never moved. When only the start was changed, the item keeps its length and the
+ * end moves with it, as in any calendar; read as typed, 09:30 to 09:45 with the start set to 11:00 would run
+ * through the night to 09:45 the next morning.
+ */
+export function retimed(before: TimeOfDay | null, start: string, end: string, endChanged: boolean): TimeOfDay | null {
+  const next = timeFrom(start, end);
+  if (!next || !before || endChanged || next.start === before.start) return next;
+  return { start: next.start, length: before.length };
+}
+
+/**
  * How the item takes part in repetition, as the sheet shows it. Only a top-level
  * task, event or checklist with no subtasks may start repeating.
  */
@@ -67,7 +80,13 @@ export type RepeatView =
   | { kind: "unavailable"; reason: string }
   | { kind: "off" }
   | ({ kind: "series"; skipped: SkippedDate[] } & RuleView)
-  | ({ kind: "occurrence"; on: string; skipped: SkippedDate | null } & RuleView);
+  | ({
+      kind: "occurrence";
+      on: string;
+      skipped: SkippedDate | null;
+      /** The series' other skipped dates, so they can be restored from any time it happens. */
+      otherSkipped: SkippedDate[];
+    } & RuleView);
 
 /** A skipped occurrence of a series: the key that restores it and its date for reading. */
 export type SkippedDate = { key: ItemKey; on: string };
@@ -156,7 +175,10 @@ export type DetailActions = {
   /** Stores the subtasks or checklist lines of one parent in the order given. */
   reorder: (parentId: string, ids: string[]) => Promise<ActionResult>;
   promote: (id: string) => Promise<ActionResult>;
-  remove: (id: string, scope?: Scope) => Promise<ActionResult>;
+  /** Deletes it, or skips one occurrence. The app's action also says what went, so the panel can offer Undo. */
+  remove: (id: string, scope?: Scope) => Promise<ActionResult | DeleteResult>;
+  /** Brings back what a delete took. Optional: without it the panel offers no Undo after a delete. */
+  restoreItems?: (ids: string[]) => Promise<ActionResult>;
   setRepeat: (id: string, choice: RepeatChoice) => Promise<ActionResult>;
   stopRepeating: (id: string) => Promise<ActionResult>;
   /** Brings back a skipped occurrence, named by its occurrence key. */
@@ -253,6 +275,10 @@ function repeatView(
     kind: "occurrence",
     on: formatDayIn(r.originalOn, today),
     skipped: item.status === "dropped" ? skippedDate(r.seriesId, r.originalOn, today) : null,
+    otherSkipped: skipped
+      .filter((on) => on !== r.originalOn)
+      .toSorted()
+      .map((on) => skippedDate(r.seriesId, on, today)),
     ...ruleView(series.recurrence.rule, firstDay(series.schedule, timeZone)!, r.originalOn, today),
   };
 }

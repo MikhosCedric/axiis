@@ -198,6 +198,26 @@ describe("restoreOccurrence", () => {
     const open = await loadDetail(w.repo, { kind: "occurrence", seriesId: w.series.id as ItemId, originalOn: d("2026-10-08") }, NOW, TZ, "24");
     expect(open?.repeat).toMatchObject({ kind: "occurrence", skipped: null });
   });
+
+  it("each time it happens lists the series' other skipped dates, so they can be restored without opening the series", async () => {
+    const w = world();
+    await deleteItem(w.repo, w.key("2027-01-04"), TZ);
+    await deleteItem(w.repo, w.key("2026-10-09"), TZ);
+    await renameItem(w.repo, w.key("2026-10-12"), "Moved standup", TZ, "one");
+    const virtual = await loadDetail(w.repo, { kind: "occurrence", seriesId: w.series.id as ItemId, originalOn: d("2026-10-08") }, NOW, TZ, "24");
+    expect(virtual?.repeat).toMatchObject({
+      kind: "occurrence",
+      otherSkipped: [
+        { key: w.key("2026-10-09"), on: "Friday 9 October" },
+        { key: w.key("2027-01-04"), on: "Monday 4 January 2027" },
+      ],
+    });
+    const stored = w.overrides().find((o) => o.title === "Moved standup")!;
+    const override = await loadDetail(w.repo, { kind: "item", id: stored.id as ItemId }, NOW, TZ, "24");
+    expect(override?.repeat).toMatchObject({ otherSkipped: [{ key: w.key("2026-10-09") }, { key: w.key("2027-01-04") }] });
+    const self = await loadDetail(w.repo, { kind: "occurrence", seriesId: w.series.id as ItemId, originalOn: d("2026-10-09") }, NOW, TZ, "24");
+    expect(self?.repeat).toMatchObject({ skipped: { key: w.key("2026-10-09") }, otherSkipped: [{ key: w.key("2027-01-04") }] });
+  });
 });
 
 describe("setRepeat", () => {

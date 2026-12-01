@@ -51,13 +51,13 @@ axe reported **no violations on any of the 24 loads**, nor with the detail panel
    - **Where.** `src/features/score/score-view.tsx:398` (the label's `maxWidth: labelWidth(beam.free)`) and `:269-275` (the playhead, `z-[3]`).
    - **Evidence.** At 1280px in `/dev/score`, the 15:00 "Quick check-in" label renders as a single "Q", "Stand-up" as "Sta…" and "Plan the Lisbon trip" as "Plan the …". The 2px verdigris playhead is drawn over the label text of "Review pull requests", "Design sync 13:00" and "Inbox, now". The full title remains in `aria-label` and `title`, so this is a sighted-reader problem.
    - **Fix.** Below a minimum width (for example 4ch), show the start time alone or move the label up a row. Give labels a paper halo (`text-shadow` or a `--paper` background) so the playhead passes behind the words, not through them. Suggested command `/impeccable polish`.
-   - **Status. Half fixed later (`ui-refine-4`).** Labels now sit over the playhead with a paper halo, so the line passes behind the words. Collapsed labels on short beams are still deferred: choosing between a time-only label and a second label row changes how the Score reads, which is a design call.
+   - **Status. Half fixed later (`ui-refine-4`).** Labels now sit over the playhead with a paper halo, so the line passes behind the words. Collapsed labels on short beams were deferred. **Fixed later (`design/audit-leftovers`).** The Score is retired (ADR-0004); on the time grid a short block or chip keeps its title, which ends in an ellipsis, and draws the time and marks after it only when they fit whole (`calendar.module.css`, `.short .words`), so a narrow Week column reads "Standup", not "Standup 9:30 A…". The full name stays in the button's `aria-label`.
 
 5. **[P2, Responsive] Touch targets are mostly 32px, and short beams are 19px wide.**
    - **Where.** Icon buttons (`size-8`, 32×32) in `detail-sheet.tsx:25`, `subtasks.tsx:140`, `connected.tsx:160` and `areas-section.tsx:40`. Quarter-hour beams in `score.module.css` (`.beam`, 25px tall). The resize grip (12px, or 24px under `pointer: coarse`).
    - **Evidence.** In the detail panel at 375px, all 24 controls measure under 44px. Make-item and Delete sit side by side at 32×32. Four beams in the fixture measure 19×25, under WCAG 2.5.8's 24px minimum in width. The other controls pass 2.5.8 through spacing but fall short of the 44px touch guidance.
    - **Fix.** Under `@media (pointer: coarse)`, enlarge hit areas with a transparent `::before` (44px for icon buttons, at least 24px wide for beams) without changing the drawn glyph. Suggested command `/impeccable adapt`.
-   - **Status. Icon buttons fixed; beams deferred.** Under a coarse pointer the six 32px icon buttons (detail header, subtasks, delete, unlink, areas, the note toolbar) grow to 44px, so Make-item and Delete no longer sit as a 32px pair. They grow rather than gain an overlapping `::before`, so neighbouring targets never share a hit area. Mouse sizes are unchanged. A tag chip's remove button stays 24px, the 2.5.8 minimum, to keep chips compact. `e2e/harness.spec.ts` measures every icon button in the detail panel on a touch phone, and fails on the old sizes. **Beams are deferred.** On touch the 24px resize grip already covers most of a quarter-hour beam, so a wider beam needs a call on how a short beam splits picking up from resizing.
+   - **Status. Icon buttons fixed; beams deferred.** Under a coarse pointer the six 32px icon buttons (detail header, subtasks, delete, unlink, areas, the note toolbar) grow to 44px, so Make-item and Delete no longer sit as a 32px pair. They grow rather than gain an overlapping `::before`, so neighbouring targets never share a hit area. Mouse sizes are unchanged. A tag chip's remove button stays 24px, the 2.5.8 minimum, to keep chips compact. `e2e/harness.spec.ts` measures every icon button in the detail panel on a touch phone, and fails on the old sizes. **Beams are deferred.** On touch the 24px resize grip already covers most of a quarter-hour beam, so a wider beam needs a call on how a short beam splits picking up from resizing. **Beams fixed later (`design/audit-leftovers`).** Blocks on the time grid are at least 76px wide (`MIN_SHARE`), and now at least 24px tall once their parting edge is taken (`MIN_BLOCK_PX` 25 in `grid-layout.ts`), so every block meets 2.5.8's 24px.
 
 6. **[P2, Implementation integrity] Verdigris Wash is also the hover colour for 41 controls.**
    - **Where.** `hover:bg-accent-wash` appears 41 times in 25 files, among them `nav-rail.tsx`, `detail-sheet.tsx`, `subtasks.tsx`, `inbox-view.tsx`, `rich-text.tsx` and `palette.tsx`.
@@ -92,7 +92,7 @@ axe reported **no violations on any of the 24 loads**, nor with the detail panel
     - **Where.** `.chip` in `score.module.css`, `quietAction` in `site-chrome.tsx`, and the outline buttons in Inbox and Settings, all bordered by Hairline.
     - **Evidence.** Hairline on Music Paper is 1.79:1 in light and 2.39:1 in dark, under the 3:1 that WCAG 1.4.11 sets for a component boundary. Each control is still identified by its text and glyph, so this is not a strict failure. But a draggable chip is something you aim at, and its edge is what you aim for.
     - **Fix.** Draw resting chips with Field Stroke (3.68:1 on Sheet) or move them to Rail Paper. Keep Hairline for rules that separate content. Suggested command `/impeccable polish`.
-    - **Status. Deferred.** Field Stroke or Rail Paper are two different looks for every chip and outline button, which is a design call.
+    - **Status. Deferred, then closed (`design/audit-leftovers`).** The draggable chips this was about are gone: since ADR-0004 a block or chip on the grid is an area-washed fill with no edge, aimed at by its fill and words. The outline buttons and pills are each named by their words, which 1.4.11 accepts, so they keep Hairline as `DESIGN.md` records. The drift found on the way was fixed: the detail panel's Type and Area chips and its tag chips were drawn with Hairline Soft (about 1.2:1) and now use Hairline like every other chip.
 
 ## Shell critique follow-ups, 7 October 2026
 
@@ -104,6 +104,19 @@ A later `impeccable critique` of the signed-in shell (`.impeccable/critique/2026
 - **Small consistency items. Fixed.** The Tags index starts at the same left edge as Lists. The rail's Areas read as a quiet readout (13px, Ink Quiet, tighter rows) rather than as links. Today has its own icon (one framed day with a beam) instead of a cross that read as "+". Inbox, Lists, Tags, Notes, Search and Settings load with a neutral heading-and-rows skeleton instead of the Score's staves.
 - **Week date focus ring. Not reproduced in Chromium.** In Edge the old field already drew the 2px ring on click and on Tab. The field now also draws it through `focus-within`, for engines that focus the inner date segments rather than the field. That case was not checked in Safari or Firefox.
 - **Touch targets. Fixed.** Under a coarse pointer, the Score/List and Day/Week switches are 44px tall. The landing header's Sign in and theme toggle and the footer links are 44px tall at every size.
+
+## Leftovers pass, 1 December 2026
+
+A screenshot pass of Today, Week, Month, Inbox, Due, Done, Lists, Notes, Tags, Settings and Search on the busy e2e account, at 1280px and 375px (touch) in light and dark. No page overflowed at 375px. Fixed on `design/audit-leftovers`:
+
+- **Today's side column, 920 to 1055px.** The column becomes one panel at a 57.5rem page, but its parts gave up their own card only from 66rem, so it drew cards inside a card, the Next up heading touching the panel's edge, and two progress lines. `side-part` and Next up now switch at 57.5rem.
+- **Top hour label cut in half.** A desktop grid scrolled its opening hour flush with the sticky head; it now stops 8px short, as a phone already did.
+- **Due rows.** A row with the hidden Today and Tomorrow buttons was 4px taller than its neighbours, and a plain date ("10 Dec") sat 8px in from the title. Both fixed.
+- **Phone page titles** sat 8px above the centre of the 44px Guide button; the title now shares its centre.
+- **Search and Notes** drew each row's More button on a Paper square inside the Sheet card; it sits on the card's own ground now.
+- **The Area chip** kept room for a dot when the area has no colour.
+
+Still open: the public sun and moon switch writes its dark rule twice (`globals.css`), since `display` cannot take `light-dark()`. Safari and Firefox were not checked.
 
 ## Harness-only notes
 

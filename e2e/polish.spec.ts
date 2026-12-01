@@ -23,12 +23,19 @@ const style = (page: Page, selector: string, prop: string) =>
 
 signedIn.describe("surfaces", () => {
   signedIn("Next up and the List sit on raised cards over the paper", async ({ page }) => {
+    // Narrow, Next up stands alone and its list is its own raised card.
+    await page.setViewportSize({ width: 800, height: 900 });
     await page.goto("/today?view=list");
     await hydrated(page);
-    const card = page.getByRole("region", { name: "Next up" }).getByRole("list");
-    const shadow = await card.evaluate((el) => getComputedStyle(el).boxShadow);
-    expect(shadow).toMatch(/inset/);
-    expect(await card.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("18px");
+    const list = page.getByRole("region", { name: "Next up" }).getByRole("list");
+    expect(await list.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/inset/);
+    expect(await list.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("18px");
+    // Beside the day, the side column is the one raised card and Next up is a flat section of it: no card in a card.
+    await page.setViewportSize({ width: 1280, height: 720 });
+    const panel = page.locator("[data-day-layout] > div").filter({ has: page.getByRole("region", { name: "Next up" }) });
+    await expect.poll(() => list.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
+    expect(await panel.evaluate((el) => getComputedStyle(el).boxShadow)).toMatch(/inset/);
+    expect(await panel.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("18px");
   });
 
   signedIn("on a phone the header and the tab bar stay put, blurring the page behind them", async ({ page }) => {

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import type { AreaId, ItemId, ItemType } from "@/domain/item";
+import { sameTag } from "@/domain/tag";
 import { ITEM_COLUMNS, itemFromRow } from "@/lib/items/mappers";
 import { LINK_COLUMNS, NOTE_COLUMNS, NOTE_SUMMARY_COLUMNS, linkFromRow, noteFromRow, noteSummaryFromRow, searchHitFromRow } from "./mappers";
 import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type LinkedItem, type Note, type NoteContent, type NoteSummary, type NotesRepo, type SearchHit } from "./repo";
@@ -17,6 +18,9 @@ function unwrap<T>(operation: string, { data, error }: QueryResult, parse: (raw:
 }
 
 const rows = (raw: unknown) => z.array(z.unknown()).parse(raw);
+
+/** PostgREST's code for an RPC it cannot find, and Postgres's for a missing function. */
+const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
 
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseNotesRepo implements NotesRepo {
@@ -60,15 +64,50 @@ export class SupabaseNotesRepo implements NotesRepo {
     return unwrap("saveNote", result, noteFromRow);
   }
 
-  async search(query: string, options: { type?: ItemType } = {}): Promise<SearchHit[]> {
+  /**
+   * One call to `search_items` (migration 0016), which ranks by relevance and applies the tag filter in the
+   * database. Until that migration is applied the function is missing, and search falls back to the newest
+   * 30 matching edits, with the tags then checked on those hits only.
+   */
+  async search(query: string, options: { type?: ItemType; tags?: readonly string[] } = {}): Promise<SearchHit[]> {
+    const tags = options.tags?.length ? [...options.tags] : null;
+    const result = await this.db
+      .rpc("search_items", { p_query: query, p_type: options.type ?? null, p_tags: tags })
+      .select(`${ITEM_COLUMNS},body_text`);
+    if (result.error && MISSING_FUNCTION.has(result.error.code ?? "")) return this.searchByEdit(query, options.type, tags);
+    return unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+  }
+
+  private async searchByEdit(query: string, type: ItemType | undefined, tags: string[] | null): Promise<SearchHit[]> {
     let request = this.db
       .from("items")
       .select(`${ITEM_COLUMNS},body_text`)
       .is("deleted_at", null)
       .textSearch("search", query, { type: "websearch", config: "simple" });
-    if (options.type) request = request.eq("type", options.type);
+    if (type) request = request.eq("type", type);
     const result = await request.order("updated_at", { ascending: false }).limit(SEARCH_LIMIT);
-    return unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+    const hits = unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+    return tags ? this.carryingAll(hits, tags) : hits;
+  }
+
+  /** The hits carrying every named tag, themselves or through their series. */
+  private async carryingAll(hits: SearchHit[], names: string[]): Promise<SearchHit[]> {
+    if (hits.length === 0) return hits;
+    const known = unwrap("search", await this.db.from("tags").select("id,name"), (raw) =>
+      z.array(z.object({ id: z.string(), name: z.string() })).parse(raw),
+    );
+    const tagIds = names.map((n) => known.find((t) => sameTag(t.name, n))?.id);
+    if (tagIds.some((id) => !id)) return [];
+    const seriesOf = (hit: SearchHit) => (hit.item.recurrence.kind === "override" ? hit.item.recurrence.seriesId : null);
+    const owners = [...new Set(hits.flatMap((h): string[] => [h.item.id, seriesOf(h) ?? h.item.id]))];
+    const links = unwrap(
+      "search",
+      await this.db.from("item_tags").select("item_id,tag_id").in("item_id", owners).in("tag_id", tagIds as string[]),
+      (raw) => z.array(z.object({ item_id: z.string(), tag_id: z.string() })).parse(raw),
+    );
+    const has = new Set(links.map((l) => `${l.item_id}:${l.tag_id}`));
+    const carries = (owner: string | null, tagId: string) => owner !== null && has.has(`${owner}:${tagId}`);
+    return hits.filter((h) => (tagIds as string[]).every((t) => carries(h.item.id, t) || carries(seriesOf(h), t)));
   }
 
   async linksFor(itemId: ItemId): Promise<LinkedItem[]> {

@@ -48,24 +48,96 @@ function stubbed(replies: unknown[]) {
   return { repo: new SupabaseNotesRepo(db), requests };
 }
 
+/**
+ * A repo whose RPC answers `rpc` (a PostgREST error code, or rows), and whose table reads are answered from
+ * `replies` in order. Every request is recorded.
+ */
+function withRpc(rpc: string | unknown[], replies: unknown[] = []) {
+  const requests: { method: string; url: URL; body: unknown }[] = [];
+  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+  const db = createClient("http://db.test", "anon", {
+    global: {
+      fetch: async (input, init) => {
+        const url = new URL(String(input));
+        requests.push({ method: init?.method ?? "GET", url, body: init?.body ? JSON.parse(String(init.body)) : null });
+        if (url.pathname.includes("/rpc/")) return typeof rpc === "string" ? json({ code: rpc, message: "no" }, 404) : json(rpc);
+        return json(replies.shift() ?? []);
+      },
+    },
+  });
+  return { repo: new SupabaseNotesRepo(db), requests };
+}
+
 describe("SupabaseNotesRepo.search", () => {
-  it("asks for a websearch match, live rows, newest first, at most 30", async () => {
-    const { repo, requests } = stubbed([[itemRow(A, { body_text: "plant tulips before frost" })]]);
+  it("asks search_items for the best matches, with no type or tags unless given", async () => {
+    const { repo, requests } = withRpc([itemRow(A, { body_text: "plant tulips before frost" })]);
     const hits = await repo.search('tulips "before frost"');
-    const q = requests[0].url.searchParams;
-    expect(q.get("search")).toBe('wfts(simple).tulips "before frost"');
-    expect(q.get("deleted_at")).toBe("is.null");
-    expect(q.get("order")).toBe("updated_at.desc");
-    expect(q.get("limit")).toBe("30");
-    expect(q.get("type")).toBeNull();
+    expect(requests).toHaveLength(1);
+    expect(requests[0].method).toBe("POST");
+    expect(requests[0].url.pathname).toBe("/rest/v1/rpc/search_items");
+    expect(requests[0].url.searchParams.get("select")).toContain("body_text");
+    expect(requests[0].body).toEqual({ p_query: 'tulips "before frost"', p_type: null, p_tags: null });
     expect(hits).toEqual([expect.objectContaining({ snippet: "plant tulips before frost" })]);
     expect(hits[0].item.id).toBe(A);
   });
 
-  it("narrows to one type when asked", async () => {
-    const { repo, requests } = stubbed([[]]);
-    await repo.search("x", { type: "note" });
-    expect(requests[0].url.searchParams.get("type")).toBe("eq.note");
+  it("passes the type and the tags to the function", async () => {
+    const { repo, requests } = withRpc([]);
+    await repo.search("x", { type: "note", tags: ["Trip", "garden"] });
+    expect(requests[0].body).toEqual({ p_query: "x", p_type: "note", p_tags: ["Trip", "garden"] });
+    await repo.search("x", { tags: [] });
+    expect(requests[1].body).toEqual({ p_query: "x", p_type: null, p_tags: null });
+  });
+
+  it("falls back to the newest 30 websearch matches when search_items is not there yet", async () => {
+    for (const code of ["PGRST202", "42883"]) {
+      const { repo, requests } = withRpc(code, [[itemRow(A, { body_text: "plant tulips" })]]);
+      const hits = await repo.search("tulips", { type: "note" });
+      const q = requests[1].url.searchParams;
+      expect(requests[1].url.pathname).toBe("/rest/v1/items");
+      expect(q.get("search")).toBe("wfts(simple).tulips");
+      expect(q.get("deleted_at")).toBe("is.null");
+      expect(q.get("type")).toBe("eq.note");
+      expect(q.get("order")).toBe("updated_at.desc");
+      expect(q.get("limit")).toBe("30");
+      expect(hits.map((h) => h.item.id)).toEqual([A]);
+    }
+  });
+
+  it("in the fallback, keeps the hits carrying every tag, themselves or through their series", async () => {
+    const SERIES = "00000000-0000-4000-8000-0000000000ee";
+    const TRIP = "10000000-0000-4000-8000-0000000000a1";
+    const GARDEN = "10000000-0000-4000-8000-0000000000a2";
+    const override = itemRow(C, { type: "task", series_id: SERIES, original_on: "2026-10-02", scheduled_on: "2026-10-02", body_text: null });
+    const { repo, requests } = withRpc("PGRST202", [
+      [itemRow(A, { body_text: "" }), itemRow(B, { body_text: "" }), override],
+      [
+        { id: TRIP, name: "Trip" },
+        { id: GARDEN, name: "garden" },
+      ],
+      [
+        { item_id: A, tag_id: TRIP },
+        { item_id: A, tag_id: GARDEN },
+        { item_id: B, tag_id: TRIP },
+        { item_id: SERIES, tag_id: TRIP },
+        { item_id: SERIES, tag_id: GARDEN },
+      ],
+    ]);
+    const hits = await repo.search("x", { tags: ["trip", "GARDEN"] });
+    expect(hits.map((h) => h.item.id)).toEqual([A, C]);
+    expect(requests[3].url.pathname).toBe("/rest/v1/item_tags");
+    expect(requests[3].url.searchParams.get("item_id")).toBe(`in.(${A},${B},${C},${SERIES})`);
+  });
+
+  it("in the fallback, finds nothing for a tag that does not exist", async () => {
+    const { repo } = withRpc("PGRST202", [[itemRow(A, { body_text: "" })], [{ id: "10000000-0000-4000-8000-0000000000a1", name: "trip" }]]);
+    expect(await repo.search("x", { tags: ["trip", "nope"] })).toEqual([]);
+  });
+
+  it("fails on any other error from search_items", async () => {
+    const { repo, requests } = withRpc("42501");
+    await expect(repo.search("x")).rejects.toThrow(/notes.search failed/);
+    expect(requests).toHaveLength(1);
   });
 });
 

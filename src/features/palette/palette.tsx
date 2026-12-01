@@ -20,7 +20,7 @@ import { forget, remember, visitTitle, worthRemembering } from "./recent";
 import { changeVisits } from "./recent-store";
 import { setSequencePending } from "./sequence";
 import { areaShortcut, CAPTURE_KEY, globalShortcut, goShortcut, GO_WINDOW_MS } from "./shortcuts";
-import { areaHref } from "@/features/filter/href";
+import { areaHref, keepFilterOn } from "@/features/filter/href";
 import { loadWhenReachable } from "@/lib/reach";
 import { whenIdle } from "@/lib/when-idle";
 
@@ -155,7 +155,8 @@ export function PaletteProvider({
       }
       if (step) {
         e.preventDefault();
-        router.push(step.href);
+        // Like the side panel's links, a place keeps the area or tag the page is narrowed to.
+        router.push(keepFilterOn(step.href, window.location.search));
         return;
       }
       // A, then a digit: the page narrowed to that area, or 0 for every area.

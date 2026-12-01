@@ -30,6 +30,16 @@ describe("area names", () => {
     await expect(run("insert into areas (name) values ('Garden')")).resolves.toBeDefined();
   });
 
+  it("refuses to restore a removed area while a live one holds its name, with the code the app maps (23505)", async () => {
+    await run("insert into areas (name) values ('Kitchen')");
+    await run("update areas set deleted_at = now() where name = 'Kitchen'");
+    await run("insert into areas (name) values ('KITCHEN')");
+    await expect(run("update areas set deleted_at = null where name = 'Kitchen'")).rejects.toMatchObject({ code: "23505" });
+    // Once the live one is renamed, the removed area can come back.
+    await run("update areas set name = 'Pantry' where name = 'KITCHEN'");
+    await expect(run("update areas set deleted_at = null where name = 'Kitchen'")).resolves.toBeDefined();
+  });
+
   it("lets two users each have an area with the same name", async () => {
     const other = await db.createUser();
     await db.asUser(other, (tx) => tx.query("insert into areas (name) values ('Studio')"));

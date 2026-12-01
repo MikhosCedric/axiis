@@ -4,7 +4,7 @@ import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { instantAt } from "@/lib/dates";
 import { BEHIND_LIMIT } from "@/lib/items/repo";
 import { loadLeftover, moveLeftoverToToday } from "./leftover";
-import { LEFTOVER_SHOWN, leftoverHeading, shortPlanned } from "./leftover-model";
+import { focusAfterMove, LEFTOVER_SHOWN, leftoverHeading, shortPlanned } from "./leftover-model";
 
 const d = (s: string) => s as LocalDate;
 const today = d("2026-10-08");
@@ -97,5 +97,18 @@ describe("shortPlanned", () => {
 
   it("leaves a relative day as it is", () => {
     expect(shortPlanned("Planned yesterday")).toBe("yesterday");
+  });
+});
+
+describe("focusAfterMove", () => {
+  it("goes to the row after the one moved, or the one before at the end, or to the moved item when none is left", () => {
+    expect(focusAfterMove(["a", "b", "c"], "b")).toEqual({ row: "c" });
+    expect(focusAfterMove(["a", "b", "c"], "c")).toEqual({ row: "b" });
+    expect(focusAfterMove(["a"], "a")).toEqual({ item: "a" });
+  });
+
+  it("after moving all, goes to the first of them on today", () => {
+    expect(focusAfterMove(["a", "b"], null)).toEqual({ item: "a" });
+    expect(focusAfterMove([], null)).toBeNull();
   });
 });

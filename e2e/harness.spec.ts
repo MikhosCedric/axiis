@@ -198,25 +198,30 @@ test("detail: the series itself has a Time and a First day row", async ({ page }
   await time.getByLabel("Starts at").fill("0700");
   await time.getByLabel("Starts at").press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "All of them are at 07:00 now." })).toBeVisible();
-  await expect.poll(() => whenOf(page)).toBe("2026-10-05, 07:00 to 07:15");
+  // Only the start was changed, so the series keeps its 45 minutes.
+  await expect.poll(() => whenOf(page)).toBe("2026-10-05, 07:00 to 07:45");
 
   const first = page.getByLabel("First day");
   await expect(first).toHaveValue("2026-10-05");
   await first.fill("2026-10-07");
   await first.press("Enter");
-  await expect.poll(() => whenOf(page)).toBe("2026-10-07, 07:00 to 07:15");
+  await expect.poll(() => whenOf(page)).toBe("2026-10-07, 07:00 to 07:45");
 
   await page.getByRole("switch", { name: "Any time" }).click();
   await expect.poll(() => whenOf(page)).toBe("2026-10-07");
 });
 
-test("detail: a skipped day is listed on the series and can be restored", async ({ page }) => {
-  const skipped = page.getByRole("region", { name: "Skipped dates" });
+test("detail: a skipped day is listed on the series and on each time it happens, and can be restored", async ({ page }) => {
+  const skipped = page.getByRole("region", { name: "Skipped dates", exact: true });
+  const others = page.getByRole("region", { name: "Other skipped dates", exact: true });
   await page.goto("/dev/detail?item=00000000-0000-4000-8000-000000000060~2026-10-09");
   await expect(page.getByText("Repeats. This is the one for Friday 9 October.")).toBeVisible();
   await expect(skipped).toHaveCount(0);
+  // An occurrence lists the series' skipped dates too, so they come back without opening the series.
+  await expect(others.getByRole("listitem")).toHaveText(["Friday 16 OctoberRestore", "Monday 4 January 2027Restore"]);
 
   await page.getByRole("link", { name: "Repeating: the run series itself" }).click();
+  await expect(others).toHaveCount(0);
   await expect(skipped.getByRole("listitem")).toHaveText(["Friday 16 OctoberRestore", "Monday 4 January 2027Restore"]);
   await skipped.getByRole("button", { name: "Restore Friday 16 October" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Friday 16 October is back." })).toBeVisible();
@@ -224,6 +229,8 @@ test("detail: a skipped day is listed on the series and can be restored", async 
 
   await page.getByRole("link", { name: "Repeating: a skipped run in January" }).click();
   await expect(page.getByText("Repeats. This is the one for Monday 4 January 2027, skipped.")).toBeVisible();
+  // Its own date is restored by "Restore this one", so the list leaves it out, and nothing else is skipped.
+  await expect(others).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Skip this one" })).toHaveCount(0);
   await page.getByRole("button", { name: "Restore this one" }).click();
   await expect(page.getByText("Repeats. This is the one for Monday 4 January 2027.")).toBeVisible();

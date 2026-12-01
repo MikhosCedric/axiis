@@ -9,8 +9,8 @@ export const DAY_MINUTES = 24 * 60;
 export const HOUR_PX = 52;
 const PX_PER_MINUTE = HOUR_PX / 60;
 export const GRID_PX = 24 * HOUR_PX;
-/** The least a block is drawn tall, so a five-minute item still shows its title. */
-export const MIN_BLOCK_PX = 22;
+/** The least a block is drawn tall (24px once its 1px parting edge is taken), so a five-minute item still shows its title and is a 24px target (WCAG 2.5.8). */
+export const MIN_BLOCK_PX = 25;
 /** The hour a day that is not today opens on, when nothing is planned earlier. */
 const OPEN_AT = 7 * 60;
 /** The visible range always holds at least these hours (07:00 to 22:00), and one hour past what is planned. */

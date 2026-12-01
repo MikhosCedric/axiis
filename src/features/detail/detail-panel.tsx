@@ -1,4 +1,5 @@
 import { addAreaAction } from "@/features/account/actions";
+import { restoreItemsAction } from "@/features/actions/actions";
 import { createLinkedNoteAction, linkItemsAction, searchItemsAction, unlinkItemsAction } from "@/features/notes/actions";
 import { linkedNotes } from "@/features/notes/commands";
 import { getClock, getNow, getTimeZone } from "@/features/day/server";
@@ -44,6 +45,7 @@ const actions: DetailActions = {
   reorder: reorderChildrenAction,
   promote: promoteSubtaskAction,
   remove: deleteItemAction,
+  restoreItems: restoreItemsAction,
   setRepeat: setRepeatAction,
   stopRepeating: stopRepeatingAction,
   restore: restoreOccurrenceAction,

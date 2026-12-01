@@ -33,6 +33,9 @@ import { useClock } from "@/components/shell/clock-context";
 import { formatMinutes } from "@/lib/clock";
 import { TagField } from "@/features/tags/tag-field";
 import { reach } from "@/lib/reach";
+import { tellNews } from "@/components/news-bus";
+import { backNews, deletedNews } from "@/features/actions/delete-news";
+import { focusTarget } from "@/features/actions/context";
 
 const TYPE_WORD: Record<ItemType, string> = { task: "Task", event: "Event", note: "Note", checklist: "Checklist" };
 const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
@@ -184,6 +187,34 @@ export function DetailSheet({
   }
 
   const close = () => select(null);
+
+  /** Deletes it, or skips this one, closes the panel and says so in the undo note, with Undo, as a row's delete does. */
+  function remove(scope: Scope | undefined, everyTime: boolean) {
+    const { title } = item;
+    // Deleting or skipping takes the item's row off the page with the panel, so focus would fall to the page itself.
+    // The row's neighbour is found while the row is still drawn, and takes focus once the item has gone.
+    const to = neighbourOf(item.id);
+    write(async () => {
+      const result = await actions.remove(item.id, scope);
+      if (!result.ok) return result;
+      const skipped = "skipped" in result ? result.skipped : null;
+      const deleted = "deleted" in result ? result.deleted : [];
+      const bring = skipped
+        ? () => actions.restore(skipped)
+        : deleted.length > 0 && actions.restoreItems
+          ? () => actions.restoreItems!(deleted)
+          : null;
+      const undo =
+        bring &&
+        (() =>
+          void reach(bring()).then((back) => tellNews(back.ok ? backNews(title, skipped !== null) : back.error)));
+      tellNews(deletedNews(title, skipped !== null, everyTime), undo ?? undefined);
+      return result;
+    }, () => {
+      if (to?.isConnected) to.focus();
+      close();
+    });
+  }
   const subtaskCount = nesting.kind === "holds-subtasks" ? nesting.subtasks.length : 0;
   const word = TYPE_WORD[item.type].toLowerCase();
   const isSeries = repeat.kind === "series";
@@ -278,7 +309,7 @@ export function DetailSheet({
             label="Area"
             value={areaId ?? ""}
             onChange={changeArea}
-            mark={area ? <AreaMark color={area.color} /> : undefined}
+            mark={area?.color ? <AreaMark color={area.color} /> : undefined}
           >
             <option value="">No area</option>
             {view.areas.map((a) => (
@@ -447,6 +478,7 @@ export function DetailSheet({
       </p>
 
       {isSeries && <SkippedDates skipped={repeat.skipped} restore={restore} />}
+      {isOccurrence && <SkippedDates skipped={repeat.otherSkipped} restore={restore} other />}
 
       {nesting.kind === "holds-subtasks" && (
         <div className={group}>
@@ -517,14 +549,14 @@ export function DetailSheet({
                 label="Skip this one"
                 prompt="Skip this one?"
                 icon={<SkipIcon />}
-                onConfirm={() => write(() => actions.remove(item.id, "one"), close)}
+                onConfirm={() => remove("one", false)}
               />
             ) : (
               <ConfirmDelete
                 key="all"
                 label="Delete all of them"
                 prompt="Delete every time it repeats?"
-                onConfirm={() => write(() => actions.remove(item.id, "all"), close)}
+                onConfirm={() => remove("all", true)}
               />
             )}
             <ConfirmDelete
@@ -545,10 +577,20 @@ export function DetailSheet({
                   ? `Delete this and its ${subtaskCount === 1 ? "subtask" : `${subtaskCount} subtasks`}?`
                   : "Delete?"
             }
-            onConfirm={() => write(() => actions.remove(item.id), close)}
+            onConfirm={() => remove(undefined, isSeries)}
           />
         )}
       </div>
     </div>
   );
+}
+
+/** The row drawn after the one for `key` on the page (else the one before), outside the panel, as the element that takes focus. */
+function neighbourOf(key: string): HTMLElement | null {
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-quick]")].filter((r) => !r.closest("aside"));
+  const at = rows.findIndex((r) => r.dataset.quick === key);
+  if (at === -1) return null;
+  const other = (r: HTMLElement) => r.dataset.quick !== key;
+  const next = rows.slice(at + 1).find(other) ?? rows.slice(0, at).reverse().find(other);
+  return next ? focusTarget(next) : null;
 }

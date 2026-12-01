@@ -234,7 +234,8 @@ export function CalendarGrid({
       const timers = [150, 450, 1000].map((ms) => window.setTimeout(put, ms));
       return () => timers.forEach(window.clearTimeout);
     }
-    el.scrollTop = top;
+    // As on a phone, 8px short of that minute, so its hour label (centred on its line) is not cut in half by the head.
+    el.scrollTop = top > 0 ? top - 8 : 0;
     opened.current.top = el.scrollTop;
     // Not on every tick of now: later renders keep wherever the reader scrolled to.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -5,7 +5,8 @@ import { planAction } from "@/features/inbox/actions";
 import type { ActionResult } from "@/features/today/commands";
 import { Glyph } from "@/features/today/glyph";
 import { moveLeftoverAction } from "./leftover-actions";
-import { leftoverHeading, shortPlanned, type LeftoverData } from "./leftover-model";
+import { focusTarget } from "@/features/actions/context";
+import { focusAfterMove, leftoverHeading, shortPlanned, type LeftoverData } from "./leftover-model";
 import { reach } from "@/lib/reach";
 import { BEHIND_LIMIT } from "@/lib/items/repo";
 
@@ -36,11 +37,17 @@ export function LeftoverStrip({
 }) {
   const [pending, startTransition] = useTransition();
 
-  function run(work: () => Promise<ActionResult>, said: string) {
+  function run(work: () => Promise<ActionResult>, said: string, moved: string | null) {
+    const next = focusAfterMove(
+      data.rows.map((r) => r.id),
+      moved,
+    );
     startTransition(async () => {
       const result = await reach(work());
-      if (result.ok) onStatus(said, false);
-      else onStatus(result.error, true);
+      if (result.ok) {
+        onStatus(said, false);
+        refocus(next, moved);
+      } else onStatus(result.error, true);
     });
   }
 
@@ -64,7 +71,7 @@ export function LeftoverStrip({
           <button
             type="button"
             disabled={pending}
-            onClick={() => run(moveAll, "Moved to today.")}
+            onClick={() => run(moveAll, "Moved to today.", null)}
             title="Move all to today"
             className={`${pill} gap-1.5 pr-2.5 pl-2`}
           >
@@ -76,7 +83,7 @@ export function LeftoverStrip({
       </div>
       <ul className="mt-1">
         {data.rows.map((row) => (
-          <li key={row.id} className="flex items-start gap-3 border-t border-rule-soft py-2 first:border-t-0">
+          <li key={row.id} data-leftover={row.id} className="flex items-start gap-3 border-t border-rule-soft py-2 first:border-t-0">
             <span className="pt-[3px]">
               <Glyph type={row.type} state="planned" />
             </span>
@@ -92,7 +99,7 @@ export function LeftoverStrip({
             <button
               type="button"
               disabled={pending}
-              onClick={() => run(() => moveOne(row.id), `${row.title} is on today.`)}
+              onClick={() => run(() => moveOne(row.id), `${row.title} is on today.`, row.id)}
               title="Move to today"
               className={`${pill} size-8 flex-none justify-center pointer-coarse:size-11`}
             >
@@ -106,6 +113,32 @@ export function LeftoverStrip({
     </section>
     </ViewTransition>
   );
+}
+
+/**
+ * The moved row's button had focus and is gone once the page is drawn again, which drops focus to the page.
+ * Puts it on the next row of the strip, or on the moved item where it now sits, once that is drawn and the strip
+ * answers again (up to five seconds), unless focus has gone somewhere on purpose meanwhile.
+ */
+function refocus(next: ReturnType<typeof focusAfterMove>, moved: string | null) {
+  if (!next) return;
+  const pressed = document.activeElement;
+  let tries = 0;
+  const look = () => {
+    const now = document.activeElement;
+    // Focus went somewhere on purpose: leave it there.
+    if (now !== pressed && now !== null && now !== document.body) return;
+    const lost = now === null || now === document.body || !pressed?.isConnected;
+    const found =
+      "row" in next
+        ? document.querySelector<HTMLElement>(`[data-leftover="${CSS.escape(next.row)}"] > button`)
+        : document.querySelector<HTMLElement>(`[data-quick="${CSS.escape(next.item)}"]`);
+    const target = found && ("row" in next ? found : focusTarget(found));
+    const gone = moved === null || !document.querySelector(`[data-leftover="${CSS.escape(moved)}"]`);
+    if (target && lost && gone) target.focus();
+    if (document.activeElement !== target && ++tries < 100) setTimeout(look, 50);
+  };
+  setTimeout(look, 0);
 }
 
 /** An arrow into the day: send this one to today. */
