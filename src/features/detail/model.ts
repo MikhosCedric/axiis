@@ -200,14 +200,16 @@ export function planOptions(view: Pick<DetailView, "when" | "day" | "repeat">, s
   return { days: true, unplan: view.day !== null, time: view.day !== null, firstDay: false };
 }
 
-export function describeWhen(schedule: Schedule, timeZone: string, clock: Clock): string {
+/** The plan in words. With `today`, a day in another year names its year: "Thursday 7 January 2027". */
+export function describeWhen(schedule: Schedule, timeZone: string, clock: Clock, today?: LocalDate): string {
+  const day = (date: LocalDate) => (today ? formatDayIn(date, today) : formatDayHeading(date));
   if (schedule.kind === "unscheduled") return "No day yet, in the Inbox";
-  if (schedule.kind === "day") return formatDayHeading(schedule.on);
+  if (schedule.kind === "day") return day(schedule.on);
   const startDay = toLocalDate(schedule.start, timeZone);
   const endDay = toLocalDate(schedule.end, timeZone);
-  const start = `${formatDayHeading(startDay)}, ${formatClock(schedule.start, timeZone, clock)}`;
+  const start = `${day(startDay)}, ${formatClock(schedule.start, timeZone, clock)}`;
   const end = formatClock(schedule.end, timeZone, clock);
-  return endDay === startDay ? `${start} to ${end}` : `${start} to ${formatDayHeading(endDay)}, ${end}`;
+  return endDay === startDay ? `${start} to ${end}` : `${start} to ${day(endDay)}, ${end}`;
 }
 
 /**
@@ -298,7 +300,7 @@ export function buildDetail(input: {
   return {
     item: { id: item.id, type: item.type, title: item.title, done: item.status === "done", areaId: item.areaId },
     retype: retypable(item),
-    when: item.type === "note" ? null : describeWhen(item.schedule, timeZone, clock),
+    when: item.type === "note" ? null : describeWhen(item.schedule, timeZone, clock, today),
     day: firstDay(item.schedule, timeZone),
     today,
     time: timeOf(item.schedule, timeZone),

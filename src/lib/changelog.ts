@@ -18,6 +18,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     body: "Delete and Skip in an item's details now say what happened, with Undo, as a row's delete does. Each time a repeating item happens lists the series' other skipped dates, ready to restore, and G keys and palette places keep an area or tag filter.",
   },
   {
+    date: "2026-12-01",
+    title: "Notes save before you leave, and dates name their year",
+    body: "A word typed in a note just before you click to another page is saved before that page opens. In the details panel, a date in another year names the year, and the Part of link shows the panel is busy while the parent opens.",
+  },
+  {
     date: "2026-11-28",
     title: "Due counts today",
     body: "The number beside Due now counts what is due today or earlier and not done, the same items the Week and the Month mark as due.",
