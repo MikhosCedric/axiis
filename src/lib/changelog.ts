@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-01",
+    title: "Undo from the details, and skipped dates on every time",
+    body: "Delete and Skip in an item's details now say what happened, with Undo, as a row's delete does. Each time a repeating item happens lists the series' other skipped dates, ready to restore, and G keys and palette places keep an area or tag filter.",
+  },
+  {
+    date: "2026-12-01",
     title: "Times keep their length, and dates say their year",
     body: "Changing only the start time of an item in its details moves the end with it. A date in another year is said with its year when you capture or plan it, and deleting from the details puts focus on the next item.",
   },

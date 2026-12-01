@@ -33,6 +33,8 @@ import { useClock } from "@/components/shell/clock-context";
 import { formatMinutes } from "@/lib/clock";
 import { TagField } from "@/features/tags/tag-field";
 import { reach } from "@/lib/reach";
+import { tellNews } from "@/components/news-bus";
+import { backNews, deletedNews } from "@/features/actions/delete-news";
 import { focusTarget } from "@/features/actions/context";
 
 const TYPE_WORD: Record<ItemType, string> = { task: "Task", event: "Event", note: "Note", checklist: "Checklist" };
@@ -185,15 +187,34 @@ export function DetailSheet({
   }
 
   const close = () => select(null);
-  // Deleting or skipping takes the item's row off the page with the panel, so focus would fall to the page itself.
-  // The row's neighbour is found while the row is still drawn, and takes focus once the item has gone.
-  const removeThen = (save: () => Promise<ActionResult>) => {
+
+  /** Deletes it, or skips this one, closes the panel and says so in the undo note, with Undo, as a row's delete does. */
+  function remove(scope: Scope | undefined, everyTime: boolean) {
+    const { title } = item;
+    // Deleting or skipping takes the item's row off the page with the panel, so focus would fall to the page itself.
+    // The row's neighbour is found while the row is still drawn, and takes focus once the item has gone.
     const to = neighbourOf(item.id);
-    write(save, () => {
+    write(async () => {
+      const result = await actions.remove(item.id, scope);
+      if (!result.ok) return result;
+      const skipped = "skipped" in result ? result.skipped : null;
+      const deleted = "deleted" in result ? result.deleted : [];
+      const bring = skipped
+        ? () => actions.restore(skipped)
+        : deleted.length > 0 && actions.restoreItems
+          ? () => actions.restoreItems!(deleted)
+          : null;
+      const undo =
+        bring &&
+        (() =>
+          void reach(bring()).then((back) => tellNews(back.ok ? backNews(title, skipped !== null) : back.error)));
+      tellNews(deletedNews(title, skipped !== null, everyTime), undo ?? undefined);
+      return result;
+    }, () => {
       if (to?.isConnected) to.focus();
       close();
     });
-  };
+  }
   const subtaskCount = nesting.kind === "holds-subtasks" ? nesting.subtasks.length : 0;
   const word = TYPE_WORD[item.type].toLowerCase();
   const isSeries = repeat.kind === "series";
@@ -457,6 +478,7 @@ export function DetailSheet({
       </p>
 
       {isSeries && <SkippedDates skipped={repeat.skipped} restore={restore} />}
+      {isOccurrence && <SkippedDates skipped={repeat.otherSkipped} restore={restore} other />}
 
       {nesting.kind === "holds-subtasks" && (
         <div className={group}>
@@ -527,14 +549,14 @@ export function DetailSheet({
                 label="Skip this one"
                 prompt="Skip this one?"
                 icon={<SkipIcon />}
-                onConfirm={() => removeThen(() => actions.remove(item.id, "one"))}
+                onConfirm={() => remove("one", false)}
               />
             ) : (
               <ConfirmDelete
                 key="all"
                 label="Delete all of them"
                 prompt="Delete every time it repeats?"
-                onConfirm={() => removeThen(() => actions.remove(item.id, "all"))}
+                onConfirm={() => remove("all", true)}
               />
             )}
             <ConfirmDelete
@@ -555,7 +577,7 @@ export function DetailSheet({
                   ? `Delete this and its ${subtaskCount === 1 ? "subtask" : `${subtaskCount} subtasks`}?`
                   : "Delete?"
             }
-            onConfirm={() => removeThen(() => actions.remove(item.id))}
+            onConfirm={() => remove(undefined, isSeries)}
           />
         )}
       </div>
