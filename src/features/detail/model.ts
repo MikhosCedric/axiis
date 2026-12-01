@@ -59,6 +59,18 @@ export function timeFrom(start: string, end: string): TimeOfDay | null {
 }
 
 /**
+ * The time the fields describe after an edit. `endChanged` is whether the end has been typed in at all while the
+ * fields are open, so an end the person chose is never moved. When only the start was changed, the item keeps its length and the
+ * end moves with it, as in any calendar; read as typed, 09:30 to 09:45 with the start set to 11:00 would run
+ * through the night to 09:45 the next morning.
+ */
+export function retimed(before: TimeOfDay | null, start: string, end: string, endChanged: boolean): TimeOfDay | null {
+  const next = timeFrom(start, end);
+  if (!next || !before || endChanged || next.start === before.start) return next;
+  return { start: next.start, length: before.length };
+}
+
+/**
  * How the item takes part in repetition, as the sheet shows it. Only a top-level
  * task, event or checklist with no subtasks may start repeating.
  */

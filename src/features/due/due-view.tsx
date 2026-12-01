@@ -89,9 +89,10 @@ export function DueView({
   );
 }
 
+// A plain date has no edge or fill, so it takes no inset either and lines up with the title above it.
 const CHIP_TONE: Record<DueTone, string> = {
-  past: "border border-ink-2 text-ink",
-  soon: "bg-hover text-ink",
+  past: "border border-ink-2 px-2 text-ink",
+  soon: "bg-hover px-2 text-ink",
   far: "text-ink-2",
   done: "text-ink-3",
 };
@@ -100,7 +101,7 @@ const CHIP_TONE: Record<DueTone, string> = {
 function DueChip({ row, today }: { row: DueRow; today: LocalDate }) {
   const { text, tone } = dueChip(row.dueOn, today, row.done);
   return (
-    <span aria-hidden="true" className={`inline-flex items-center rounded-full px-2 py-px font-medium tabular ${CHIP_TONE[tone]}`}>
+    <span aria-hidden="true" className={`inline-flex items-center rounded-full py-px font-medium tabular ${CHIP_TONE[tone]}`}>
       {text}
     </span>
   );
@@ -163,7 +164,7 @@ function DueRowView({
           )}
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}
           {quick && !row.done && !row.when && row.type !== "note" && (
-            <span className="inline-flex gap-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
+            <span className="inline-flex gap-1 pointer-fine:-my-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
               {(["today", "tomorrow"] as const).map((when) => (
                 <button
                   key={when}

@@ -309,9 +309,9 @@ test.describe("calendar grid, where it opens", () => {
     const top = await now.evaluate((el) => parseFloat((el as HTMLElement).style.translate.split(" ")[1]));
     const s = await scale(page);
     expect(top).toBeCloseTo(((13 * 60 + 20 - s.from) * s.hour) / 60, 1);
-    // It opens a little before now: 11:00 is at the top, unless the whole range fits and nothing scrolls.
+    // It opens a little before now: 11:00 is at the top, 8px down so its label shows whole, unless the whole range fits and nothing scrolls.
     const scrolled = await page.locator("[data-calendar-grid]").evaluate((el) => el.scrollTop);
-    const expected = Math.max(0, ((11 * 60 - s.from) * s.hour) / 60 + (s.from > 0 ? 28 : 0));
+    const expected = Math.max(0, ((11 * 60 - s.from) * s.hour) / 60 + (s.from > 0 ? 28 : 0) - 8);
     const room = await page.locator("[data-calendar-grid]").evaluate((el) => el.scrollHeight - el.clientHeight);
     expect(scrolled).toBeCloseTo(Math.min(expected, room), 0);
   });

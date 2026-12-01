@@ -275,11 +275,31 @@
   padding-block: 4px;
 }
 
+/*
+ * One line. The title keeps the room and ends in an ellipsis; the time and marks after it are drawn only when they
+ * fit whole, and otherwise wrap onto a second line the box hides, so a narrow block reads "Standup", not "Standup 9:3…".
+ */
 .short .words,
 .chip .words {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.3em;
+  max-height: 16px;
   overflow: hidden;
   white-space: nowrap;
+}
+
+.short .title,
+.chip .title {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.short .meta,
+.chip .meta {
+  flex: none;
 }
 
 .title {

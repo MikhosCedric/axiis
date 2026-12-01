@@ -590,7 +590,7 @@ export function dayOf(word: DayWord, today: LocalDate, weekStart: WeekStart = WE
  * need a calendar to place ("next week", "20/12", "end of month"), with the month spelled out and the year when it is not this one.
  */
 export function dayWordText(word: DayWord, weekStart: WeekStart = WEEK_STARTS_ON, today?: LocalDate): string {
-  if (today && word.kind !== "in" && word.kind !== "weekday" && word.kind !== "on") {
+  if (today && word.kind !== "in" && word.kind !== "weekday") {
     const on = dayOf(word, today, weekStart);
     return on === today ? "today" : on === addDays(today, 1) ? "tomorrow" : formatDayIn(on, today);
   }

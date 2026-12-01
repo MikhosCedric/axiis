@@ -26,7 +26,7 @@ export function SearchResult({ row }: { row: SearchRow }) {
           {done ? ", done" : ""}
         </span>
       </Link>
-      <RowActions item={qi} hooks={hooks} className="absolute top-2 right-2 bg-paper" />
+      <RowActions item={qi} hooks={hooks} className="absolute top-2 right-2 bg-[var(--card,var(--paper))]" />
     </li>
   );
 }

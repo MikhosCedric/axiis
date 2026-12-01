@@ -28,7 +28,10 @@ describe("plan days", () => {
   it("names the day in words", () => {
     expect(dayWords(TODAY, TODAY)).toBe("today");
     expect(dayWords(d("2027-01-01"), TODAY)).toBe("tomorrow");
-    expect(dayWords(d("2027-01-02"), TODAY)).toMatch(/^Saturday 2 January$/);
+    // The year is said whenever it is not this one, so a typed "1/1/2024" cannot vanish into a past year unannounced.
+    expect(dayWords(d("2027-01-02"), TODAY)).toBe("Saturday 2 January 2027");
+    expect(dayWords(d("2024-01-01"), TODAY)).toBe("Monday 1 January 2024");
+    expect(dayWords(d("2026-12-25"), TODAY)).toBe("Friday 25 December");
   });
 });
 

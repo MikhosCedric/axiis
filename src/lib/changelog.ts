@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-01",
+    title: "Times keep their length, and dates say their year",
+    body: "Changing only the start time of an item in its details moves the end with it. A date in another year is said with its year when you capture or plan it, and deleting from the details puts focus on the next item.",
+  },
+  {
+    date: "2026-12-01",
     title: "Copy as text, and due dates for many",
     body: "More on any row copies the item as a Markdown task line, with its due date and its lines, ready to paste elsewhere. With rows chosen, the bar can copy them all as one list, and Due sets or clears their due dates at once, with Undo.",
   },
