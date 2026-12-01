@@ -195,6 +195,52 @@ describe("restoreArea", () => {
   });
 });
 
+describe("a name another request took between the check and the write", () => {
+  // What the Supabase repo throws when the live-name index refuses a write: PostgREST's error is the cause.
+  const refused = () => new Error("areas.create failed: duplicate key", { cause: { code: "23505", message: "duplicate key" } });
+
+  /** A repo where, just before `method` writes, another request makes a live area called `rival`, and the database refuses the write. */
+  function racing(seed: string[], method: "create" | "rename" | "restore", rival: string) {
+    const fake = fakeAreasRepo(seed);
+    const { repo } = fake;
+    repo[method] = async () => {
+      fake.rows.push({ id: "00000000-0000-4000-a000-0000000000ff" as AreaId, name: rival, position: 99, color: null, deletedAt: null });
+      throw refused();
+    };
+    return fake;
+  }
+
+  it("adding says the name is taken, spelled as the other area spells it", async () => {
+    const { repo } = racing(["Work"], "create", "HOME");
+    expect(await addArea(repo, "Home")).toEqual({ ok: false, error: "You already have an area called HOME." });
+  });
+
+  it("renaming says the name is taken", async () => {
+    const { repo } = racing(["Work"], "rename", "home");
+    const work = (await repo.list())[0];
+    expect(await renameArea(repo, work.id, "Home")).toEqual({ ok: false, error: "You already have an area called home." });
+  });
+
+  it("restoring says which area holds the name now", async () => {
+    const fake = fakeAreasRepo(["Work"]);
+    const work = (await fake.repo.list())[0];
+    await removeArea(fake.repo, work.id);
+    fake.repo.restore = async () => {
+      fake.rows.push({ id: "00000000-0000-4000-a000-0000000000ff" as AreaId, name: "WORK", position: 99, color: null, deletedAt: null });
+      throw refused();
+    };
+    expect(await restoreArea(fake.repo, work.id)).toEqual({ ok: false, error: "Work cannot come back while another area is called WORK." });
+  });
+
+  it("any other failure keeps the plain message", async () => {
+    const { repo } = fakeAreasRepo(["Work"]);
+    repo.create = async () => {
+      throw new Error("areas.create failed", { cause: { code: "23514" } });
+    };
+    expect(await addArea(repo, "Home")).toEqual({ ok: false, error: "That change did not save. Try again." });
+  });
+});
+
 describe("moved", () => {
   const [a, b, c] = ["a", "b", "c"] as AreaId[];
   it("swaps with the neighbour in that direction", () => {
