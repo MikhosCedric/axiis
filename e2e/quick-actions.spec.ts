@@ -116,6 +116,7 @@ signedIn.describe("quick actions on a row", () => {
       /^Area and tags…/,
       /^Delete/,
       "Duplicate",
+      "Copy as text",
       "Make it an event",
       "Move to the Inbox",
       "Add a note",
@@ -137,6 +138,22 @@ signedIn.describe("quick actions on a row", () => {
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
     await expect(note(page)).toHaveText("Call the plumber is copied.");
     await expect(list(page).getByRole("button", { name: /^Call the plumber/ })).toHaveCount(2);
+  });
+
+  signedIn("More copies a checklist as Markdown text, with its lines", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    await openList(page);
+    const title = list(page).getByRole("button", { name: /^Groceries/ });
+    await title.focus();
+    await page.keyboard.press(".");
+    const menu = page.getByRole("menu", { name: "Actions for Groceries" });
+    await expect(menu).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await menu.getByRole("menuitem", { name: "Copy as text" }).click();
+    await expect(note(page)).toHaveText("Groceries is copied as text.");
+    // Windows hands plain text back with CRLF line ends.
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe("- [ ] Groceries\n  - [x] Milk\n  - [ ] Eggs\n  - [ ] Coffee");
+    await expect(title).toBeFocused();
   });
 
   signedIn("plan from the cluster, with Undo", async ({ page }) => {

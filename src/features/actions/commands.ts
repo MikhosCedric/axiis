@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { idSchema, type ItemId } from "@/domain/item";
+import { idSchema, type ItemId, type LocalDate } from "@/domain/item";
 import { parseItemKey } from "@/domain/item-key";
 import { byName, tagColors, type TagColors, type TagName } from "@/domain/tag";
 import { byUse } from "@/features/tags/model";
@@ -7,6 +7,9 @@ import type { ActionResult } from "@/features/today/commands";
 import { resolveKey } from "@/lib/items/occurrences";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { saveFailure } from "@/lib/quota";
+import { takesDue } from "@/features/detail/model";
+import { parseLocalDate, toLocalDate } from "@/lib/dates";
+import { itemsMarkdown, type TextItem } from "./copy-text";
 
 const MISSING = "That item is not here any more.";
 const NOT_SAVED = "That change did not save. Try again.";
@@ -88,4 +91,80 @@ export async function tagChoices(repo: ItemsRepo, rawKey: unknown, timeZone: str
     found.kind === "virtual" ? found.series.id : found.item.recurrence.kind === "override" ? found.item.recurrence.seriesId : found.item.id;
   const on = byName((await repo.tagsForItems([owner]))[owner] ?? []).map((t) => t.name);
   return { on, known: byUse(tags), colors: tagColors(tags) };
+}
+
+/** As many items as one copy or one change of due dates takes: a page of chosen rows. */
+const keysSchema = z.array(z.string()).min(1).max(500);
+
+export type TextResult = { ok: true; text: string; count: number } | { ok: false; error: string };
+
+/**
+ * What is shown, as Markdown text to copy, in the order given: each item with its done box, its due date and
+ * its lines (a checklist's or a task's subtasks, dropped ones left out). One time a series happens is copied as
+ * that day shows it. Keys that name nothing are left out; when none is left, it says so.
+ */
+export async function itemsText(repo: ItemsRepo, rawKeys: unknown, timeZone: string, now: Date = new Date()): Promise<TextResult> {
+  const parsed = keysSchema.safeParse(rawKeys);
+  if (!parsed.success) return { ok: false, error: MISSING };
+  const keys = parsed.data.map(parseItemKey).filter((k) => k !== null);
+  try {
+    const found = await Promise.all(
+      keys.map(async (key): Promise<TextItem | null> => {
+        const hit = await resolveKey(repo, key, timeZone);
+        if (!hit) return null;
+        const item = hit.item;
+        const children = hit.kind === "stored" && item.recurrence.kind !== "series" ? await repo.listChildren(hit.item.id as ItemId) : [];
+        return {
+          type: item.type,
+          title: item.title,
+          done: item.status === "done",
+          dueOn: item.dueOn,
+          lines: children.filter((c) => c.status !== "dropped").map((c) => ({ title: c.title, done: c.status === "done" })),
+        };
+      }),
+    );
+    const items = found.filter((i) => i !== null);
+    if (items.length === 0) return { ok: false, error: MISSING };
+    return { ok: true, text: itemsMarkdown(items, toLocalDate(now, timeZone)), count: items.length };
+  } catch {
+    return { ok: false, error: "That could not be read. Try again." };
+  }
+}
+
+const dueChangeSchema = z.array(z.object({ id: idSchema, on: z.string().nullable() })).min(1).max(500);
+
+export type DueChange = { id: string; on: LocalDate | null };
+export type DuesResult = { ok: true; before: DueChange[]; skipped: number } | { ok: false; error: string };
+
+/**
+ * Sets the due date of many items at once (null clears it), as the detail panel's Due does for one. An item that
+ * cannot hold one (a note, an event, anything that repeats, a gone one) is counted as skipped, not an error.
+ * `before` holds each changed item's old date, so passing it back undoes the change.
+ */
+export async function setDues(repo: ItemsRepo, rawChanges: unknown): Promise<DuesResult> {
+  const parsed = dueChangeSchema.safeParse(rawChanges);
+  if (!parsed.success) return { ok: false, error: MISSING };
+  const changes: DueChange[] = [];
+  for (const c of parsed.data) {
+    const on = c.on === null ? null : parseLocalDate(c.on);
+    if (c.on !== null && !on) return { ok: false, error: "That date is not one a calendar can show." };
+    changes.push({ id: c.id, on });
+  }
+  try {
+    const before: DueChange[] = [];
+    let skipped = 0;
+    for (const change of changes) {
+      const item = await repo.get(change.id as ItemId);
+      if (!item || !takesDue(item)) {
+        skipped += 1;
+        continue;
+      }
+      const was = item.dueOn;
+      if (was !== change.on) await repo.update(item.id, { dueOn: change.on });
+      before.push({ id: item.id, on: was });
+    }
+    return { ok: true, before, skipped };
+  } catch (error) {
+    return { ok: false, error: saveFailure(error, NOT_SAVED) };
+  }
 }

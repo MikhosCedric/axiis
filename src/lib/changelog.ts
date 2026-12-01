@@ -19,6 +19,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     date: "2026-12-01",
+    title: "Copy as text, and due dates for many",
+    body: "More on any row copies the item as a Markdown task line, with its due date and its lines, ready to paste elsewhere. With rows chosen, the bar can copy them all as one list, and Due sets or clears their due dates at once, with Undo.",
+  },
+  {
+    date: "2026-12-01",
     title: "Notes save before you leave, and dates name their year",
     body: "A word typed in a note just before you click to another page is saved before that page opens. In the details panel, a date in another year names the year, and the Part of link shows the panel is busy while the parent opens.",
   },
