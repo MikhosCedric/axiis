@@ -297,13 +297,20 @@ signedIn.describe("signed in", () => {
     const row = strip.getByRole("button", { name: "Return the library books", exact: true });
     await expect(row).toBeVisible();
     await expect(strip.getByText("Planned Monday 3 February 2020")).toBeVisible();
-    // A card like the rest of Today: a hairline all round, a filled sheet, the house corner radius.
-    const drawn = await strip.evaluate((el) => {
+    // Beside the day it is a flat section of the side column, and the column is the card like the rest of Today:
+    // a hairline all round, a filled sheet, the house corner radius. No card in a card.
+    const box = (el: Element) => {
       const s = getComputedStyle(el);
       return { top: s.borderTopWidth, bottom: s.borderBottomWidth, left: s.borderLeftWidth, fill: s.backgroundColor, radius: s.borderTopLeftRadius };
+    };
+    expect(await strip.evaluate(box)).toMatchObject({ top: "0px", left: "0px", radius: "0px" });
+    const panel = await strip.evaluate((el) => {
+      const p = el.closest("[data-day-layout] > div")!;
+      const s = getComputedStyle(p);
+      return { top: s.borderTopWidth, bottom: s.borderBottomWidth, left: s.borderLeftWidth, fill: s.backgroundColor, radius: s.borderTopLeftRadius };
     });
-    expect(drawn).toMatchObject({ top: "1px", bottom: "1px", left: "1px", radius: "18px" });
-    expect(drawn.fill).not.toBe("rgba(0, 0, 0, 0)");
+    expect(panel).toMatchObject({ top: "1px", bottom: "1px", left: "1px", radius: "18px" });
+    expect(panel.fill).not.toBe("rgba(0, 0, 0, 0)");
     await strip.getByRole("button", { name: /^Move to today\s*: Return the library books$/ }).click();
     await expect(page.getByRole("status").filter({ hasText: "Return the library books is on today." })).toBeVisible();
     await expect(row).toHaveCount(0);
