@@ -1,6 +1,6 @@
 import type { Item, ItemId } from "@/domain/item";
 import { sameTag } from "@/domain/tag";
-import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type Note, type NotesRepo } from "./repo";
+import { BACKLINKS_LIMIT, NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type Note, type NotesRepo } from "./repo";
 import { queryTerms, snippetFor } from "./snippet";
 
 export type FakeLink = { id: LinkId; fromId: ItemId; toId: ItemId };
@@ -103,6 +103,21 @@ export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Dat
         const item = live(outgoing ? l.toId : l.fromId);
         return item ? [{ linkId: l.id, direction: outgoing ? "outgoing" : "incoming", item } as const] : [];
       });
+    },
+    async backlinksFor(itemId, limit = BACKLINKS_LIMIT) {
+      return [...store.links]
+        .reverse()
+        .filter((l) => l.toId === itemId)
+        .flatMap((l) => {
+          const item = live(l.fromId);
+          return item ? [{ linkId: l.id, direction: "incoming", item } as const] : [];
+        })
+        .slice(0, Math.max(1, Math.min(limit, BACKLINKS_LIMIT)));
+    },
+    async backlinkCounts(itemIds) {
+      const counts = new Map(itemIds.map((id) => [id, 0]));
+      for (const l of store.links) if (counts.has(l.toId) && live(l.fromId)) counts.set(l.toId, counts.get(l.toId)! + 1);
+      return counts;
     },
     async link(fromId, toId) {
       if (fromId === toId) throw new Error("an item cannot link to itself");

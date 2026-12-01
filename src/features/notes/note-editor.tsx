@@ -9,6 +9,7 @@ import { BackIcon } from "@/features/detail/icons";
 import { createAutosave, hasUnsaved, SAVE_FAILED, statusLabel, type AutosaveState } from "./autosave";
 import { leavingHref, OWN_FLUSH } from "./leave";
 import { Connected } from "./connected";
+import { LinkedFrom } from "./linked-from";
 import { NOTE_TITLE_MAX } from "./doc";
 import type { NotesActions, NoteView } from "./model";
 import { RichText } from "./rich-text";
@@ -209,6 +210,8 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
         </div>
 
         <Connected noteId={note.id} rows={view.connected} actions={actions} />
+
+        <LinkedFrom rows={view.backlinks} look="aside" />
 
         <div className="border-t border-rule pt-4">
           <ConfirmDelete label="Delete this note" prompt="Delete this note?" onConfirm={remove} />

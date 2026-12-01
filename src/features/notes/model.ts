@@ -5,7 +5,7 @@ import { toLocalDate } from "@/lib/dates";
 import type { ActionResult } from "@/features/today/commands";
 import { formatClock, type Clock } from "@/lib/clock";
 import { NOTES_LIMIT } from "@/lib/notes/repo";
-import { SELECTED_ITEM_PARAM } from "@/features/day/types";
+import { refHref } from "./refs";
 
 /** Notes shown at first, and added by each "Show more". */
 export const NOTES_PAGE = 50;
@@ -42,19 +42,33 @@ export type ConnectedRow = {
   href: string;
 };
 
-export type SearchRow = { id: ItemId; type: ItemType; title: string; snippet: string; done: boolean; href: string; quick: QuickItem };
+/** A search hit. `linkedFrom` counts the live items linking to it, when that was cheap to read. */
+export type SearchRow = {
+  id: ItemId;
+  type: ItemType;
+  title: string;
+  snippet: string;
+  done: boolean;
+  href: string;
+  quick: QuickItem;
+  linkedFrom?: number;
+};
 
 /** Everything the note screen draws, serializable to the client. */
 export type NoteView = {
   note: { id: ItemId; title: string; body: unknown | null; areaId: AreaId | null };
   edited: string;
   areas: { id: AreaId; name: string }[];
+  /** Items this note links to. */
   connected: ConnectedRow[];
+  /** Live items that link to this note, newest link first, at most `BACKLINKS_LIMIT`. */
+  backlinks: ConnectedRow[];
 };
 
 /** The writes the notes screens make. Server actions in the app, in-memory fakes in the dev harness. */
 export type NotesActions = {
-  create: () => Promise<Created>;
+  /** Makes a note, empty or with a title (the `[[` autocomplete's "Create note"). */
+  create: (title?: string) => Promise<Created>;
   save: (id: string, content: { title: string; body: unknown }) => Promise<ActionResult>;
   setArea: (id: string, areaId: string | null) => Promise<ActionResult>;
   remove: (id: string) => Promise<ActionResult>;
@@ -75,7 +89,7 @@ export function displayTitle(item: { type: ItemType; title: string }): string {
 
 /** Where an item opens: a note in its editor, anything else in the Today detail panel. */
 export function hrefFor(item: { id: ItemId; type: ItemType }): string {
-  return item.type === "note" ? `/notes/${item.id}` : `/today?${SELECTED_ITEM_PARAM}=${item.id}`;
+  return refHref(item);
 }
 
 export function firstLine(text: string): string {

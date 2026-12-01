@@ -17,8 +17,8 @@ function refreshed<R extends { ok: boolean }>(result: R): R {
   return result;
 }
 
-export async function createNoteAction(): Promise<Created> {
-  return createNote(await getNotesRepo());
+export async function createNoteAction(title?: string): Promise<Created> {
+  return createNote(await getNotesRepo(), null, title ?? "");
 }
 
 /** No refresh: the editor already shows what it saved, and a re-render mid-typing would fight it. */

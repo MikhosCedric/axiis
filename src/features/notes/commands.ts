@@ -4,13 +4,14 @@ import { z } from "zod";
 import { idSchema, type AreaId, type Item, type ItemId } from "@/domain/item";
 import { sameTag, type TagName } from "@/domain/tag";
 import type { ItemsRepo } from "@/lib/items/repo";
-import { NOTES_LIMIT, type LinkId, type NotesRepo } from "@/lib/notes/repo";
+import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type NotesRepo } from "@/lib/notes/repo";
 import { saveFailure } from "@/lib/quota";
 import { parseItemId } from "@/features/detail/commands";
 import { splitTagTerms } from "@/features/tags/model";
 import type { ActionResult } from "@/features/today/commands";
 import { SAVE_FAILED } from "./autosave";
 import { NOTE_TITLE_MAX, parseBody } from "./doc";
+import { referencedIds } from "./refs";
 import {
   connectedRow,
   displayTitle,
@@ -96,25 +97,33 @@ export async function loadNote(
   if (!id) return null;
   const note = await notes.getNote(id);
   if (!note) return null;
-  const [areas, links] = await Promise.all([items.listAreas(), notes.linksFor(id)]);
+  const [areas, links, backlinks] = await Promise.all([items.listAreas(), notes.linksFor(id), notes.backlinksFor(id)]);
   return {
     note: { id: note.id, title: note.title, body: note.body, areaId: note.areaId },
     edited: formatEdited(note.updatedAt, now, timeZone, clock),
     areas: areas.map((a) => ({ id: a.id, name: a.name })),
-    connected: links.map(connectedRow),
+    connected: links.filter((l) => l.direction === "outgoing").map(connectedRow),
+    backlinks: backlinks.map(connectedRow),
   };
 }
 
-/** Notes linked to an item, in either direction, for the task detail panel. */
+/** Notes this item links to, for the detail panel's Notes field. Notes linking here are under "Linked from" instead. */
 export async function linkedNotes(notes: NotesRepo, id: ItemId): Promise<ConnectedRow[]> {
-  return (await notes.linksFor(id)).filter((l) => l.item.type === "note").map(connectedRow);
+  return (await notes.linksFor(id)).filter((l) => l.direction === "outgoing" && l.item.type === "note").map(connectedRow);
 }
 
-export async function createNote(notes: NotesRepo, rawAreaId: unknown = null): Promise<Created> {
+/** Live items linking to this one, newest link first, bounded: the "Linked from" list. */
+export async function loadBacklinks(notes: NotesRepo, id: ItemId): Promise<ConnectedRow[]> {
+  return (await notes.backlinksFor(id)).map(connectedRow);
+}
+
+export async function createNote(notes: NotesRepo, rawAreaId: unknown = null, rawTitle: unknown = ""): Promise<Created> {
   const areaId = z.nullable(idSchema).safeParse(rawAreaId);
   if (!areaId.success) return { ok: false, error: "That area could not be found." };
+  const title = titleSchema.safeParse(rawTitle ?? "");
+  if (!title.success) return { ok: false, error: `A title can be up to ${NOTE_TITLE_MAX} characters.` };
   try {
-    const note = await notes.createNote({ title: "", areaId: areaId.data as AreaId | null });
+    const note = await notes.createNote({ title: title.data, areaId: areaId.data as AreaId | null });
     return { ok: true, id: note.id };
   } catch (error) {
     return { ok: false, error: saveFailure(error, "A new note could not be made. Try again.") };
@@ -131,9 +140,29 @@ export async function saveNote(notes: NotesRepo, rawId: unknown, rawTitle: unkno
   if (!body.ok) return { ok: false, error: body.reason === "too-large" ? TOO_LARGE : NOT_SAVED };
   try {
     await notes.saveNote(id, { title: title.data, body: body.doc, bodyText: body.text });
-    return { ok: true };
   } catch {
     return { ok: false, error: NOT_SAVED };
+  }
+  await linkReferences(notes, id, referencedIds(body.doc));
+  return { ok: true };
+}
+
+/**
+ * Links a note to each item it references (`[[` in the editor), so the item lists it under "Linked from".
+ * Only adds: taking a reference out of the text keeps the link, which the Connected list can remove. A
+ * reference to an item that is gone, or a link that fails, is skipped; the note itself is already saved.
+ */
+export async function linkReferences(notes: NotesRepo, noteId: ItemId, refs: readonly ItemId[]): Promise<void> {
+  const wanted = refs.filter((id) => id !== noteId);
+  if (wanted.length === 0) return;
+  let linked: Set<string>;
+  try {
+    linked = new Set((await notes.linksFor(noteId)).filter((l) => l.direction === "outgoing").map((l) => l.item.id as string));
+  } catch {
+    return;
+  }
+  for (const id of wanted) {
+    if (!linked.has(id)) await notes.link(noteId, id).catch(() => undefined);
   }
 }
 
@@ -167,15 +196,26 @@ export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: 
     href: hrefFor(item),
     quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
   });
-  if (tags.length === 0) return (await notes.search(query)).map(({ item, snippet }) => toRow(item, snippet));
+  let rows: SearchRow[];
+  if (tags.length === 0) rows = (await notes.search(query)).map(({ item, snippet }) => toRow(item, snippet));
   // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
-  if (text) return (await notes.search(text, { tags })).map(({ item, snippet }) => toRow(item, snippet));
-
-  const tagged = await carryingAll(items, tags);
-  return [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
+  else if (text) rows = (await notes.search(text, { tags })).map(({ item, snippet }) => toRow(item, snippet));
+  else {
+    const tagged = await carryingAll(items, tags);
+    rows = [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
+  }
+  return withBacklinkCounts(notes, rows);
 }
 
-/** Connects two items. Already connected, in either direction, counts as done. */
+/** Adds "Linked from N" to the first rows when one bounded read can say; a failed or oversized read leaves them bare. */
+async function withBacklinkCounts(notes: NotesRepo, rows: SearchRow[]): Promise<SearchRow[]> {
+  if (rows.length === 0) return rows;
+  const counts = await notes.backlinkCounts(rows.slice(0, SEARCH_LIMIT).map((r) => r.id)).catch(() => null);
+  if (!counts) return rows;
+  return rows.map((r) => (counts.has(r.id) ? { ...r, linkedFrom: counts.get(r.id) } : r));
+}
+
+/** Links one item to another. Already linked that way counts as done; a link the other way is a separate one ("Linked from"). */
 export async function linkItems(notes: NotesRepo, rawFrom: unknown, rawTo: unknown): Promise<ActionResult> {
   const from = parseItemId(rawFrom);
   const to = parseItemId(rawTo);
@@ -183,7 +223,7 @@ export async function linkItems(notes: NotesRepo, rawFrom: unknown, rawTo: unkno
   if (from === to) return { ok: false, error: "A note cannot link to itself." };
   try {
     const existing = await notes.linksFor(from);
-    if (!existing.some((l) => l.item.id === to)) await notes.link(from, to);
+    if (!existing.some((l) => l.direction === "outgoing" && l.item.id === to)) await notes.link(from, to);
     return { ok: true };
   } catch (error) {
     return { ok: false, error: saveFailure(error, "That link did not save. Try again.") };
