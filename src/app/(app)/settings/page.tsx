@@ -13,6 +13,7 @@ import {
   readTheme,
   REMINDERS_COOKIE,
   THEME_COOKIE,
+  TZ_COOKIE,
 } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import {
@@ -33,9 +34,15 @@ import { loadTagIndex } from "@/features/tags/commands";
 import { getAreasRepo } from "@/lib/areas";
 import { getItemsRepo } from "@/lib/items";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
+import { createFeedLinkAction, turnOffFeedAction } from "@/features/feed/actions";
+import { getFeedStatus } from "@/lib/feed";
+import { resolveTimeZone } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
+
+const dayMonth = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone }).format(at);
 
 async function signedInEmail(): Promise<string | null> {
   const fake = await getFakeAccount();
@@ -48,7 +55,7 @@ async function signedInEmail(): Promise<string | null> {
 export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
-  const [email, areas, tags, deletesOn, deleted] = await Promise.all([
+  const [email, areas, tags, deletesOn, deleted, feedStatus] = await Promise.all([
     signedInEmail(),
     getAreasRepo().then((repo) => repo.list()),
     loadTagIndex(items),
@@ -58,7 +65,16 @@ export default async function SettingsPage() {
       (rows) => rows.length,
       () => null,
     ),
+    getFeedStatus(),
   ]);
+  const zone = resolveTimeZone(saved.get(TZ_COOKIE)?.value);
+  const feed =
+    feedStatus === null
+      ? null
+      : {
+          state: feedStatus.kind === "on" ? { on: true as const, since: dayMonth(feedStatus.since, zone) } : { on: false as const },
+          actions: { create: createFeedLinkAction, turnOff: turnOffFeedAction },
+        };
   const desktop = saved.get(DESKTOP_COOKIE)?.value === "1" ? { reminders: readReminders(saved.get(REMINDERS_COOKIE)?.value) } : null;
 
   return (
@@ -78,6 +94,7 @@ export default async function SettingsPage() {
       colorHint={saved.get(COLOR_HINT_COOKIE)?.value !== "off"}
       deletedCount={deleted}
       desktop={desktop}
+      feed={feed}
     />
   );
 }

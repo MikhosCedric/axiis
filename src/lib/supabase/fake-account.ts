@@ -3,6 +3,7 @@ import type { ExportTable, PageReader } from "@/features/account/export";
 import { bodyText, type DocNode } from "@/features/notes/doc";
 import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { memoryDeletionPort } from "@/lib/account/fake";
+import { memoryFeed } from "@/lib/feed/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
@@ -197,6 +198,7 @@ function createAccount(kind: FakeAccountKind) {
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
     deletion: memoryDeletionPort(),
+    feed: memoryFeed({ items: () => items, areas: () => areas.rows.filter((a) => a.deletedAt === null) }),
     readExport,
   };
 }

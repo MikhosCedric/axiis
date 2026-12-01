@@ -31,6 +31,7 @@ describe("resolveAuthRedirect", () => {
     "/pwa-icon/512",
     "/auth/callback",
     "/auth/signout",
+    "/feed/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ.ics",
   ])("lets a signed-out visitor reach %s", (pathname) => {
     expect(signedOut(pathname)).toBeNull();
   });
@@ -52,6 +53,10 @@ describe("resolveAuthRedirect", () => {
     "/manifest.json",
     "/settings/privacy",
     "/day/privacy",
+    "/feed",
+    "/feed/x",
+    "/feed/x.ics/more",
+    "/feeds/x.ics",
   ])("does not open the look-alike %s", (pathname) => {
     expect(signedOut(pathname)).toBe(`/login?next=${encodeURIComponent(pathname)}`);
   });
