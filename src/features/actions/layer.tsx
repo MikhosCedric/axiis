@@ -17,6 +17,7 @@ import type { QuickIconName } from "./icon-sprite";
 import { canDo, CLUSTER_ORDER, deleteKind, menuStep, moreEntries, type MoreEntry, type QuickAction, type QuickItem } from "./model";
 import { focusTarget, rowEntries, useQuick, type OpenLayer, type Quick, type RowEntry } from "./context";
 import { ACTION_KEY, ACTION_LABEL } from "./cluster";
+import { copyAsText } from "./copy";
 
 export default function Layer({ layer }: { layer: OpenLayer }) {
   const quick = useQuick();
@@ -42,6 +43,7 @@ type PanelProps = { quick: Quick; layer: OpenLayer; onClosed: (refocus: boolean)
 
 const MORE_LABEL: Record<MoreEntry, string> = {
   duplicate: "Duplicate",
+  copy: "Copy as text",
   "make-event": "Make it an event",
   "make-task": "Make it a task",
   inbox: "Move to the Inbox",
@@ -52,6 +54,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
 
 const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   duplicate: "duplicate",
+  copy: "copy",
   "make-event": "event",
   "make-task": "task",
   inbox: "inbox",
@@ -92,7 +95,7 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
           run: () => act(a),
         }))
       : [];
-  const rest: Entry[] = moreEntries(item).filter((m) => m !== "note" || quick.actions.addNote).map((m, i) => ({
+  const rest: Entry[] = moreEntries(item).filter((m) => (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText)).map((m, i) => ({
     id: m,
     label: m === "delete-all" ? `${MORE_LABEL[m]}…` : MORE_LABEL[m],
     icon: MORE_ICON[m],
@@ -178,6 +181,8 @@ function runMore(quick: Quick, item: QuickItem, entry: MoreEntry, onOpen: () => 
   switch (entry) {
     case "duplicate":
       return quick.save(item, {}, () => actions.duplicate(item.key), `${item.title} is copied.`);
+    case "copy":
+      return void copyAsText(quick, [item.key], item.title);
     case "make-event":
       return quick.save(item, {}, () => actions.setType(item.key, "event"), `${item.title} is an event now.`);
     case "make-task":
