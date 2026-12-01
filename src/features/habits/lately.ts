@@ -69,7 +69,7 @@ export function lately(series: SeriesSource, marks: HabitMark[], today: LocalDat
   const span = { from: dayRangeFor(fromDate, timeZone).from, to: dayRangeFor(today, timeZone).to, fromDate, toDate };
   const byDate = new Map(marks.map((m) => [m.originalOn, m]));
 
-  const times: LatelyDot[] = expandSeries(series, span, timeZone).flatMap((o) => {
+  const times = expandSeries(series, span, timeZone).flatMap((o): LatelyDot[] => {
     const mark = byDate.get(o.originalOn);
     if (mark?.status === "done") return [{ on: o.originalOn, state: "done" }];
     if (mark?.status === "dropped") return [{ on: o.originalOn, state: "skipped" }];

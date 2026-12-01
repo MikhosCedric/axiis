@@ -76,6 +76,33 @@ describe("subtaskPolicy", () => {
 describe("buildDetail", () => {
   const base = { areas: [], subtasks: [], parent: null, timeZone: "UTC", clock: "24" as const, today: "2026-10-06" as LocalDate };
 
+  describe("Lately", () => {
+    const rule = { freq: "daily", interval: 1, end: { kind: "never" } } as const;
+    const series = (type: "task" | "event" | "checklist") =>
+      makeItem({ type, schedule: { kind: "day", on: "2026-10-03" as LocalDate }, recurrence: { kind: "series", rule } });
+    const marks = [{ originalOn: "2026-10-05" as LocalDate, status: "done" as const, on: "2026-10-05" as LocalDate }];
+
+    it("shows on a repeating task or checklist, read from its overrides", () => {
+      const view = buildDetail({ ...base, item: series("task"), marks });
+      expect(view.lately?.dots.map((d) => d.state)).toEqual(["missed", "missed", "done"]);
+      expect(view.lately?.run).toBe("Done the last time");
+      expect(buildDetail({ ...base, item: series("checklist"), marks }).lately).not.toBeNull();
+    });
+
+    it("shows on an override, from its series", () => {
+      const s = series("task");
+      const item = makeItem({ recurrence: { kind: "override", seriesId: s.id, originalOn: "2026-10-06" as LocalDate } });
+      expect(buildDetail({ ...base, item, series: s, marks }).lately?.share).toBe("1 of 3 in the last 30 days");
+    });
+
+    it("leaves it out for an event, something that does not repeat, and an override whose series is gone", () => {
+      expect(buildDetail({ ...base, item: series("event"), marks }).lately).toBeNull();
+      expect(buildDetail({ ...base, item: makeItem(), marks }).lately).toBeNull();
+      const orphan = makeItem({ recurrence: { kind: "override", seriesId: "00000000-0000-4000-8000-0000000000ff" as ItemId, originalOn: "2026-10-06" as LocalDate } });
+      expect(buildDetail({ ...base, item: orphan, series: null, marks }).lately).toBeNull();
+    });
+  });
+
   it("lists subtasks only for an item that may hold them", () => {
     const child = makeItem({ title: "Pack charger", status: "done" });
     const task = buildDetail({ ...base, item: makeItem({ type: "task" }), subtasks: [child] });

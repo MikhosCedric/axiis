@@ -35,7 +35,7 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * An `axiis-e2e-account` cookie picks another account: `empty` starts with no items, for first-day tests;
  * `areas` holds a few items in areas, for the area colour tests; `filters` the same with `#errands` on two of them, for the filter tests; `busy` a full week around today, for the
  * orientation tests; `deletion` and `settings` are the fixtures again, kept apart for the account deletion and settings tests;
- * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts.
+ * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `habits` a daily habit for e2e/habits.spec.ts.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
@@ -43,7 +43,7 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
     const kind = jar.get("axiis-e2e-account")?.value;
     const picked =
-      kind === "empty" || kind === "areas" || kind === "filters" || kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "deletion" || kind === "settings" || kind === "flows" ? kind : "fixtures";
+      kind === "empty" || kind === "areas" || kind === "filters" || kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "deletion" || kind === "settings" || kind === "flows" || kind === "habits" ? kind : "fixtures";
     return (await import("./fake-account")).fakeAccount(picked);
   }
   return null;
