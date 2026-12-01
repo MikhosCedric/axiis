@@ -23,10 +23,10 @@ const TZ = "Europe/Lisbon";
 const home = area("Home");
 
 function world(items: Item[] = []) {
-  const store: NotesStore = { items, bodyText: new Map(), links: [] };
+  const fake = fakeRepo(items, [home]);
+  const store: NotesStore = { items, bodyText: new Map(), links: [], tagged: fake };
   let tick = NOW.getTime();
   const notes = fakeNotesRepo(store, () => new Date((tick += 1000)));
-  const fake = fakeRepo(items, [home]);
   return { store, notes, items: fake.repo, tag: fake.tag };
 }
 
@@ -256,6 +256,13 @@ describe("searchItems", () => {
     it("counts an override as wearing its series' tags", async () => {
       const w = tagged();
       expect(titles(await searchItems(w.notes, w.items, "ferry #garden"))).toEqual(["Water the ferns by the ferry"]);
+    });
+
+    it("finds an older tagged match even when more than 30 newer untagged items match the words", async () => {
+      const w = tagged();
+      const newer = Array.from({ length: 31 }, (_, n) => makeItem({ title: `Ferry note ${n}`, updatedAt: at("2026-10-20T00:00:00Z") }));
+      w.store.items.push(...newer);
+      expect(titles(await searchItems(w.notes, w.items, "ferry #trip"))).toEqual(["Book the ferry"]);
     });
 
     it("finds nothing for a tag that does not exist, words or not", async () => {
