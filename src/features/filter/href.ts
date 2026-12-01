@@ -34,6 +34,18 @@ export function withFilter(href: string, values: { area?: string | null; tag?: s
 }
 
 /**
+ * `href` with the area and tag of the address you are on (its `query`), when `href` is a place a filter
+ * narrows; anything else is left as it is. What the side panel's links do, for the G keys and the palette.
+ */
+export function keepFilterOn(href: string, query: string): string {
+  if (!filterable(href.split("?", 1)[0])) return href;
+  const now = new URLSearchParams(query);
+  const area = now.get(AREA_PARAM) ?? undefined;
+  const tag = now.get(TAG_PARAM) ?? undefined;
+  return area || tag ? withFilter(href, { area, tag }) : href;
+}
+
+/**
  * Where choosing an area from the rail, the palette or the A keys goes: the page
  * you are on, narrowed to it (null widens it back to every area), or Today when
  * this page cannot be narrowed. An open item is closed, since it may not be in
