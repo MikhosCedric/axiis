@@ -98,6 +98,14 @@ describe("describeWhen", () => {
     expect(describeWhen({ kind: "day", on: "2026-10-06" as LocalDate }, "UTC", "24")).toBe("Tuesday 6 October");
   });
 
+  it("names the year of a day in another year than today's", () => {
+    const today = "2026-12-30" as LocalDate;
+    expect(describeWhen({ kind: "day", on: "2026-12-31" as LocalDate }, "UTC", "24", today)).toBe("Thursday 31 December");
+    expect(describeWhen({ kind: "day", on: "2027-01-07" as LocalDate }, "UTC", "24", today)).toBe("Thursday 7 January 2027");
+    const schedule = { kind: "timed" as const, start: new Date("2026-12-31T23:00:00Z"), end: new Date("2027-01-01T01:00:00Z") };
+    expect(describeWhen(schedule, "UTC", "24", today)).toBe("Thursday 31 December, 23:00 to Friday 1 January 2027, 01:00");
+  });
+
   it("formats a timed plan in the user's zone, not the server's", () => {
     const schedule = {
       kind: "timed" as const,

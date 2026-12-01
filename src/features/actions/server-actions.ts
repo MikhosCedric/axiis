@@ -5,7 +5,7 @@ import { planAction } from "@/features/inbox/actions";
 import { createLinkedNoteAction } from "@/features/notes/actions";
 import { addTagAction, removeTagAction } from "@/features/tags/actions";
 import { setDoneAction } from "@/features/today/actions";
-import { duplicateItemAction, restoreItemsAction, tagChoicesAction } from "./actions";
+import { duplicateItemAction, itemsTextAction, restoreItemsAction, setDuesAction, tagChoicesAction } from "./actions";
 import type { QuickActions } from "./context";
 
 export const serverActions: QuickActions = {
@@ -25,4 +25,6 @@ export const serverActions: QuickActions = {
   addNote: createLinkedNoteAction,
   setType: setTypeAction,
   tagChoices: tagChoicesAction,
+  copyText: itemsTextAction,
+  setDues: setDuesAction,
 };

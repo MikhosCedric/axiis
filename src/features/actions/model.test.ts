@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
 import type { ItemId, LocalDate, VirtualItem } from "@/domain/item";
 import { makeItem } from "@/features/today/test-support";
-import { bulkWords, canDo, chosenWords, deleteKind, menuStep, moreEntries, rowKeyAction, type RowPress } from "./model";
+import { bulkWords, canDo, chosenWords, deleteKind, dueNews, menuStep, moreEntries, rowKeyAction, takesDueDate, type RowPress } from "./model";
 import { quickItem, quickNote } from "./quick-item";
+
+describe("takesDueDate and dueNews", () => {
+  const base = quickItem(makeItem({ title: "A" }), "UTC");
+  it("lets a one-off task or checklist carry a due date, and nothing else", () => {
+    expect(takesDueDate(base)).toBe(true);
+    expect(takesDueDate({ ...base, type: "checklist" })).toBe(true);
+    expect(takesDueDate({ ...base, type: "event" })).toBe(false);
+    expect(takesDueDate({ ...base, type: "note" })).toBe(false);
+    expect(takesDueDate({ ...base, series: "occurrence" })).toBe(false);
+  });
+
+  it("says what changed and what could not", () => {
+    expect(dueNews(2, 0, "tomorrow")).toBe("2 are due tomorrow.");
+    expect(dueNews(1, 1, "today")).toBe("1 is due today. 1 cannot have a due date.");
+    expect(dueNews(2, 0, null)).toBe("2 have no due date now.");
+    expect(dueNews(0, 2, null)).toBe("2 cannot have a due date.");
+    expect(dueNews(0, 0, null)).toBe("That did not save. Try again.");
+  });
+});
 
 const TZ = "Europe/London";
 const SERIES = "00000000-0000-4000-8000-00000000aaaa" as ItemId;
@@ -50,7 +69,7 @@ describe("what a row can do", () => {
     expect(canDo(note, "done")).toBe(false);
     expect(canDo(note, "plan")).toBe(false);
     expect(canDo(note, "rename")).toBe(true);
-    expect(moreEntries(note)).toEqual(["duplicate", "open"]);
+    expect(moreEntries(note)).toEqual(["duplicate", "copy", "open"]);
   });
 
   it("does not plan a series' own row, which moves by its first day", () => {
@@ -58,13 +77,13 @@ describe("what a row can do", () => {
   });
 
   it("offers a planned one-off the Inbox and an event, and an event a task", () => {
-    expect(moreEntries(task)).toEqual(["duplicate", "make-event", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "make-task", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "make-event", "note", "open"]);
+    expect(moreEntries(task)).toEqual(["duplicate", "copy", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "make-task", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "make-event", "note", "open"]);
   });
 
   it("never offers an occurrence the Inbox, and offers it Delete every time", () => {
-    expect(moreEntries({ ...task, series: "occurrence" })).toEqual(["duplicate", "make-event", "delete-all", "open"]);
+    expect(moreEntries({ ...task, series: "occurrence" })).toEqual(["duplicate", "copy", "make-event", "delete-all", "open"]);
   });
 
   it("keeps a subtask a task", () => {
