@@ -6,8 +6,14 @@ import type { Area, AreaId } from "@/domain/item";
  * account commands; this port only stores what it is given.
  */
 export interface AreasRepo {
-  /** Live areas, ordered by position. */
+  /** Live areas that are not archived, ordered by position. */
   list(): Promise<Area[]>;
+  /** Archived live areas, ordered by position, or null while the database has no archive (migration 0020). */
+  listArchived(): Promise<Area[] | null>;
+  /** Sets `archived_at` on a live area. Its items keep their `area_id`; the views leave them out. */
+  archive(id: AreaId): Promise<void>;
+  /** Clears `archived_at`. Null when there is no archived live area with that id. */
+  unarchive(id: AreaId): Promise<Area | null>;
   /** Appends a live area after the last one. */
   create(name: string): Promise<Area>;
   rename(id: AreaId, name: string): Promise<Area>;

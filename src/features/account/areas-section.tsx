@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { startTransition, useEffect, useId, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
 import { ColorPicker, SwatchButton } from "@/components/color-picker";
 import { COLOR_HINT_COOKIE } from "@/components/shell/cookies";
@@ -20,13 +21,20 @@ export type AreaActions = {
   restore(id: string): Promise<ActionResult>;
   move(id: string, direction: MoveDirection): Promise<ActionResult>;
   color(id: string, color: AreaColor | null): Promise<ActionResult>;
+  /** Puts an area away on every device, and brings it back. Without them, nothing here offers archiving. */
+  archive?(id: string): Promise<ActionResult>;
+  unarchive?(id: string): Promise<ActionResult>;
 };
+
+/** Where the items of archived areas are listed. */
+export const ARCHIVED_PATH = "/settings/archived";
 
 type Change =
   | { kind: "move"; id: AreaId; direction: MoveDirection }
   | { kind: "rename"; id: AreaId; name: string }
   | { kind: "color"; id: AreaId; color: AreaColor | null }
-  | { kind: "remove"; id: AreaId };
+  | { kind: "remove"; id: AreaId }
+  | { kind: "archive"; id: AreaId };
 
 function apply(areas: Area[], change: Change): Area[] {
   switch (change.kind) {
@@ -43,6 +51,7 @@ function apply(areas: Area[], change: Change): Area[] {
     case "color":
       return areas.map((a) => (a.id === change.id ? { ...a, color: change.color } : a));
     case "remove":
+    case "archive":
       return areas.filter((a) => a.id !== change.id);
   }
 }
@@ -50,8 +59,23 @@ function apply(areas: Area[], change: Change): Area[] {
 const iconButton =
   "grid size-8 pointer-coarse:size-11 place-items-center rounded-md text-ink-3 hover:bg-hover active:bg-press hover:text-ink aria-disabled:cursor-default aria-disabled:opacity-35 aria-disabled:hover:bg-transparent aria-disabled:hover:text-ink-3";
 
-export function AreasSection({ areas, actions, colorHint = false }: { areas: Area[]; actions: AreaActions; colorHint?: boolean }) {
+export function AreasSection({
+  areas,
+  archived = null,
+  actions,
+  colorHint = false,
+}: {
+  areas: Area[];
+  /** Archived areas; null while the database has no archive, and archiving is then not offered. */
+  archived?: Area[] | null;
+  actions: AreaActions;
+  colorHint?: boolean;
+}) {
   const [shown, change] = useOptimistic(areas, apply);
+  const [shelf, unshelve] = useOptimistic(archived ?? [], (rows: Area[], id: AreaId) => rows.filter((a) => a.id !== id));
+  const canArchive = archived !== null && actions.archive !== undefined && actions.unarchive !== undefined;
+  // The area just archived, said with Undo until the next change here.
+  const [shelved, setShelved] = useState<{ id: AreaId; name: string } | null>(null);
   const [hint, setHint] = useState(colorHint);
   const [error, setError] = useState<string | null>(null);
   // The area just removed, offered back until the next change here.
@@ -74,6 +98,7 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
   function run(optimistic: Change | null, work: () => Promise<ActionResult>, done?: () => void) {
     setError(null);
     setRemoved(null);
+    setShelved(null);
     startTransition(async () => {
       if (optimistic) change(optimistic);
       const result = await reach(work());
@@ -84,6 +109,17 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
 
   function undoRemove(area: { id: AreaId; name: string }) {
     run(null, () => actions.restore(area.id));
+  }
+
+  function bringBack(id: AreaId) {
+    setError(null);
+    setRemoved(null);
+    setShelved(null);
+    startTransition(async () => {
+      unshelve(id);
+      const result = await reach(actions.unarchive!(id));
+      if (!result.ok) setError(result.error);
+    });
   }
 
   function move(id: AreaId, direction: MoveDirection, index: number) {
@@ -100,6 +136,8 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
       </h2>
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         Each area tints its blocks. Removing one keeps its items under No area.
+        {canArchive &&
+          " Archiving puts an area away on every device: it and its items leave your views, and Search still finds them. To set one aside on this device only, untick it in the side panel."}
       </p>
       {hint && wantsColorNudge(shown) && (
         <p data-color-hint className="mt-3 flex max-w-[60ch] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rule-soft bg-sheet px-3 py-2 text-[13px] text-ink-2 [--ground:var(--sheet)]">
@@ -155,6 +193,19 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
                     </button>
                   );
                 })}
+                {canArchive && (
+                  <button
+                    type="button"
+                    aria-label={`Archive ${area.name}`}
+                    title="Archive"
+                    onClick={() =>
+                      run({ kind: "archive", id: area.id }, () => actions.archive!(area.id), () => setShelved({ id: area.id, name: area.name }))
+                    }
+                    className={`${iconButton} group-has-[[role=group]]/actions:hidden`}
+                  >
+                    <ArchiveIcon />
+                  </button>
+                )}
                 <ConfirmDelete
                   compact
                   label={`Remove ${area.name}`}
@@ -181,6 +232,18 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
 
       <p role="status" className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 text-[13px] text-ink-2">
         {error ??
+          (shelved && (
+            <>
+              <span>Archived {shelved.name}. Its items have left your views.</span>
+              <button
+                type="button"
+                onClick={() => bringBack(shelved.id)}
+                className="-my-1 rounded-md px-2 py-1 font-medium text-ink underline decoration-rule underline-offset-3 hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+              >
+                Undo
+              </button>
+            </>
+          )) ??
           (removed && (
             <>
               <span>Removed {removed.name}. Its items show under No area.</span>
@@ -198,7 +261,36 @@ export function AreasSection({ areas, actions, colorHint = false }: { areas: Are
       {shown.length < AREA_LIMIT ? (
         <AddArea onAdd={actions.add} onError={setError} />
       ) : (
-        <p className="text-ink-2">You have {AREA_LIMIT} areas, the most Axiis keeps. Remove one to add another.</p>
+        <p className="text-ink-2">You have {AREA_LIMIT} areas, the most Axiis keeps. Remove or archive one to add another.</p>
+      )}
+
+      {canArchive && shelf.length > 0 && (
+        <div className="mt-6">
+          <h3 id={`${prefix}-archived`} className="font-display text-base font-medium">
+            Archived
+          </h3>
+          <p className="mt-1 max-w-[60ch] text-[13px] text-ink-2">
+            Put away, not deleted. Unarchive brings an area back with all its items.{" "}
+            <Link href={ARCHIVED_PATH} className="font-medium text-ink underline decoration-rule underline-offset-3 hover:decoration-ink">
+              See what they hold
+            </Link>
+          </p>
+          <ul aria-labelledby={`${prefix}-archived`} className="surface mt-2 overflow-hidden px-3 py-1 [&_li:last-child]:border-b-0">
+            {shelf.map((area) => (
+              <li key={area.id} className="flex items-center gap-3 border-b border-rule-soft py-1.5">
+                <span className="min-w-0 flex-1 truncate px-2 text-[15px] text-ink-2">{area.name}</span>
+                <button
+                  type="button"
+                  aria-label={`Unarchive ${area.name}`}
+                  onClick={() => bringBack(area.id)}
+                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                >
+                  Unarchive
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );
@@ -292,5 +384,15 @@ function AddArea({ onAdd, onError }: { onAdd: AreaActions["add"]; onError: (mess
         {pending ? "Adding" : "Add area"}
       </button>
     </form>
+  );
+}
+
+/** A box with its lid, as the row menus draw Archive. */
+function ArchiveIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 18 18" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2.75" y="3.25" width="12.5" height="3.5" rx="1" />
+      <path d="M3.75 6.75v7a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1v-7M7.25 9.75h3.5" />
+    </svg>
   );
 }

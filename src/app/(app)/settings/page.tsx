@@ -17,6 +17,7 @@ import {
 import { getRequestClock } from "@/components/shell/request-clock";
 import {
   addAreaAction,
+  archiveAreaAction,
   deleteAccountAction,
   moveAreaAction,
   removeAreaAction,
@@ -24,6 +25,7 @@ import {
   restoreAreaAction,
   scheduleDeletionAction,
   setAreaColorAction,
+  unarchiveAreaAction,
   undoDeletionAction,
 } from "@/features/account/actions";
 import { getDeletionDay } from "@/features/account/deletion-day";
@@ -48,9 +50,11 @@ async function signedInEmail(): Promise<string | null> {
 export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
-  const [email, areas, tags, deletesOn, deleted] = await Promise.all([
+  const areasRepo = await getAreasRepo();
+  const [email, areas, archivedAreas, tags, deletesOn, deleted] = await Promise.all([
     signedInEmail(),
-    getAreasRepo().then((repo) => repo.list()),
+    areasRepo.list(),
+    areasRepo.listArchived(),
     loadTagIndex(items),
     getDeletionDay(),
     // Only a count for the Recently deleted line; a failed read leaves the line without it.
@@ -65,7 +69,17 @@ export default async function SettingsPage() {
     <SettingsView
       email={email}
       areas={areas}
-      areaActions={{ add: addAreaAction, rename: renameAreaAction, remove: removeAreaAction, restore: restoreAreaAction, move: moveAreaAction, color: setAreaColorAction }}
+      archivedAreas={archivedAreas}
+      areaActions={{
+        add: addAreaAction,
+        rename: renameAreaAction,
+        remove: removeAreaAction,
+        restore: restoreAreaAction,
+        move: moveAreaAction,
+        color: setAreaColorAction,
+        archive: archiveAreaAction,
+        unarchive: unarchiveAreaAction,
+      }}
       tags={tags}
       tagActions={{ rename: renameTagAction, remove: deleteTagAction, color: setTagColorAction, merging: { preview: previewMergeAction, merge: mergeTagsAction } }}
       deletion={{ schedule: scheduleDeletionAction, undo: undoDeletionAction, deleteNow: deleteAccountAction }}

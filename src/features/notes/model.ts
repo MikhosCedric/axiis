@@ -42,7 +42,17 @@ export type ConnectedRow = {
   href: string;
 };
 
-export type SearchRow = { id: ItemId; type: ItemType; title: string; snippet: string; done: boolean; href: string; quick: QuickItem };
+export type SearchRow = {
+  id: ItemId;
+  type: ItemType;
+  title: string;
+  snippet: string;
+  done: boolean;
+  href: string;
+  quick: QuickItem;
+  /** It, its checklist or its area is archived: in no view, but found here. */
+  archived?: true;
+};
 
 /** Everything the note screen draws, serializable to the client. */
 export type NoteView = {

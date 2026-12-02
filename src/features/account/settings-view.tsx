@@ -39,6 +39,7 @@ function deletedWords(n: number): string {
 export function SettingsView({
   email,
   areas,
+  archivedAreas = null,
   areaActions,
   tags,
   tagActions,
@@ -56,6 +57,8 @@ export function SettingsView({
 }: {
   email: string | null;
   areas: Area[];
+  /** Archived areas, or null while the database has no archive. */
+  archivedAreas?: Area[] | null;
   areaActions: AreaActions;
   tags: TagSummary[];
   tagActions: TagActions;
@@ -101,7 +104,7 @@ export function SettingsView({
 
       <div className="mt-10 min-w-0 space-y-12 [&>*]:scroll-mt-8 max-rail:[&>*]:scroll-mt-24">
         <div id="areas">
-          <AreasSection areas={areas} actions={areaActions} colorHint={colorHint} />
+          <AreasSection areas={areas} archived={archivedAreas} actions={areaActions} colorHint={colorHint} />
         </div>
 
         <div id="tags">

@@ -17,6 +17,8 @@ const areaRow = z
     created_at: timestamp,
     updated_at: timestamp,
     deleted_at: optionalTimestamp,
+    // Missing until migration 0020 is applied (`withoutArchive`).
+    archived_at: optionalTimestamp.optional(),
   })
   .transform((r) => ({
     id: r.id,
@@ -26,6 +28,7 @@ const areaRow = z
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
+    archivedAt: r.archived_at ?? null,
   }));
 
 const itemRow = z
@@ -49,6 +52,7 @@ const itemRow = z
     created_at: timestamp,
     updated_at: timestamp,
     deleted_at: optionalTimestamp,
+    archived_at: optionalTimestamp.optional(),
   })
   .transform((r) => ({
     id: r.id,
@@ -70,6 +74,7 @@ const itemRow = z
     createdAt: r.created_at,
     updatedAt: r.updated_at,
     deletedAt: r.deleted_at,
+    archivedAt: r.archived_at ?? null,
   }));
 
 const linkRow = z
@@ -89,10 +94,10 @@ const itemTagRow = z
  * neither skips nor repeats a row. Soft-deleted rows are included: they are still the user's data.
  */
 export const EXPORT_TABLES = {
-  areas: { columns: "id,name,position,color,created_at,updated_at,deleted_at", orderBy: ["id"] },
+  areas: { columns: "id,name,position,color,created_at,updated_at,deleted_at,archived_at", orderBy: ["id"] },
   items: {
     columns:
-      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,completed_at,created_at,updated_at,deleted_at",
+      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,completed_at,created_at,updated_at,deleted_at,archived_at",
     orderBy: ["id"],
   },
   links: { columns: "id,from_id,to_id,kind,created_at,updated_at", orderBy: ["id"] },
@@ -101,6 +106,12 @@ export const EXPORT_TABLES = {
 } as const;
 
 export type ExportTable = keyof typeof EXPORT_TABLES;
+
+/** A table's columns without `archived_at`, for a database that has no archive yet (migration 0020). */
+export const withoutArchive = (columns: string) => columns.replace(",archived_at", "");
+
+/** Whether a read was refused because `archived_at` is not there yet. */
+export const missingArchive = (error: { code?: string; message: string } | null) => error?.code === "42703" && error.message.includes("archived_at");
 const EXPORT_TABLE_NAMES = Object.keys(EXPORT_TABLES) as ExportTable[];
 
 /** Reads rows `[from, to]` inclusive, in the table's `orderBy` order. */

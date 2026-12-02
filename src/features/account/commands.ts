@@ -28,6 +28,7 @@ const NAME_ERROR = `An area name needs 1 to ${AREA_NAME_MAX} characters.`;
 const MISSING = "That area is not here any more.";
 const NOT_SAVED = "That change did not save. Try again.";
 const taken = (name: string) => `You already have an area called ${name}.`;
+const takenArchived = (name: string) => `${name} is archived. Unarchive it in Settings to use it again.`;
 
 function parseAreaId(raw: unknown): AreaId | null {
   const id = idSchema.safeParse(raw);
@@ -63,6 +64,16 @@ async function attempt(work: () => Promise<ActionResult | void>, nameTaken?: () 
 const holder = async (repo: AreasRepo, name: string, except?: AreaId) =>
   (await repo.list()).find((a) => a.id !== except && sameName(a.name, name)) ?? null;
 
+/** An archived area keeps its name (the live-name index still holds it), so a new or renamed area cannot take it. */
+const archivedClash = async (repo: AreasRepo, name: string, except?: AreaId): Promise<ActionResult | null> => {
+  const clash = ((await repo.listArchived()) ?? []).find((a) => a.id !== except && sameName(a.name, name));
+  return clash ? { ok: false, error: takenArchived(clash.name) } : null;
+};
+
+/** The message after the database refused a name: a live area holds it, or an archived one. */
+const nameHeld = async (repo: AreasRepo, name: string, except?: AreaId): Promise<ActionResult> =>
+  (await archivedClash(repo, name, except)) ?? { ok: false, error: taken((await holder(repo, name, except))?.name ?? name) };
+
 export async function addArea(repo: AreasRepo, rawName: unknown): Promise<ActionResult> {
   const name = nameSchema.safeParse(rawName);
   if (!name.success) return { ok: false, error: NAME_ERROR };
@@ -70,11 +81,13 @@ export async function addArea(repo: AreasRepo, rawName: unknown): Promise<Action
     const areas = await repo.list();
     const clash = areas.find((a) => sameName(a.name, name.data));
     if (clash) return { ok: false, error: taken(clash.name) };
+    const archived = await archivedClash(repo, name.data);
+    if (archived) return archived;
     if (areas.length >= AREA_LIMIT) {
-      return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove one to make room.` };
+      return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove or archive one to make room.` };
     }
     await repo.create(name.data);
-  }, async () => ({ ok: false, error: taken((await holder(repo, name.data))?.name ?? name.data) }));
+  }, () => nameHeld(repo, name.data));
 }
 
 export async function renameArea(repo: AreasRepo, rawId: unknown, rawName: unknown): Promise<ActionResult> {
@@ -89,8 +102,10 @@ export async function renameArea(repo: AreasRepo, rawId: unknown, rawName: unkno
     if (self.name === name.data) return;
     const clash = areas.find((a) => a.id !== id && sameName(a.name, name.data));
     if (clash) return { ok: false, error: taken(clash.name) };
+    const archived = await archivedClash(repo, name.data, id);
+    if (archived) return archived;
     await repo.rename(id, name.data);
-  }, async () => ({ ok: false, error: taken((await holder(repo, name.data, id))?.name ?? name.data) }));
+  }, () => nameHeld(repo, name.data, id));
 }
 
 /** Sets an area's colour to a palette name, or clears it with null. */
@@ -134,6 +149,37 @@ export async function restoreArea(repo: AreasRepo, rawId: unknown): Promise<Acti
     // Another request gave a live area this name after the check above.
     async () => blocked(removed, (await holder(repo, removed, id))?.name ?? removed),
   );
+}
+
+/**
+ * Puts an area away: it leaves the side panel, the pickers and the filters on every device, and its items
+ * leave the views, but nothing is deleted. Unlike hiding (a tick in the side panel, on one device), it
+ * is the same everywhere. An area already archived counts as archived.
+ */
+export async function archiveArea(repo: AreasRepo, rawId: unknown): Promise<ActionResult> {
+  const id = parseAreaId(rawId);
+  if (!id) return { ok: false, error: MISSING };
+  return attempt(async () => {
+    const [areas, archived] = await Promise.all([repo.list(), repo.listArchived()]);
+    if (archived === null) return { ok: false, error: "Archiving is not ready yet. Try again later." };
+    if (archived.some((a) => a.id === id)) return;
+    if (!areas.some((a) => a.id === id)) return { ok: false, error: MISSING };
+    await repo.archive(id);
+  });
+}
+
+/** Brings an archived area back with all its items. Refused when the areas are full. An area that is not archived counts as back. */
+export async function unarchiveArea(repo: AreasRepo, rawId: unknown): Promise<ActionResult> {
+  const id = parseAreaId(rawId);
+  if (!id) return { ok: false, error: MISSING };
+  return attempt(async () => {
+    const [areas, archived] = await Promise.all([repo.list(), repo.listArchived()]);
+    if (areas.some((a) => a.id === id)) return;
+    const area = (archived ?? []).find((a) => a.id === id);
+    if (!area) return { ok: false, error: MISSING };
+    if (areas.length >= AREA_LIMIT) return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove or archive one to bring ${area.name} back.` };
+    if (!(await repo.unarchive(id))) return { ok: false, error: MISSING };
+  });
 }
 
 /** The ids with `id` swapped one place up or down, or `null` when it is missing or already at that end. */

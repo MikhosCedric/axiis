@@ -127,7 +127,9 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
     ...(moves?.up ? [{ id: "move-up", label: "Move up", icon: "up" as const, run: () => { quick.close(true); moves.up?.(); } }] : []),
     ...(moves?.down ? [{ id: "move-down", label: "Move down", icon: "down" as const, run: () => { quick.close(true); moves.down?.(); } }] : []),
   ].map((e, i) => ({ ...e, rule: i === 0 }));
-  const entries = [...first, ...rest, ...move, ...select];
+  const archive = hooks.archive;
+  const shelve: Entry[] = archive ? [{ id: "archive", label: "Archive", icon: "archive", rule: true, run: () => { quick.close(true); archive(); } }] : [];
+  const entries = [...first, ...rest, ...move, ...shelve, ...select];
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Tab") {

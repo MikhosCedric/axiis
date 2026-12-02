@@ -158,21 +158,33 @@ export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: 
   const query = parseQuery(rawQuery);
   if (!query) return [];
   const { text, tags } = splitTagTerms(query);
-  const toRow = (item: Item, snippet: string): SearchRow => ({
-    id: item.id,
-    type: item.type,
-    title: displayTitle(item),
-    snippet,
-    done: item.status === "done",
-    href: hrefFor(item),
-    quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
+  // Search is where archived things still show, marked as such: read what is archived beside the search.
+  const shelf = Promise.all([items.listAreaSets(), items.listArchivedChecklists()]).then(([sets, lists]) => ({
+    areas: new Set<string>((sets.archived ?? []).map((a) => a.id)),
+    lists: new Set<string>((lists ?? []).map((i) => i.id)),
+  }));
+  const hits: Promise<{ item: Item; snippet: string }[]> =
+    tags.length === 0
+      ? notes.search(query)
+      : // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
+        text
+        ? notes.search(text, { tags })
+        : carryingAll(items, tags).then((tagged) => [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((item) => ({ item, snippet: "" })));
+  const [found, archived] = await Promise.all([hits, shelf]);
+  return found.map(({ item, snippet }) => {
+    const row: SearchRow = {
+      id: item.id,
+      type: item.type,
+      title: displayTitle(item),
+      snippet,
+      done: item.status === "done",
+      href: hrefFor(item),
+      quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
+    };
+    const away =
+      (item.areaId !== null && archived.areas.has(item.areaId)) || archived.lists.has(item.id) || (item.parentId !== null && archived.lists.has(item.parentId));
+    return away ? { ...row, archived: true } : row;
   });
-  if (tags.length === 0) return (await notes.search(query)).map(({ item, snippet }) => toRow(item, snippet));
-  // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
-  if (text) return (await notes.search(text, { tags })).map(({ item, snippet }) => toRow(item, snippet));
-
-  const tagged = await carryingAll(items, tags);
-  return [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
 }
 
 /** Connects two items. Already connected, in either direction, counts as done. */

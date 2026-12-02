@@ -126,7 +126,7 @@ function flowsFixtures(): Item[] {
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "archive";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
@@ -143,6 +143,12 @@ function createAccount(kind: FakeAccountKind) {
       ? fixtures()
       : kind === "areas" || kind === "filters"
         ? areaFixtures(areas.rows)
+        : kind === "archive"
+          ? [
+              ...areaFixtures(areas.rows),
+              makeItem({ id: id(31), type: "checklist", title: "Winter coats", createdAt: created }),
+              makeItem({ id: id(32), title: "Wool scarf", parentId: id(31), createdAt: created }),
+            ]
         : busy
           ? busyFixtures(areas.rows, new Date())
           : kind === "flows"
@@ -150,6 +156,7 @@ function createAccount(kind: FakeAccountKind) {
             : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
+  fake.repo.listAreaSets = async () => ({ active: await areas.repo.list(), archived: await areas.repo.listArchived() });
   if (kind === "fixtures" || kind === "settings") fake.tag(id(1), "errands");
   if (kind === "flows") fake.tag(id(304), "errands");
   // A second tag on the settings account, for the merge test.
@@ -163,7 +170,13 @@ function createAccount(kind: FakeAccountKind) {
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
     areas: () =>
-      areas.rows.map((a) => ({ ...a, created_at: at(created), updated_at: at(created), deleted_at: a.deletedAt && at(a.deletedAt) })),
+      areas.rows.map(({ deletedAt, archivedAt, ...a }) => ({
+        ...a,
+        created_at: at(created),
+        updated_at: at(created),
+        deleted_at: deletedAt && at(deletedAt),
+        archived_at: archivedAt ? at(archivedAt) : null,
+      })),
     items: () =>
       items.map((i) => ({
         id: i.id,
@@ -181,6 +194,7 @@ function createAccount(kind: FakeAccountKind) {
         created_at: at(i.createdAt),
         updated_at: at(i.updatedAt),
         deleted_at: null,
+        archived_at: fake.archived.has(i.id) ? at(fake.archived.get(i.id)!) : null,
       })),
     links: () =>
       notesStore.links.map((l) => ({ id: l.id, from_id: l.fromId, to_id: l.toId, kind: "reference", created_at: at(created), updated_at: at(created) })),
