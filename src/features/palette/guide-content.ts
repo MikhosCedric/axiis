@@ -45,4 +45,8 @@ export const WORDS: [string, string][] = [
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
+  [
+    "Weekly review",
+    "Six short steps at /review (G then R, or the link on the Week): what you finished, what is left over, the Inbox, what is due in the next two weeks, the coming week by day, then done. [ and ] step back and on.",
+  ],
 ];
