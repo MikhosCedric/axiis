@@ -1,5 +1,5 @@
 import { parseLocalDate } from "@/lib/dates";
-import { idSchema, type ItemId, type LocalDate, type ShownItem } from "./item";
+import { isUuid, type ItemId, type LocalDate, type ShownItem } from "./item";
 
 /** Names one occurrence of a series that has not been stored: `<seriesId>~<YYYY-MM-DD>`. A `~` never appears in a uuid. */
 export type OccurrenceKey = string & { readonly __brand: "OccurrenceKey" };
@@ -33,12 +33,9 @@ export function selectedIn(items: readonly ShownItem[], selected: string | null)
 export function parseItemKey(raw: unknown): ParsedItemKey | null {
   if (typeof raw !== "string") return null;
   const tilde = raw.indexOf("~");
-  if (tilde === -1) {
-    const id = idSchema.safeParse(raw);
-    return id.success ? { kind: "item", id: id.data as ItemId } : null;
-  }
-  const seriesId = idSchema.safeParse(raw.slice(0, tilde));
+  if (tilde === -1) return isUuid(raw) ? { kind: "item", id: raw as ItemId } : null;
+  const seriesId = raw.slice(0, tilde);
   const originalOn = parseLocalDate(raw.slice(tilde + 1));
-  if (!seriesId.success || !originalOn) return null;
-  return { kind: "occurrence", seriesId: seriesId.data as ItemId, originalOn };
+  if (!isUuid(seriesId) || !originalOn) return null;
+  return { kind: "occurrence", seriesId: seriesId as ItemId, originalOn };
 }

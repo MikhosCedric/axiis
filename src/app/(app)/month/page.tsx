@@ -16,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ThisMonthPage({ searchParams }: PageProps<"/month">) {
   const today = await getTodayDate();
   const { itemId } = readDayQuery(await searchParams);
-  const filter = await getFilter(searchParams, false);
-  const [data, leftover] = await Promise.all([getMonth(monthOf(today), filter), getLeftover(today, filter)]);
+  // The month's reads start beside the filter's, not after it.
+  const filtered = getFilter(searchParams, false);
+  const [data, filter, leftover] = await Promise.all([getMonth(monthOf(today), filtered), filtered, filtered.then((f) => getLeftover(today, f))]);
   return <MonthView data={data} filter={filter} leftover={leftover} nav={<MonthNav month={data.month} today={today} />} detail={<DetailPanel itemId={itemId} />} />;
 }
