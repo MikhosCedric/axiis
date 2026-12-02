@@ -43,9 +43,9 @@ export interface NotesRepo {
    */
   search(query: string, options?: { type?: ItemType; tags?: readonly string[] }): Promise<SearchHit[]>;
   /**
-   * The matches `search` left out: every match but the `shown` ones, most recently edited first, at most `count`,
-   * and whether more are left. `search_items` stops at 30 inside the function, so a range on it cannot reach
-   * past them; "Show more" pages through these instead.
+   * The matches after the first page `search` gave (`shown`), at most `count`, and whether more are left: best
+   * match first where the database pages `search_items` (migration 0021); where it still has the 0016 function,
+   * which stops at 30, every other match, most recently edited first.
    */
   searchRest(
     query: string,
@@ -61,8 +61,11 @@ export interface NotesRepo {
 
 export const SEARCH_LIMIT = 30;
 
-/** How many pages of search results "Show more" reaches, so one address never asks for an unbounded read. */
-export const SEARCH_MAX_PAGES = 20;
+/**
+ * How many pages of search results "Show more" reaches: 330 results, as far as `search_items` pages (an offset of
+ * at most 300, 60 rows a call). One address never asks for an unbounded read.
+ */
+export const SEARCH_MAX_PAGES = 11;
 
 /** The most notes one list read returns; the notes page asks for more a page at a time. */
 export const NOTES_LIMIT = 200;

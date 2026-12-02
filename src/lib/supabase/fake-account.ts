@@ -126,10 +126,10 @@ function flowsFixtures(): Item[] {
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "palette" | "deletion" | "settings" | "flows";
 
 function createAccount(kind: FakeAccountKind) {
-  const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
+  const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "palette";
   const areas =
     busy
       ? fakeAreasRepo([
