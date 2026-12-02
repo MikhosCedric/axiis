@@ -9,6 +9,6 @@ export const metadata: Metadata = { title: "Search" };
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const query = parseQuery((await searchParams).q);
-  const rows = query ? await searchItems(await getNotesRepo(), await getItemsRepo(), query, await getTimeZone()) : [];
+  const rows = query ? await Promise.all([getNotesRepo(), getItemsRepo(), getTimeZone()]).then(([notes, items, timeZone]) => searchItems(notes, items, query, timeZone)) : [];
   return <SearchView query={query ?? ""} rows={rows} />;
 }

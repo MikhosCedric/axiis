@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { idSchema, planDateSchema, type AreaId, type Schedule } from "@/domain/item";
+import type { AreaId, Schedule } from "@/domain/item";
+import { idSchema, planDateSchema } from "@/domain/item-schema";
 import { inRange } from "@/lib/dates";
 import { parseItemKey } from "@/domain/item-key";
 import { materialize } from "@/lib/items/occurrences";

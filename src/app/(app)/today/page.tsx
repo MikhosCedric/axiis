@@ -17,12 +17,14 @@ export const metadata: Metadata = { title: "Today" };
 export default async function TodayPage({ searchParams }: PageProps<"/today">) {
   const today = await getTodayDate();
   const { mode, itemId } = readDayQuery(await searchParams);
-  const filter = await getFilter(searchParams, true);
-  const [data, leftover, jar, due] = await Promise.all([
+  // The day's reads start with the filter's, not after it: only the strips below need the filter first.
+  const filtered = getFilter(searchParams, true);
+  const [data, filter, leftover, jar, due] = await Promise.all([
     getDay(today),
-    getReadRepo().then(async (repo) => loadLeftover(repo, today, await getTimeZone(), filter)),
+    filtered,
+    Promise.all([getReadRepo(), getTimeZone(), filtered]).then(([repo, timeZone, filter]) => loadLeftover(repo, today, timeZone, filter)),
     cookies(),
-    getReadRepo().then(async (repo) => loadDueSoon(repo, today, await getNow(), filter)),
+    Promise.all([getReadRepo(), getNow(), filtered]).then(([repo, now, filter]) => loadDueSoon(repo, today, now, filter)),
   ]);
   return (
     <TagColorsProvider value={data.tagColors}>

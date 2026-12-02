@@ -24,8 +24,14 @@ export default async function WeekPage({ params, searchParams }: PageProps<"/wee
   const date = parseLocalDate((await params).date);
   if (!date) notFound();
   const { itemId } = readDayQuery(await searchParams);
-  const [data, filter, repo, today] = await Promise.all([getWeek(date), getFilter(searchParams, true), getReadRepo(), getTodayDate()]);
-  const leftover = await getLeftover(today, filter);
+  // The left-over read runs beside the week's, not after it.
+  const filtered = getFilter(searchParams, true);
+  const [data, filter, repo, leftover] = await Promise.all([
+    getWeek(date),
+    filtered,
+    getReadRepo(),
+    Promise.all([getTodayDate(), filtered]).then(([today, f]) => getLeftover(today, f)),
+  ]);
   const calendar = await weekCalendar(repo, filterWeek(data, filter));
   return (
     <TagColorsProvider value={data.tagColors}>
