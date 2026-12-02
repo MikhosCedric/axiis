@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ESTIMATE_MAX, ESTIMATE_MIN, takesEstimate } from "@/domain/estimate";
-import { idSchema, repeats, type AreaId, type Item, type ItemId, type ItemPatch, type LocalDate, type Schedule } from "@/domain/item";
+import { repeats, type AreaId, type Item, type ItemId, type ItemPatch, type LocalDate, type Schedule } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import { occurrenceKey, parseItemKey, type OccurrenceKey, type ParsedItemKey } from "@/domain/item-key";
 import { addDays, DATE_RANGE_ERROR, firstShownMinute, instantAt, localMinutes, outOfRange, parseLocalDate, toLocalDate, wallSpanOn } from "@/lib/dates";
 import { formatDayHeading } from "@/features/today/format";

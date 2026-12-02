@@ -3,7 +3,6 @@ import { AREA_COLORS } from "@/domain/area-color";
 import {
   ITEM_STATUSES,
   ITEM_TYPES,
-  localDateSchema,
   type Area,
   type AreaId,
   type Item,
@@ -14,6 +13,7 @@ import {
   type Recurrence,
   type Schedule,
 } from "@/domain/item";
+import { localDateSchema } from "@/domain/item-schema";
 import { parseRule, serializeRule } from "@/domain/recurrence";
 
 export const ITEM_COLUMNS =
