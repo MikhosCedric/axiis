@@ -8,7 +8,7 @@ import type { TagSummary } from "@/domain/tag";
 import { Kbd } from "@/features/palette/guide";
 import { HELP_KEY } from "@/features/palette/shortcuts";
 import { TagsSection, type TagActions } from "@/features/tags/tags-section";
-import type { TemplateSummary } from "@/domain/template";
+import type { TemplateSummary } from "@/domain/template-name";
 import { TemplatesSection, type TemplateActions } from "@/features/templates/templates-section";
 import { AreasSection, type AreaActions } from "./areas-section";
 import { DeleteAccountSection, type DeletionActions } from "./delete-account-section";

@@ -26,7 +26,7 @@ import { CAPTURE_PARAM, readPrefill } from "./capture-prefill";
 import { TITLE_MAX } from "./model";
 import { useQueueCapture } from "@/components/shell/outbox";
 import { reach, UNREACHABLE } from "@/lib/reach";
-import { pickTemplate, templateCommand } from "@/domain/template";
+import { pickTemplate, templateCommand } from "@/domain/template-name";
 import { insertTemplateAction } from "@/features/templates/actions";
 import { useTemplates } from "@/features/templates/context";
 import { insertedLine } from "@/features/templates/model";

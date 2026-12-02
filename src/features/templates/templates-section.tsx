@@ -1,7 +1,7 @@
 "use client";
 
 import { startTransition, useId, useOptimistic, useState } from "react";
-import { TEMPLATE_NAME_MAX, type TemplateSummary } from "@/domain/template";
+import { TEMPLATE_NAME_MAX, type TemplateSummary } from "@/domain/template-name";
 import { ConfirmDelete } from "@/features/detail/confirm-delete";
 import type { ActionResult } from "@/features/today/commands";
 import { reach } from "@/lib/reach";

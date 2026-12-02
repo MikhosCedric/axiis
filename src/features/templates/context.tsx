@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
-import type { TemplateSummary } from "@/domain/template";
+import type { TemplateSummary } from "@/domain/template-name";
 
 const TemplatesContext = createContext<readonly TemplateSummary[] | null>(null);
 
