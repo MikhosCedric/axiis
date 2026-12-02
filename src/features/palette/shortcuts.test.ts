@@ -10,7 +10,8 @@ import { menuStep, rowKeyAction } from "@/features/actions/model";
 import { weekOf } from "@/features/week/model";
 import { spanShortcut } from "@/features/week/span";
 import { instantAt } from "@/lib/dates";
-import { areaShortcut, CAPTURE_KEY, chordCaps, chordSpoken, globalShortcut, goShortcut, GO_ALIASES, GO_PLACES, SHORTCUTS, type Chord, type Handler } from "./shortcuts";
+import { chordCaps, chordSpoken, SHORTCUTS, type Handler } from "./shortcut-table";
+import { areaShortcut, CAPTURE_KEY, globalShortcut, goShortcut, GO_ALIASES, GO_PLACES, type Chord } from "./shortcuts";
 
 const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 

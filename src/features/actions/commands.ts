@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { idSchema, type ItemId, type LocalDate } from "@/domain/item";
+import type { ItemId, LocalDate } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import { parseItemKey } from "@/domain/item-key";
 import { byName, tagColors, type TagColors, type TagName } from "@/domain/tag";
 import { byUse } from "@/features/tags/model";

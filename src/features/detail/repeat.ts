@@ -1,6 +1,7 @@
 // zod/mini: the panel client code imports this module, and classic zod ships every locale with it.
 import * as z from "zod/mini";
-import { planDateSchema, type LocalDate } from "@/domain/item";
+import type { LocalDate } from "@/domain/item";
+import { planDateSchema } from "@/domain/item-schema";
 import { addDays, utcMidnight } from "@/lib/dates";
 import {
   MAX_COUNT,

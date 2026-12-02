@@ -13,7 +13,7 @@ import {
 } from "react";
 import type { LocalDate } from "@/domain/item";
 import { isTypingTarget } from "@/features/day/nav";
-import { GuideBody, GuideContext, type GuideTopic } from "./guide";
+import { GuideContext, type GuideTopic } from "./guide";
 import type { PaletteActions } from "./palette-body";
 import styles from "./palette.module.css";
 import { forget, remember, visitTitle, worthRemembering } from "./recent";
@@ -32,9 +32,14 @@ const TITLE_DELAY_MS = 400;
 /**
  * The palette's list, its search and its commands, with the server actions they call: none of it is
  * needed to draw a page, so it is fetched once the page is idle, or on the first key that could open it.
+ * The Guide's content (its topics and the shortcut table) comes with it, for the same reason.
  */
-const loadBody = () => import("./palette-body");
-type Body = Awaited<ReturnType<typeof loadBody>>["PaletteBody"];
+const loadBody = () =>
+  Promise.all([import("./palette-body"), import("./guide-body")]).then(([palette, guide]) => ({
+    Palette: palette.PaletteBody,
+    Guide: guide.GuideBody,
+  }));
+type Bodies = Awaited<ReturnType<typeof loadBody>>;
 
 /**
  * Remembers each page this browser opens that is not a place, so the palette can offer it again. A page that
@@ -88,7 +93,7 @@ export function PaletteProvider({
 }) {
   const [open, setOpen] = useState<Open>(null);
   const [topics, setTopics] = useState(NO_TOPICS);
-  const [Body, setBody] = useState<Body | null>(null);
+  const [bodies, setBodies] = useState<Bodies | null>(null);
   const router = useRouter();
   const fetching = useRef(false);
   // A failure online leaves the palette closed; the next key or click tries again.
@@ -96,7 +101,7 @@ export function PaletteProvider({
     if (fetching.current) return;
     fetching.current = true;
     void loadWhenReachable(loadBody).then(
-      (m) => setBody(() => m.PaletteBody),
+      (m) => setBodies(m),
       () => {
         fetching.current = false;
       },
@@ -106,7 +111,7 @@ export function PaletteProvider({
   useEffect(() => whenIdle(fetchBody), [fetchBody]);
 
   // Asked for before it arrived (a click on the rail's Search, say): it opens once it is here.
-  const waiting = open === "palette" && Body === null;
+  const waiting = open !== null && bodies === null;
   useEffect(() => {
     if (waiting) fetchBody();
   }, [waiting, fetchBody]);
@@ -200,13 +205,13 @@ export function PaletteProvider({
   return (
     <OpenPalette.Provider value={openPalette}>
       <GuideContext.Provider value={guide}>{children}</GuideContext.Provider>
-      <Modal open={open === "palette" && Body !== null} onClose={() => setOpen(null)} label="Search and commands">
-        {Body && (
-          <Body today={today} areas={areas} actions={actions} onClose={() => setOpen(null)} onHelp={() => setOpen("help")} />
+      <Modal open={open === "palette" && bodies !== null} onClose={() => setOpen(null)} label="Search and commands">
+        {bodies && (
+          <bodies.Palette today={today} areas={areas} actions={actions} onClose={() => setOpen(null)} onHelp={() => setOpen("help")} />
         )}
       </Modal>
-      <Modal open={open === "help"} onClose={() => setOpen(null)} label="Guide" keepKeys>
-        <GuideBody topics={topics} onClose={() => setOpen(null)} />
+      <Modal open={open === "help" && bodies !== null} onClose={() => setOpen(null)} label="Guide" keepKeys>
+        {bodies && <bodies.Guide topics={topics} onClose={() => setOpen(null)} />}
       </Modal>
     </OpenPalette.Provider>
   );

@@ -1,7 +1,8 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { planDateSchema, type LocalDate } from "@/domain/item";
+import type { LocalDate } from "@/domain/item";
+import { planDateSchema } from "@/domain/item-schema";
 import { areasNamedIn, getNow, getTimeZone, getWeekStart } from "@/features/day/server";
 import { getOutboxOwner } from "@/lib/account";
 import { getItemsRepo } from "@/lib/items";

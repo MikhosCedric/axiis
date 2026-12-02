@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Cap, InfoPage } from "@/components/public/info";
 import { PLACES } from "@/components/shell/places";
 import { CAPTURE_WORDS, KINDS, STATES, WORDS } from "@/features/palette/guide-content";
-import { chordCaps, SHORTCUTS, type Chord } from "@/features/palette/shortcuts";
+import { chordCaps, SHORTCUTS } from "@/features/palette/shortcut-table";
+import type { Chord } from "@/features/palette/shortcuts";
 
 export const metadata: Metadata = {
   title: "Help",
