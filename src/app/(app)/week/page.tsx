@@ -19,8 +19,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ThisWeekPage({ searchParams }: PageProps<"/week">) {
   const today = await getTodayDate();
   const { itemId } = readDayQuery(await searchParams);
-  const [data, filter, repo] = await Promise.all([getWeek(today), getFilter(searchParams, true), getReadRepo()]);
-  const leftover = await getLeftover(today, filter);
+  // The left-over read runs beside the week's, not after it.
+  const filtered = getFilter(searchParams, true);
+  const [data, filter, repo, leftover] = await Promise.all([getWeek(today), filtered, getReadRepo(), filtered.then((f) => getLeftover(today, f))]);
   const calendar = await weekCalendar(repo, filterWeek(data, filter));
   return (
     <TagColorsProvider value={data.tagColors}>

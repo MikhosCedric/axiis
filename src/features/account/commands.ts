@@ -1,7 +1,8 @@
 // zod/mini: the settings sections import this module's constants, and classic zod ships every locale with it.
 import * as z from "zod/mini";
 import { AREA_COLORS } from "@/domain/area-color";
-import { idSchema, type AreaId } from "@/domain/item";
+import type { AreaId } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import type { AreasRepo } from "@/lib/areas/repo";
 import { saveFailure } from "@/lib/quota";
 import type { ActionResult } from "@/features/today/commands";
