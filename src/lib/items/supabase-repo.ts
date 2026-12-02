@@ -13,7 +13,7 @@ import {
   type SpanRange,
 } from "@/domain/item";
 import { sameTag, type Tag, type TagId, type TagName, type TagSummary } from "@/domain/tag";
-import { AREA_COLUMNS, ITEM_COLUMNS, LIST_COLUMNS, areaFromRow, itemFromRow, newItemToInsert, patchToUpdate } from "./mappers";
+import { AREA_COLUMNS, ESTIMATE_COLUMN, ITEM_COLUMNS, LIST_COLUMNS, areaFromRow, itemFromRow, newItemToInsert, patchToUpdate } from "./mappers";
 import {
   BEHIND_LIMIT,
   DONE_LIMIT,
@@ -82,6 +82,36 @@ const COUNT_PAGE = 1000;
 const UNIQUE_VIOLATION = "23505";
 /** PostgREST's "no such function in the schema cache", and Postgres's "function does not exist". */
 const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
+/** Postgres's "column does not exist" (a read names it) and PostgREST's "column not in the schema cache" (a write names it). */
+const MISSING_COLUMN = new Set(["42703", "PGRST204"]);
+/** How long a missing estimate column is taken as missing before a read asks for it again. */
+const ESTIMATE_RECHECK_MS = 5 * 60_000;
+
+/**
+ * Whether the database has migration 0018's `estimate_minutes`, shared by every repo in the process, as the schema
+ * is. Until 0018 is applied a read that names the column fails; the repo then reads without it, and items read as
+ * having no estimate. Once found missing it is asked for again after `ESTIMATE_RECHECK_MS`, so applying the
+ * migration needs no restart.
+ */
+export const estimateColumn = {
+  seen: false,
+  missingAt: null as number | null,
+  /** For tests: forget what was found. */
+  reset() {
+    this.seen = false;
+    this.missingAt = null;
+  },
+};
+
+const estimatesOff = () => estimateColumn.missingAt !== null && Date.now() - estimateColumn.missingAt < ESTIMATE_RECHECK_MS;
+
+/** True for the error a read or write naming `estimate_minutes` gets while migration 0018 is not applied. */
+function missingEstimate(error: unknown): boolean {
+  const cause = error instanceof ItemsRepoError ? error.cause : error;
+  if (!cause || typeof cause !== "object") return false;
+  const { code, message } = cause as { code?: unknown; message?: unknown };
+  return MISSING_COLUMN.has(String(code ?? "")) && String(message ?? "").includes(ESTIMATE_COLUMN);
+}
 
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseItemsRepo implements ItemsRepo {
@@ -89,6 +119,35 @@ export class SupabaseItemsRepo implements ItemsRepo {
 
   private items(columns: string = LIST_COLUMNS) {
     return this.db.from("items").select(columns).is("deleted_at", null);
+  }
+
+  /**
+   * Runs a read or write with the estimate column (`est` is ",estimate_minutes", to add to a column list), and
+   * again without it (`est` is "") when the database does not have it yet.
+   */
+  private async withEstimate<T>(run: (est: string) => Promise<T>): Promise<T> {
+    if (estimatesOff()) return run("");
+    try {
+      const value = await run(`,${ESTIMATE_COLUMN}`);
+      estimateColumn.seen = true;
+      estimateColumn.missingAt = null;
+      return value;
+    } catch (error) {
+      if (!missingEstimate(error)) throw error;
+      estimateColumn.seen = false;
+      estimateColumn.missingAt = Date.now();
+      return run("");
+    }
+  }
+
+  async estimatesReady(): Promise<boolean> {
+    if (estimatesOff()) return false;
+    if (estimateColumn.seen) return true;
+    return this.withEstimate(async (est) => {
+      if (!est) return false;
+      unwrap("estimatesReady", await this.db.from("items").select(ESTIMATE_COLUMN).limit(1), () => undefined);
+      return true;
+    });
   }
 
   async listAreas(): Promise<Area[]> {
@@ -111,16 +170,20 @@ export class SupabaseItemsRepo implements ItemsRepo {
   }
 
   /** Items that are not series. A series is drawn through its expanded occurrences instead. */
-  private single() {
-    return this.items().is("rrule", null);
+  private single(est: string) {
+    return this.items(LIST_COLUMNS + est).is("rrule", null);
   }
 
-  async listForDay(range: DayRange): Promise<{ scheduled: Item[]; unscheduled: Item[] }> {
+  listForDay(range: DayRange): Promise<{ scheduled: Item[]; unscheduled: Item[] }> {
+    return this.withEstimate((est) => this.readDay(range, est));
+  }
+
+  private async readDay(range: DayRange, est: string): Promise<{ scheduled: Item[]; unscheduled: Item[] }> {
     const [from, to] = [range.from.toISOString(), range.to.toISOString()];
     const [timed, dayOnly, unscheduled] = await Promise.all([
-      this.single().gte("start_at", from).lt("start_at", to).order("start_at"),
-      this.single().eq("scheduled_on", range.date).order("position"),
-      this.items()
+      this.single(est).gte("start_at", from).lt("start_at", to).order("start_at"),
+      this.single(est).eq("scheduled_on", range.date).order("position"),
+      this.items(LIST_COLUMNS + est)
         .is("start_at", null)
         .is("scheduled_on", null)
         .is("parent_id", null)
@@ -175,25 +238,33 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return counts;
   }
 
-  async listRange(range: SpanRange): Promise<Item[]> {
+  listRange(range: SpanRange): Promise<Item[]> {
     const timed = `and(start_at.gte.${range.from.toISOString()},start_at.lt.${range.to.toISOString()})`;
     const dayOnly = `and(scheduled_on.gte.${range.fromDate},scheduled_on.lt.${range.toDate})`;
-    const result = await this.single()
-      .or(`${timed},${dayOnly}`)
-      .order("start_at", { nullsFirst: false })
-      .order("scheduled_on")
-      .order("position")
-      .limit(RANGE_LIMIT);
-    return unwrap("listRange", result, itemList);
+    return this.withEstimate(async (est) => {
+      const result = await this.single(est)
+        .or(`${timed},${dayOnly}`)
+        .order("start_at", { nullsFirst: false })
+        .order("scheduled_on")
+        .order("position")
+        .limit(RANGE_LIMIT);
+      return unwrap("listRange", result, itemList);
+    });
   }
 
-  async listSeries(): Promise<Item[]> {
-    const result = await this.items().not("rrule", "is", null).order("created_at").limit(MAX_SERIES);
-    return unwrap("listSeries", result, itemList);
+  listSeries(): Promise<Item[]> {
+    return this.withEstimate(async (est) => {
+      const result = await this.items(LIST_COLUMNS + est).not("rrule", "is", null).order("created_at").limit(MAX_SERIES);
+      return unwrap("listSeries", result, itemList);
+    });
   }
 
-  async listInbox(): Promise<Item[]> {
-    const result = await this.single()
+  listInbox(): Promise<Item[]> {
+    return this.withEstimate((est) => this.readInbox(est));
+  }
+
+  private async readInbox(est: string): Promise<Item[]> {
+    const result = await this.single(est)
       .is("start_at", null)
       .is("scheduled_on", null)
       .is("parent_id", null)
@@ -226,8 +297,12 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrapCount("countDueByToday", result);
   }
 
-  async listChecklists(): Promise<Item[]> {
-    const result = await this.items()
+  listChecklists(): Promise<Item[]> {
+    return this.withEstimate((est) => this.readChecklists(est));
+  }
+
+  private async readChecklists(est: string): Promise<Item[]> {
+    const result = await this.items(LIST_COLUMNS + est)
       .eq("type", "checklist")
       .is("parent_id", null)
       .is("series_id", null)
@@ -241,8 +316,12 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrap("listChecklists", result, itemList);
   }
 
-  async listDue(doneSince: Date): Promise<Item[]> {
-    const result = await this.single()
+  listDue(doneSince: Date): Promise<Item[]> {
+    return this.withEstimate((est) => this.readDue(doneSince, est));
+  }
+
+  private async readDue(doneSince: Date, est: string): Promise<Item[]> {
+    const result = await this.single(est)
       .is("series_id", null)
       .is("parent_id", null)
       .not("due_on", "is", null)
@@ -254,8 +333,12 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrap("listDue", result, itemList);
   }
 
-  async listDone(limit: number, before?: Date): Promise<Item[]> {
-    let q = this.single()
+  listDone(limit: number, before?: Date): Promise<Item[]> {
+    return this.withEstimate((est) => this.readDone(limit, before, est));
+  }
+
+  private async readDone(limit: number, before: Date | undefined, est: string): Promise<Item[]> {
+    let q = this.single(est)
       .is("series_id", null)
       .is("parent_id", null)
       .eq("status", "done")
@@ -266,21 +349,27 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrap("listDone", result, itemList);
   }
 
-  async listDueIn(fromDate: LocalDate, toDate: LocalDate): Promise<Item[]> {
-    const result = await this.single()
-      .gte("due_on", fromDate)
-      .lt("due_on", toDate)
-      .neq("type", "note")
-      .neq("status", "dropped")
-      .order("due_on")
-      .order("created_at")
-      .limit(RANGE_LIMIT);
-    return unwrap("listDueIn", result, itemList);
+  listDueIn(fromDate: LocalDate, toDate: LocalDate): Promise<Item[]> {
+    return this.withEstimate(async (est) => {
+      const result = await this.single(est)
+        .gte("due_on", fromDate)
+        .lt("due_on", toDate)
+        .neq("type", "note")
+        .neq("status", "dropped")
+        .order("due_on")
+        .order("created_at")
+        .limit(RANGE_LIMIT);
+      return unwrap("listDueIn", result, itemList);
+    });
   }
 
-  async listBehind(range: DayRange): Promise<Item[]> {
+  listBehind(range: DayRange): Promise<Item[]> {
+    return this.withEstimate((est) => this.readBehind(range, est));
+  }
+
+  private async readBehind(range: DayRange, est: string): Promise<Item[]> {
     const open = () =>
-      this.single().is("series_id", null).is("parent_id", null).eq("status", "open").neq("type", "note");
+      this.single(est).is("series_id", null).is("parent_id", null).eq("status", "open").neq("type", "note");
     const [timed, dayOnly] = await Promise.all([
       open().lt("start_at", range.from.toISOString()).order("start_at").limit(BEHIND_LIMIT),
       open().lt("scheduled_on", range.date).order("scheduled_on").limit(BEHIND_LIMIT),
@@ -291,27 +380,31 @@ export class SupabaseItemsRepo implements ItemsRepo {
       .slice(0, BEHIND_LIMIT);
   }
 
-  async listOverrides(fromDate: LocalDate, toDate: LocalDate, seriesId?: ItemId): Promise<Item[]> {
-    return readAll(
-      "listOverrides",
-      (from, to) => {
-        let query = this.db
-          .from("items")
-          .select(LIST_COLUMNS, { count: "exact" })
-          .is("deleted_at", null)
-          .not("series_id", "is", null)
-          .gte("original_on", fromDate)
-          .lt("original_on", toDate);
-        if (seriesId) query = query.eq("series_id", seriesId);
-        return query.order("original_on").order("id").range(from, to);
-      },
-      itemList,
+  listOverrides(fromDate: LocalDate, toDate: LocalDate, seriesId?: ItemId): Promise<Item[]> {
+    return this.withEstimate((est) =>
+      readAll(
+        "listOverrides",
+        (from, to) => {
+          let query = this.db
+            .from("items")
+            .select(LIST_COLUMNS + est, { count: "exact" })
+            .is("deleted_at", null)
+            .not("series_id", "is", null)
+            .gte("original_on", fromDate)
+            .lt("original_on", toDate);
+          if (seriesId) query = query.eq("series_id", seriesId);
+          return query.order("original_on").order("id").range(from, to);
+        },
+        itemList,
+      ),
     );
   }
 
-  async listChildren(parentId: ItemId): Promise<Item[]> {
-    const result = await this.items().eq("parent_id", parentId).order("position").order("created_at");
-    return unwrap("listChildren", result, itemList);
+  listChildren(parentId: ItemId): Promise<Item[]> {
+    return this.withEstimate(async (est) => {
+      const result = await this.items(LIST_COLUMNS + est).eq("parent_id", parentId).order("position").order("created_at");
+      return unwrap("listChildren", result, itemList);
+    });
   }
 
   async childCounts(parentIds: ItemId[]): Promise<Record<string, ChildCount>> {
@@ -337,31 +430,38 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return counts;
   }
 
-  async get(id: ItemId): Promise<Item | null> {
-    const result = await this.items(ITEM_COLUMNS).eq("id", id).maybeSingle();
-    return unwrap("get", result, (raw) => (raw === null ? null : itemFromRow(raw)));
+  get(id: ItemId): Promise<Item | null> {
+    return this.withEstimate(async (est) => {
+      const result = await this.items(ITEM_COLUMNS + est).eq("id", id).maybeSingle();
+      return unwrap("get", result, (raw) => (raw === null ? null : itemFromRow(raw)));
+    });
   }
 
-  async create(input: NewItem): Promise<Item> {
-    const result = await this.db.from("items").insert(newItemToInsert(input)).select(ITEM_COLUMNS).single();
-    if (input.id && result.error?.code === UNIQUE_VIOLATION) {
-      // A resend of a create the server already stored: answer with that item. Row Level Security hides other
-      // users' rows, so an id that is not this user's is still an error.
-      const existing = await this.get(input.id);
-      if (existing) return existing;
-    }
-    return unwrap("create", result, itemFromRow);
+  /** Before migration 0018 an estimate is not stored: the item is made without it. */
+  create(input: NewItem): Promise<Item> {
+    return this.withEstimate(async (est) => {
+      const result = await this.db.from("items").insert(newItemToInsert(input, est !== "")).select(ITEM_COLUMNS + est).single();
+      if (input.id && result.error?.code === UNIQUE_VIOLATION) {
+        // A resend of a create the server already stored: answer with that item. Row Level Security hides other
+        // users' rows, so an id that is not this user's is still an error.
+        const existing = await this.get(input.id);
+        if (existing) return existing;
+      }
+      return unwrap("create", result, itemFromRow);
+    });
   }
 
-  async update(id: ItemId, patch: ItemPatch): Promise<Item> {
-    const result = await this.db
-      .from("items")
-      .update(patchToUpdate(patch, new Date()))
-      .eq("id", id)
-      .is("deleted_at", null)
-      .select(ITEM_COLUMNS)
-      .single();
-    return unwrap("update", result, itemFromRow);
+  update(id: ItemId, patch: ItemPatch): Promise<Item> {
+    return this.withEstimate(async (est) => {
+      const result = await this.db
+        .from("items")
+        .update(patchToUpdate(patch, new Date(), est !== ""))
+        .eq("id", id)
+        .is("deleted_at", null)
+        .select(ITEM_COLUMNS + est)
+        .single();
+      return unwrap("update", result, itemFromRow);
+    });
   }
 
   async softDelete(id: ItemId): Promise<void> {
@@ -378,11 +478,15 @@ export class SupabaseItemsRepo implements ItemsRepo {
     unwrap("restore", result, () => undefined);
   }
 
-  async listDeleted(): Promise<DeletedItem[]> {
+  listDeleted(): Promise<DeletedItem[]> {
+    return this.withEstimate((est) => this.readDeleted(est));
+  }
+
+  private async readDeleted(est: string): Promise<DeletedItem[]> {
     const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
     const result = await this.db
       .from("items")
-      .select(`${LIST_COLUMNS},deleted_at`)
+      .select(`${LIST_COLUMNS}${est},deleted_at`)
       .not("deleted_at", "is", null)
       .gte("deleted_at", since)
       .is("parent_id", null)
@@ -433,10 +537,14 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return byItem;
   }
 
-  async listTagged(tagId: TagId): Promise<Item[]> {
+  listTagged(tagId: TagId): Promise<Item[]> {
+    return this.withEstimate((est) => this.readTagged(tagId, est));
+  }
+
+  private async readTagged(tagId: TagId, est: string): Promise<Item[]> {
     const result = await this.db
       .from("items")
-      .select(`${LIST_COLUMNS},item_tags!inner(tag_id)`)
+      .select(`${LIST_COLUMNS}${est},item_tags!inner(tag_id)`)
       .eq("item_tags.tag_id", tagId)
       .is("deleted_at", null)
       .neq("status", "dropped")

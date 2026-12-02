@@ -97,6 +97,13 @@ export const DueIcon = () => (
   </Icon>
 );
 
+/** An hourglass, for how long something is expected to take. */
+export const EstimateIcon = () => (
+  <Icon>
+    <path d="M5 2.5h8M5 15.5h8M6 2.5c0 3.5 6 3.5 6 6.5s-6 3-6 6.5M12 2.5c0 3.5-6 3.5-6 6.5s6 3 6 6.5" />
+  </Icon>
+);
+
 export const TagIcon = () => (
   <Icon>
     <path d="M2.5 9.5V3.5h6l7 7-6 6z" />

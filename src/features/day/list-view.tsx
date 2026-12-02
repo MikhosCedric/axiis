@@ -7,6 +7,7 @@ import { repeats, type Area, type LocalDate, type ShownItem } from "@/domain/ite
 import { DueMark } from "@/features/today/due-mark";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import { RowTags } from "@/features/tags/row-tags";
+import { EstimateMark } from "@/features/today/estimate-mark";
 import { formatClock } from "@/lib/clock";
 import { useClock } from "@/components/shell/clock-context";
 import { Glyph } from "@/features/today/glyph";
@@ -143,6 +144,7 @@ export function ListView({
               </span>
             </span>
           )}
+          <EstimateMark item={item} />
           <RowTags tags={tags[item.id]} selected={selected} />
           {item.dueOn && state !== "done" && <DueMark dueOn={item.dueOn} today={today} className={`ml-2 text-xs ${quiet}`} />}
         </button>
