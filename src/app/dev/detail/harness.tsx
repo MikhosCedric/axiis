@@ -153,12 +153,20 @@ function createStore() {
   return { items, repo: fake.repo, notesStore, notes: fakeNotesRepo(notesStore) };
 }
 
+/** Notes the item links to, as the app's Notes field shows them. */
 function linkedNotesOf(store: NotesStore, itemId: ItemId) {
   return store.links.flatMap((l) => {
-    if (l.fromId !== itemId && l.toId !== itemId) return [];
-    const outgoing = l.fromId === itemId;
-    const other = store.items.find((i) => i.id === (outgoing ? l.toId : l.fromId));
-    return other?.type === "note" ? [connectedRow({ linkId: l.id, direction: outgoing ? "outgoing" : "incoming", item: other })] : [];
+    if (l.fromId !== itemId) return [];
+    const other = store.items.find((i) => i.id === l.toId);
+    return other?.type === "note" ? [connectedRow({ linkId: l.id, direction: "outgoing", item: other })] : [];
+  });
+}
+
+/** Items linking to this one, newest first: "Linked from". */
+function backlinksOf(store: NotesStore, itemId: ItemId) {
+  return [...store.links].reverse().flatMap((l) => {
+    const other = l.toId === itemId ? store.items.find((i) => i.id === l.fromId) : undefined;
+    return other ? [connectedRow({ linkId: l.id, direction: "incoming", item: other })] : [];
   });
 }
 
@@ -235,6 +243,7 @@ export function DetailHarness({ itemId, timeZone }: { itemId: string | null; tim
               view={current.view}
               actions={actions}
               linkedNotes={linkedNotesOf(store.notesStore, current.view.notesFor)}
+              backlinks={backlinksOf(store.notesStore, current.view.notesFor)}
             />
           ) : (
             <MissingItem />

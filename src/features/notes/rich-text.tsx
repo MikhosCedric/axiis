@@ -4,6 +4,7 @@ import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
+import Link from "next/link";
 import { useId, useRef, useState, type ReactNode } from "react";
 import styles from "./editor.module.css";
 import {
@@ -19,12 +20,30 @@ import {
   QuoteIcon,
   SubheadingIcon,
 } from "./icons";
+import { RefMenu, type OpenRef, type RefActions } from "./ref-menu";
+import { openRef, parseRef } from "./refs";
 import { safeHref } from "./safe-href";
 
 export const LINK_REL = "noopener noreferrer nofollow";
-const PLACEHOLDER = "Write what is worth keeping. Headings, lists and links are in the bar above.";
+const PLACEHOLDER = "Write what is worth keeping. Headings, lists and links are in the bar above. Type [[ to link a task or note.";
 
-const isAllowed = (url: string) => safeHref(url) !== null;
+const isWebLink = (url: string) => safeHref(url) !== null;
+/** A link may point at the web or, written by the `[[` autocomplete, at an item in Axiis. Only web links are made by typing a URL. */
+const isAllowed = (url: string) => isWebLink(url) || parseRef(url) !== null;
+
+/** The open `[[` just before an empty selection in ordinary text, placed under its start, or null. */
+function findOpenRef(e: Editor, box: HTMLElement | null): OpenRef | null {
+  const { selection } = e.state;
+  const { $from } = selection;
+  if (!selection.empty || $from.parent.type.spec.code || !box) return null;
+  const query = openRef($from.parent.textBetween(0, $from.parentOffset, undefined, "￼"));
+  if (query === null) return null;
+  const from = selection.from - query.length - 2;
+  const at = e.view.coordsAtPos(from);
+  const frame = box.getBoundingClientRect();
+  const width = Math.min(352, frame.width);
+  return { query, from, top: at.bottom - frame.top + 4, left: Math.max(0, Math.min(at.left - frame.left, frame.width - width)) };
+}
 
 const tool =
   "grid size-8 pointer-coarse:size-11 flex-none place-items-center rounded-md text-ink-2 hover:bg-hover active:bg-press hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper";
@@ -149,14 +168,32 @@ export function RichText({
   labelledBy,
   onChange,
   onBlur,
+  refs,
 }: {
   initial: unknown | null;
   labelledBy: string;
   onChange: (doc: unknown) => void;
   onBlur: () => void;
+  /** Turns on the `[[` autocomplete. */
+  refs?: RefActions;
 }) {
   const [linking, setLinking] = useState(false);
   const openLink = useRef(() => setLinking(true));
+  const [ref, setRef] = useState<OpenRef | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const dismissedAt = useRef<number | null>(null);
+  const menuKeys = useRef<((e: KeyboardEvent) => boolean) | null>(null);
+  // The editor's callbacks are fixed when it is made, so this is too; whether `[[` is on is read once.
+  const [watchRefs] = useState(() => {
+    const on = Boolean(refs);
+    return (e: Editor) => {
+      if (!on) return;
+      const found = findOpenRef(e, box.current);
+      if (!found) dismissedAt.current = null;
+      const shown = found && found.from !== dismissedAt.current ? found : null;
+      setRef((was) => (!shown ? null : was && was.query === shown.query && was.from === shown.from ? was : shown));
+    };
+  });
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -167,7 +204,7 @@ export function RichText({
           autolink: true,
           defaultProtocol: "https",
           isAllowedUri: isAllowed,
-          shouldAutoLink: isAllowed,
+          shouldAutoLink: isWebLink,
           HTMLAttributes: { rel: LINK_REL, target: null },
         },
       }),
@@ -182,6 +219,10 @@ export function RichText({
     editorProps: {
       attributes: { class: styles.prose, "aria-labelledby": labelledBy, "aria-multiline": "true", role: "textbox" },
       handleKeyDown: (_view, event) => {
+        if (menuKeys.current?.(event)) {
+          event.preventDefault();
+          return true;
+        }
         if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
           event.preventDefault();
           openLink.current();
@@ -192,8 +233,15 @@ export function RichText({
     },
     // A server action argument must be plain data. tiptap 3.33's getJSON() hands back attrs that are not (they went over
     // the wire as the "$T" placeholder), so the document is copied through JSON before it leaves the editor.
-    onUpdate: ({ editor: e }) => onChange(JSON.parse(JSON.stringify(e.getJSON()))),
-    onBlur: () => onBlur(),
+    onUpdate: ({ editor: e }) => {
+      onChange(JSON.parse(JSON.stringify(e.getJSON())));
+      watchRefs(e);
+    },
+    onSelectionUpdate: ({ editor: e }) => watchRefs(e),
+    onBlur: () => {
+      setRef(null);
+      onBlur();
+    },
   });
   const marks = useMarks(editor);
 
@@ -258,10 +306,36 @@ export function RichText({
                 Open link
               </a>
             )}
+            {marks?.href && parseRef(marks.href) && (
+              <Link
+                href={marks.href}
+                className="ml-1 inline-flex min-w-0 flex-none items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-ink-2 hover:bg-hover active:bg-press hover:text-ink"
+              >
+                <OpenIcon />
+                Open
+              </Link>
+            )}
           </div>
         )}
       </div>
-      <EditorContent editor={editor} className="pt-4" />
+      <div ref={box} className="relative">
+        <EditorContent editor={editor} className="pt-4" />
+        {editor && refs && ref && (
+          <RefMenu
+            key={ref.from}
+            editor={editor}
+            open={ref}
+            actions={refs}
+            bindKeys={(handler) => {
+              menuKeys.current = handler;
+            }}
+            onClose={() => {
+              dismissedAt.current = ref.from;
+              setRef(null);
+            }}
+          />
+        )}
+      </div>
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Connected } from "./connected";
 import { LinkedFrom } from "./linked-from";
 import { NOTE_TITLE_MAX } from "./doc";
 import type { NotesActions, NoteView } from "./model";
+import type { RefActions } from "./ref-menu";
 import { RichText } from "./rich-text";
 import { reach } from "@/lib/reach";
 
@@ -52,6 +53,7 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
   const titleId = useId();
   const areaFieldId = useId();
   const titleField = useRef<HTMLTextAreaElement>(null);
+  const [refs] = useState<RefActions>(() => ({ noteId: note.id, search: actions.search, create: actions.create, link: actions.link }));
 
   useEffect(() => {
     if (!note.title && note.body === null) titleField.current?.focus();
@@ -182,6 +184,7 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
             labelledBy={titleId}
             onChange={(body) => edit({ body })}
             onBlur={() => void autosave.flush()}
+            refs={refs}
           />
         </div>
       </div>

@@ -175,6 +175,62 @@ describe("SupabaseNotesRepo.linksFor", () => {
   });
 });
 
+describe("SupabaseNotesRepo.backlinksFor", () => {
+  it("reads links by target, newest first and bounded, then their live sources", async () => {
+    const { repo, requests } = stubbed([
+      [
+        { id: "10000000-0000-4000-8000-000000000001", from_id: B, to_id: A },
+        { id: "10000000-0000-4000-8000-000000000002", from_id: "00000000-0000-4000-8000-0000000000dd", to_id: A },
+        { id: "10000000-0000-4000-8000-000000000003", from_id: C, to_id: A },
+      ],
+      [itemRow(B, { type: "task" }), itemRow(C)],
+    ]);
+    const linked = await repo.backlinksFor(A, 1);
+    const q = requests[0].url.searchParams;
+    expect(requests[0].url.pathname).toBe("/rest/v1/links");
+    expect(q.get("to_id")).toBe(`eq.${A}`);
+    expect(q.get("order")).toBe("created_at.desc,id.asc");
+    expect(q.get("limit")).toBe("100");
+    expect(requests[1].url.searchParams.get("deleted_at")).toBe("is.null");
+    expect(linked.map((l) => [l.item.id, l.direction])).toEqual([[B, "incoming"]]);
+  });
+
+  it("reads nothing more when nothing links here", async () => {
+    const { repo, requests } = stubbed([[]]);
+    expect(await repo.backlinksFor(A)).toEqual([]);
+    expect(requests).toHaveLength(1);
+  });
+});
+
+describe("SupabaseNotesRepo.backlinkCounts", () => {
+  it("counts live sources per target in one bounded read through the source key", async () => {
+    const { repo, requests } = stubbed([[{ to_id: A }, { to_id: A }, { to_id: B }]]);
+    const counts = await repo.backlinkCounts([A, B, C]);
+    const q = requests[0].url.searchParams;
+    expect(q.get("select")).toBe("to_id,source:items!links_user_id_from_id_fkey!inner(id)");
+    expect(q.get("to_id")).toBe(`in.(${A},${B},${C})`);
+    expect(q.get("source.deleted_at")).toBe("is.null");
+    expect(q.get("limit")).toBe("601");
+    expect([...(counts ?? [])]).toEqual([
+      [A, 2],
+      [B, 1],
+      [C, 0],
+    ]);
+  });
+
+  it("gives no counts past the scan, and none on an error", async () => {
+    const many = stubbed([Array.from({ length: 601 }, () => ({ to_id: A }))]);
+    expect(await many.repo.backlinkCounts([A])).toBeNull();
+    const failing = createClient("http://db.test", "anon", {
+      global: {
+        fetch: async () =>
+          new Response(JSON.stringify({ code: "PGRST200", message: "no relationship" }), { status: 400, headers: { "content-type": "application/json" } }),
+      },
+    });
+    expect(await new SupabaseNotesRepo(failing).backlinkCounts([A])).toBeNull();
+  });
+});
+
 describe("SupabaseNotesRepo writes", () => {
   it("links with an insert that ignores an existing identical link", async () => {
     const { repo, requests } = stubbed([null]);

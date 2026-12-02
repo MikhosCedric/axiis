@@ -24,6 +24,7 @@ export function SearchResult({ row }: { row: SearchRow }) {
         <span className="mt-1 block text-[13px] text-ink-3">
           {TYPE_WORD[row.type]}
           {done ? ", done" : ""}
+          {row.linkedFrom ? `, linked from ${row.linkedFrom}` : ""}
         </span>
       </Link>
       <RowActions item={qi} hooks={hooks} className="absolute top-2 right-2 bg-[var(--card,var(--paper))]" />

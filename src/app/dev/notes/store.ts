@@ -100,7 +100,7 @@ function slow<A extends unknown[], R>(write: (...args: A) => Promise<R>) {
 }
 
 export const actions: NotesActions = {
-  create: slow(() => createNote(store.notes)),
+  create: slow((title?: string) => createNote(store.notes, null, title ?? "")),
   save: slow((noteId: string, c: { title: string; body: unknown }) => saveNote(store.notes, noteId, c.title, c.body)),
   setArea: slow((noteId: string, a: string | null) => setItemArea(store.items, noteId, a, "UTC")),
   remove: slow((noteId: string) => deleteItem(store.items, noteId, "UTC")),
