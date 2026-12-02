@@ -26,6 +26,7 @@ import {
 } from "./actions";
 import { planAction } from "@/features/inbox/actions";
 import { reorderChildrenAction } from "@/features/order/actions";
+import { saveTemplateAction } from "@/features/templates/actions";
 import { loadDetail } from "./commands";
 import { DetailSheet, MissingItem } from "./detail-sheet-lazy";
 import type { DetailActions } from "./model";
@@ -56,6 +57,7 @@ const actions: DetailActions = {
   unlinkNote: unlinkItemsAction,
   searchNotes: searchItemsAction,
   addArea: addAreaAction,
+  saveTemplate: saveTemplateAction,
 };
 
 /** Renders the selected item, or one occurrence of a repeating item, or nothing when nothing is selected. */

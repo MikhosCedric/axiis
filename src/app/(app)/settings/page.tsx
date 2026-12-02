@@ -30,6 +30,8 @@ import { getDeletionDay } from "@/features/account/deletion-day";
 import { SettingsView } from "@/features/account/settings-view";
 import { deleteTagAction, mergeTagsAction, previewMergeAction, renameTagAction, setTagColorAction } from "@/features/tags/actions";
 import { loadTagIndex } from "@/features/tags/commands";
+import { deleteTemplateAction, renameTemplateAction } from "@/features/templates/actions";
+import { getTemplates } from "@/features/templates/server";
 import { getAreasRepo } from "@/lib/areas";
 import { getItemsRepo } from "@/lib/items";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
@@ -48,7 +50,7 @@ async function signedInEmail(): Promise<string | null> {
 export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
-  const [email, areas, tags, deletesOn, deleted] = await Promise.all([
+  const [email, areas, tags, deletesOn, deleted, templates] = await Promise.all([
     signedInEmail(),
     getAreasRepo().then((repo) => repo.list()),
     loadTagIndex(items),
@@ -58,6 +60,7 @@ export default async function SettingsPage() {
       (rows) => rows.length,
       () => null,
     ),
+    getTemplates(),
   ]);
   const desktop = saved.get(DESKTOP_COOKIE)?.value === "1" ? { reminders: readReminders(saved.get(REMINDERS_COOKIE)?.value) } : null;
 
@@ -78,6 +81,7 @@ export default async function SettingsPage() {
       colorHint={saved.get(COLOR_HINT_COOKIE)?.value !== "off"}
       deletedCount={deleted}
       desktop={desktop}
+      templates={templates && { list: templates, actions: { rename: renameTemplateAction, remove: deleteTemplateAction } }}
     />
   );
 }

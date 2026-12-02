@@ -6,6 +6,7 @@ import { createLinkedNoteAction } from "@/features/notes/actions";
 import { addTagAction, removeTagAction } from "@/features/tags/actions";
 import { setDoneAction } from "@/features/today/actions";
 import { duplicateItemAction, itemsTextAction, restoreItemsAction, setDuesAction, tagChoicesAction } from "./actions";
+import { saveTemplateAction } from "@/features/templates/actions";
 import type { QuickActions } from "./context";
 
 export const serverActions: QuickActions = {
@@ -27,4 +28,5 @@ export const serverActions: QuickActions = {
   tagChoices: tagChoicesAction,
   copyText: itemsTextAction,
   setDues: setDuesAction,
+  saveTemplate: saveTemplateAction,
 };

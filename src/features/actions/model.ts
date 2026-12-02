@@ -35,13 +35,15 @@ export function canDo(item: QuickItem, action: QuickAction): boolean {
 }
 
 /** The More menu's entries, in order. */
-export type MoreEntry = "duplicate" | "copy" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
+export type MoreEntry = "duplicate" | "copy" | "template" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
 
 export function moreEntries(item: QuickItem): MoreEntry[] {
   const retypable = item.type !== "note" && !item.subtask;
   return [
     "duplicate",
     "copy",
+    // A row does not know whether a task holds subtasks, so only a checklist offers it here; the detail panel offers a task with subtasks.
+    ...(item.type === "checklist" && !item.subtask ? (["template"] as const) : []),
     ...(retypable && item.type !== "event" ? (["make-event"] as const) : []),
     ...(retypable && item.type === "event" ? (["make-task"] as const) : []),
     ...(item.type !== "note" && item.series === "none" && item.day !== null ? (["inbox"] as const) : []),

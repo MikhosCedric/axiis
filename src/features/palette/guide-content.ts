@@ -24,6 +24,10 @@ export const CAPTURE_WORDS: [string, string][] = [
     "Kept as typed",
     "everything else, a word after a backslash (\\friday), and a whole line in quotes. The line under the field says what was understood, and an @name that matches no area",
   ],
+  [
+    "Templates",
+    "/t and a name (“/t packing”) adds a fresh copy of that template, on the day a Day page shows or in the Inbox. Keep one with Save as template in a checklist’s menu or an item’s details; the palette’s “New from template” and the Lists page add one too",
+  ],
   ["Pasting lines", "paste several lines and the field offers one item per line or a checklist named by the first line; Enter keeps them as one line"],
 ];
 

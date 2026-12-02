@@ -10,7 +10,8 @@ import { ChipSelect } from "./chip-select";
 import { ConfirmDelete } from "./confirm-delete";
 import { usePanelSwitch } from "./detail-aside";
 import { GlyphCheckbox } from "./glyph-checkbox";
-import { BackIcon, CloseIcon, DueIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon } from "./icons";
+import { BackIcon, CloseIcon, DueIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon, TemplateIcon } from "./icons";
+import { useTemplates } from "@/features/templates/context";
 import type { ConnectedRow } from "@/features/notes/model";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import { InlineTitle } from "./inline-title";
@@ -140,6 +141,8 @@ export function DetailSheet({
   const [dueFor, setDueFor] = useState<string | null>(null);
   const dueOpen = dueFor === item.id;
   const [naming, setNaming] = useState(false);
+  // Null until the account has the templates table (and in a harness), which hides Save as template.
+  const templates = useTemplates();
 
   function write(save: () => Promise<ActionResult>, after?: () => void) {
     setStatus(null);
@@ -536,6 +539,22 @@ export function DetailSheet({
       </div>
 
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${group}`}>
+        {templates !== null && actions.saveTemplate && nesting.kind === "holds-subtasks" && (type === "checklist" || (type === "task" && subtaskCount > 0)) && (
+          <button
+            type="button"
+            className={textButton}
+            onClick={() => {
+              setStatus(null);
+              startTransition(async () => {
+                const made = await reach(actions.saveTemplate!(item.id));
+                setStatus(made.ok ? `“${made.name}” is saved as a template.` : made.error);
+              });
+            }}
+          >
+            <TemplateIcon />
+            Save as template
+          </button>
+        )}
         {isOccurrence ? (
           <>
             {scope === "one" && skipped ? (

@@ -26,6 +26,10 @@ import { CAPTURE_PARAM, readPrefill } from "./capture-prefill";
 import { TITLE_MAX } from "./model";
 import { useQueueCapture } from "@/components/shell/outbox";
 import { reach, UNREACHABLE } from "@/lib/reach";
+import { pickTemplate, templateCommand } from "@/domain/template";
+import { insertTemplateAction } from "@/features/templates/actions";
+import { useTemplates } from "@/features/templates/context";
+import { insertedLine } from "@/features/templates/model";
 
 /** How long a new item wears the accent ring once it shows up. */
 const MARK_MS = 2400;
@@ -140,9 +144,22 @@ export function CaptureField({
   const areas = useAreas() as readonly CaptureArea[] | undefined;
   // A page narrowed to one area files what is captured there in it, unless the words name another.
   const here = plans ? filteredArea(params, areas) : null;
-  const preview = plans ? previewWords(parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }), clock, moment, viewedDay) : null;
   // The app's own capture, which can queue offline and takes the viewed day as its third argument.
   const own = captureAction === undefined || captureAction === serverCapture;
+  // `/t packing` makes a copy of a template, where the app's own capture is and the account has templates.
+  const templates = useTemplates();
+  const asked = own && plans && templates ? templateCommand(value) : null;
+  const picked = asked !== null && templates ? pickTemplate(templates, asked) : null;
+  const preview =
+    asked !== null
+      ? picked
+        ? `New from template “${picked.name}”`
+        : asked
+          ? `No template matches “${asked}”`
+          : "Type a template’s name"
+      : plans
+        ? previewWords(parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }), clock, moment, viewedDay)
+        : null;
   const paste = pasteActions ?? (own ? serverPaste : undefined);
   // The lines of a block just pasted, while the choice of what to make of them stands. Any typing withdraws it.
   const [pasted, setPasted] = useState<string[] | null>(null);
@@ -177,6 +194,10 @@ export function CaptureField({
     e.preventDefault();
     const typed = value.trim();
     if (!typed) return;
+    if (asked !== null) {
+      fromTemplate(typed);
+      return;
+    }
     const title = withDefaultArea(typed, here, areas);
     // Clear at once so the next thought can start while this one saves.
     setValue("");
@@ -207,6 +228,27 @@ export function CaptureField({
         setStatus(first ? { ...firstCapturedLine(result, clock), error: false } : { text: capturedLine(result, "field", clock), error: false });
         unmark.current = markWhenShown(result.id);
       }
+    });
+  }
+
+  /** A fresh copy of the template `/t` named, planned for the day the page shows when it has one. The words stay until it has saved. */
+  function fromTemplate(typed: string) {
+    if (!picked) {
+      setStatus({ text: asked ? `No template matches “${asked}”. Templates are kept from a checklist’s menu.` : "Type a template’s name after /t.", error: true });
+      return;
+    }
+    setValue("");
+    setStatus(null);
+    unmark.current();
+    startTransition(async () => {
+      const result = await reach(insertTemplateAction(picked.id, viewedDay));
+      if (!result.ok) {
+        setValue((current) => current || typed);
+        setStatus({ text: result.error, error: true });
+        return;
+      }
+      setStatus({ text: insertedLine(result, momentHere().today), error: false });
+      unmark.current = markWhenShown(result.id);
     });
   }
 

@@ -19,6 +19,7 @@ import { focusTarget, rowEntries, useQuick, type OpenLayer, type Quick, type Row
 import { ACTION_KEY, ACTION_LABEL } from "./cluster";
 import { backNews, deletedNews } from "./delete-news";
 import { copyAsText } from "./copy";
+import { useTemplates } from "@/features/templates/context";
 
 export default function Layer({ layer }: { layer: OpenLayer }) {
   const quick = useQuick();
@@ -45,6 +46,7 @@ type PanelProps = { quick: Quick; layer: OpenLayer; onClosed: (refocus: boolean)
 const MORE_LABEL: Record<MoreEntry, string> = {
   duplicate: "Duplicate",
   copy: "Copy as text",
+  template: "Save as template",
   "make-event": "Make it an event",
   "make-task": "Make it a task",
   inbox: "Move to the Inbox",
@@ -56,6 +58,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
 const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   duplicate: "duplicate",
   copy: "copy",
+  template: "template",
   "make-event": "event",
   "make-task": "task",
   inbox: "inbox",
@@ -72,6 +75,8 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   const done = quick.patched(item.key)?.done ?? item.done;
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const [active, setActive] = useState(0);
+  // Null until the account has the templates table (and in a harness), so Save as template stays hidden.
+  const templates = useTemplates();
 
   const swap = (kind: OpenLayer["kind"]) => quick.open(kind, item, hooks, layer.at, row);
   const act = (action: QuickAction) => {
@@ -96,7 +101,7 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
           run: () => act(a),
         }))
       : [];
-  const rest: Entry[] = moreEntries(item).filter((m) => (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText)).map((m, i) => ({
+  const rest: Entry[] = moreEntries(item).filter((m) => (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText) && (m !== "template" || (templates !== null && quick.actions.saveTemplate))).map((m, i) => ({
     id: m,
     label: m === "delete-all" ? `${MORE_LABEL[m]}…` : MORE_LABEL[m],
     icon: MORE_ICON[m],
@@ -184,6 +189,8 @@ function runMore(quick: Quick, item: QuickItem, entry: MoreEntry, onOpen: () => 
       return quick.save(item, {}, () => actions.duplicate(item.key), `${item.title} is copied.`);
     case "copy":
       return void copyAsText(quick, [item.key], item.title);
+    case "template":
+      return void reach(actions.saveTemplate!(item.key)).then((made) => quick.tell(made.ok ? `“${made.name}” is saved as a template.` : made.error));
     case "make-event":
       return quick.save(item, {}, () => actions.setType(item.key, "event"), `${item.title} is an event now.`);
     case "make-task":

@@ -105,7 +105,8 @@ export async function insertTemplate(
   }
   if (!template) return { ok: false, error: MISSING_TEMPLATE };
   const { payload } = template;
-  let made: ItemId | null = null;
+  // What this insert has made so far, parent first, to put away if a later write is refused.
+  const made: ItemId[] = [];
   try {
     const areas = await items.listAreas();
     const areaId = payload.areaId && areas.some((a) => a.id === payload.areaId) ? (payload.areaId as AreaId) : null;
@@ -115,15 +116,15 @@ export async function insertTemplate(
       areaId,
       schedule: day ? { kind: "day", on: day } : { kind: "unscheduled" },
     });
-    made = parent.id;
+    made.push(parent.id);
     for (const line of payload.lines) {
-      await items.create({ type: "task", title: line.title, parentId: parent.id, schedule: { kind: "unscheduled" } });
+      made.push((await items.create({ type: "task", title: line.title, parentId: parent.id, schedule: { kind: "unscheduled" } })).id);
     }
     const tags = payload.tags.map(parseTagName).filter((t): t is TagName => t !== null);
     if (tags.length) await items.addTags(parent.id, tags);
     return { ok: true, id: parent.id, title: payload.title, lines: payload.lines.length, on: day };
   } catch (error) {
-    if (made) await items.softDelete(made).catch(() => {});
+    for (const id of made.reverse()) await items.softDelete(id).catch(() => {});
     return { ok: false, error: saveFailure(error, "That template was not added. Try again.") };
   }
 }

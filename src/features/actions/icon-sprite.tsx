@@ -44,6 +44,13 @@ const DRAWINGS = {
       <path d="M6.5 8.5h5M6.5 11.5h3.5" />
     </>
   ),
+  /** A dashed card with two lines on it: a checklist kept to copy again, Save as template. */
+  template: (
+    <>
+      <rect x="3.25" y="2.75" width="11.5" height="12.5" rx="1.5" strokeDasharray="2 1.6" />
+      <path d="M6.25 7h5.5M6.25 10.5h3.5" />
+    </>
+  ),
   /** The due mark's flag: Due. */
   due: <path d="M4.75 15.75V2.75M4.75 3.25h8.5l-2 3.25 2 3.25h-8.5" />,
   /** An event's beam, with the two ticks that close it. */

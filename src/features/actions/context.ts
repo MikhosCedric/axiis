@@ -8,6 +8,7 @@ import type { TimeOfDay, TypeChoice } from "@/features/detail/model";
 import type { PlanFor } from "@/features/inbox/model";
 import type { ActionResult } from "@/features/today/commands";
 import type { DuesResult, DuplicateResult, TagChoices, TextResult } from "./commands";
+import type { SaveTemplateResult } from "@/features/templates/commands";
 import type { Box, QuickAction, QuickItem } from "./model";
 
 // The quick actions' shape and context, apart from the provider, so the views that draw rows
@@ -38,6 +39,8 @@ export type QuickActions = {
   copyText?: (keys: string[]) => Promise<TextResult>;
   /** Sets or clears many due dates at once, and gives back the old ones. Without it, the bar has no Due. */
   setDues?: (changes: { id: string; on: string | null }[]) => Promise<DuesResult>;
+  /** Keeps a checklist as a template. Without it (no templates table yet, or a harness), Save as template is not offered. */
+  saveTemplate?: (key: string) => Promise<SaveTemplateResult>;
 };
 
 
