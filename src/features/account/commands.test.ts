@@ -54,7 +54,7 @@ describe("addArea", () => {
     const { repo } = fakeAreasRepo(Array.from({ length: AREA_LIMIT }, (_, i) => `Area ${i}`));
     expect(await addArea(repo, "One more")).toEqual({
       ok: false,
-      error: "Axiis keeps up to 12 areas. Remove one to make room.",
+      error: "Axiis keeps up to 12 areas. Remove or archive one to make room.",
     });
     await removeArea(repo, (await repo.list())[0].id);
     expect(await addArea(repo, "One more")).toEqual({ ok: true });

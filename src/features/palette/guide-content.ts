@@ -45,4 +45,8 @@ export const WORDS: [string, string][] = [
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
+  [
+    "Archived",
+    "Put away, not deleted, on every device. A checklist is archived from its More menu on Lists and waits under Archived at the foot of the page; an area is archived in Settings, and its items leave your views. Search still finds both. Hiding an area with its tick in the side panel is for this device only.",
+  ],
 ];
