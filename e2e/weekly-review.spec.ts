@@ -63,6 +63,8 @@ signedIn.describe("weekly review", () => {
     const sam = rowOf(page, "Reply to Sam");
     await sam.getByRole("button", { name: "Mark Reply to Sam done" }).click();
     await expect(sam).toHaveCount(0);
+    // The page has drawn the saved state (Reply to Sam is gone from the server's list too) before Undo.
+    await expect(page.getByText("Nothing is left over from earlier days.")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(rowOf(page, "Reply to Sam")).toBeVisible();
 
@@ -72,7 +74,7 @@ signedIn.describe("weekly review", () => {
     await expect(stepHeading(page)).toHaveText("Left over");
     await expect(page.getByText("1 item planned for an earlier day is still open.")).toBeVisible();
     await rowOf(page, "Reply to Sam").getByRole("button", { name: "Move to Inbox: Reply to Sam" }).click();
-    await expect(page.getByText("All sorted.")).toBeVisible();
+    await expect(page.getByText("Nothing is left over from earlier days.")).toBeVisible();
 
     // 3. Inbox: what just moved is there; plan one.
     await page.getByRole("link", { name: "Next: Inbox" }).click();
@@ -122,7 +124,7 @@ signedIn.describe("weekly review", () => {
     await hydrated(page);
     await page.getByRole("button", { name: "Move all to Inbox" }).click();
     await expect(page.getByRole("status").filter({ hasText: "2 items are in the Inbox." })).toBeVisible();
-    await expect(page.getByText("All sorted.")).toBeVisible();
+    await expect(page.getByText("Nothing is left over from earlier days.")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(rowOf(page, "Fix the gate")).toBeVisible();
     await expect(rowOf(page, "Reply to Sam")).toBeVisible();
@@ -137,7 +139,7 @@ signedIn.describe("weekly review", () => {
     await expect(rowOf(page, "Fix the gate")).toBeVisible();
   });
 
-  signedIn("is reached by G then R, from the palette, and from the Week", async ({ page }) => {
+  signedIn("is reached by G then R and from the Week (the palette entry is unit-tested)", async ({ page }) => {
     await page.goto("/week");
     await hydrated(page);
     await page.getByRole("link", { name: "Weekly review" }).click();
