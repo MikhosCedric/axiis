@@ -34,6 +34,16 @@ function fixtures(): Item[] {
   ];
 }
 
+/** One item two days ahead of the real today, inside the calendar feed's window whenever the tests run, and a note it must leave out. */
+function feedFixtures(now: Date): Item[] {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const day = addDays(toLocalDate(now, zone), 2);
+  return [
+    makeItem({ id: id(401), title: "Feed check, timed", schedule: { kind: "timed", start: instantAt(day, 600, zone), end: instantAt(day, 660, zone) }, createdAt: created }),
+    makeItem({ id: id(402), type: "note", title: "Private note", body: gardenBody, createdAt: created }),
+  ];
+}
+
 const areaDay = "2099-05-20" as LocalDate;
 
 /** Items in areas, for the area colour test, on a day no real "today" meets. The other accounts' items have no area. */
@@ -125,9 +135,10 @@ function flowsFixtures(): Item[] {
 /**
  * Which in-memory account a request uses: the fixtures, one that has never stored an item, one whose items sit
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
- * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
+ * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests, or one item
+ * two days from the real today for the calendar feed tests, whose window is always around now.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "feed";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
@@ -142,6 +153,8 @@ function createAccount(kind: FakeAccountKind) {
   const items =
     kind === "fixtures" || kind === "deletion" || kind === "settings"
       ? fixtures()
+      : kind === "feed"
+        ? feedFixtures(new Date())
       : kind === "areas" || kind === "filters"
         ? areaFixtures(areas.rows)
         : busy

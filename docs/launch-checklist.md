@@ -93,6 +93,7 @@ What the code already bounds: migration `0007_rate_limits` caps how fast an acco
   2. Auth routes. If Request Path starts with `/auth/`: 30 requests per 60 seconds. Covers the magic-link and Google callback and sign-out.
   3. Export. If Request Path equals `/settings/export`: 5 requests per 10 minutes. One export reads every row the account has in pages of 1,000: a few for a typical account, a few hundred at the quotas (item_tags alone can reach 400,000 rows).
   4. Every server action. If Header `next-action` exists: 300 requests per 60 seconds. Edits that only update rows (rename, move, tick done, note saves) have no database rate limit, so this is their bound.
+  5. Calendar feed. If Request Path starts with `/feed/`: 60 requests per 60 seconds. Each request with a well-formed token is one `calendar_feed_items` call reading at most 3,200 rows; calendar apps read a feed every few hours, and the answer says `max-age=900`.
 - [ ] Check: `for i in $(seq 1 12); do curl -s -o /dev/null -w '%{http_code}\n' -X POST https://<domain>/login; done` ends in `429`s.
 - [ ] Supabase Auth limits (Authentication, Rate Limits). The values to set:
   - Emails sent per hour, for the whole project: 30 at launch with custom SMTP, raised as signups grow. This is the bound on what the email sender can be made to send.

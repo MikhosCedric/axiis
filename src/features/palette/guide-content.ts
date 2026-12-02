@@ -45,4 +45,8 @@ export const WORDS: [string, string][] = [
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
+  [
+    "Calendar feed",
+    "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
+  ],
 ];
