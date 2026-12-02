@@ -38,13 +38,18 @@ signedIn("a note links a task with [[, and the task lists it under Linked from, 
   const editor = page.locator('[contenteditable="true"]');
   await editor.click();
   await page.keyboard.type("Bring photos for [[Renew pass");
-  const option = page.getByRole("option", { name: /Renew passport/ });
+  // The task, not the notes from other runs whose text names it.
+  const option = page.getByRole("option", { name: /^Renew passport\s*Task/ });
   await expect(option).toBeVisible();
-  await expect(editor).toHaveAttribute("aria-activedescendant", /option-0$/);
+  const optionId = await option.getAttribute("id");
+  // Arrow keys stay in the editor and move the active option; the editor names it.
+  for (let i = 0; i < 12 && (await option.getAttribute("aria-selected")) !== "true"; i++) await page.keyboard.press("ArrowDown");
+  await expect(option).toHaveAttribute("aria-selected", "true");
+  await expect(editor).toHaveAttribute("aria-activedescendant", optionId!);
   expect(await blockingAxe(page)).toEqual([]);
   await page.keyboard.press("Enter");
   await expect(editor.locator(`a[href="/today?item=${PASSPORT}"]`)).toHaveText("Renew passport");
-  await expect(page.getByRole("option")).toHaveCount(0);
+  await expect(page.getByRole("listbox", { name: "Link to" })).toHaveCount(0);
   // The pick links at once: Connected lists the task.
   await expect(page.getByRole("region", { name: "Connected" }).getByRole("link", { name: /Renew passport/ })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
