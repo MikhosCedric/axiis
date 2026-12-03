@@ -708,7 +708,7 @@ export function CalendarGrid({
                         key={item.id}
                         data-item={item.id}
                         data-state={state}
-                        className={`${styles.chip} ${folded ? styles.anyFolded : ""} ${styles[state]}${areaOf(item)?.color ? "" : styles.plain} ${selectedId === item.id ? styles.selected : ""} ${lifted(item) ? styles.lifted : ""}`}
+                        className={`${styles.chip} ${folded ? styles.anyFolded : ""} ${styles[state]} ${areaOf(item)?.color ? "" : styles.plain} ${selectedId === item.id ? styles.selected : ""} ${lifted(item) ? styles.lifted : ""}`}
                         style={tint(item)}
                       >
                         {face({ item, state, day: col.date, startAt: -1, roomy: false, stack: false, onPointerDown: (e) => start(e, "move", col.date, item) })}

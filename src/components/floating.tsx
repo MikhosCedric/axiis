@@ -44,12 +44,19 @@ export function Floating({
     if (!el) return;
     el.showPopover();
     // Laid-out size, not the drawn one: the popover is scaling in as it opens.
-    const { offsetWidth: width, offsetHeight: height } = el;
     // A function is measured here, as it opens, so a caller never has to read a ref while rendering.
     const anchor = typeof at === "function" ? at() : at;
-    const { left, top } = placeNear(anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight });
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
+    const place = () => {
+      const { offsetWidth: width, offsetHeight: height } = el;
+      const { left, top } = placeNear(anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight });
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+    };
+    place();
+    // Its content can change while it is open (a menu that becomes a small form), so it is placed again when its
+    // laid-out size changes. The opening scale is a transform, which does not change that size.
+    const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
+    sized?.observe(el);
     // Focusing must not scroll: a scroll right after it opens would close it again, as the page "moving under" it.
     (el.querySelector<HTMLElement>("[data-autofocus]") ?? el.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
     const away = () => el.hidePopover();
@@ -75,6 +82,7 @@ export function Floating({
     window.addEventListener("resize", resized);
     window.addEventListener("scroll", scrolled, true);
     return () => {
+      sized?.disconnect();
       el.removeEventListener("toggle", toggled);
       window.removeEventListener("resize", resized);
       window.removeEventListener("scroll", scrolled, true);
@@ -115,7 +123,7 @@ export function Floating({
       role={role}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`pointer-events-auto fixed inset-auto m-0 rounded-lg border border-rule bg-[color-mix(in_srgb,var(--sheet)_86%,transparent)] text-ink shadow-float backdrop-blur-xl backdrop-saturate-150 [--ground:var(--sheet)] motion-safe:animate-pop-in ${className}`}
+      className={`pointer-events-auto fixed inset-auto m-0 rounded-lg border border-rule glass-float text-ink shadow-float [--ground:var(--sheet)] motion-safe:animate-pop-in ${className}`}
     >
       {children}
     </div>

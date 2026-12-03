@@ -5,7 +5,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useClock } from "@/components/shell/clock-context";
 import { useWeekStart } from "@/components/shell/week-start-context";
-import { useAreas } from "@/components/shell/areas-context";
+import { useAreas, type NamedArea } from "@/components/shell/areas-context";
+import { AreaMark } from "@/components/area-mark";
 import { captureAction as serverCapture, captureLinesAction, captureListAction } from "./actions";
 import { oneLine, pastedLines, shortName } from "./capture-paste";
 import type { ActionResult, CaptureResult } from "./commands";
@@ -150,6 +151,9 @@ export function CaptureField({
   const templates = useTemplates();
   const asked = own && plans && templates ? templateCommand(value) : null;
   const picked = asked !== null && templates ? pickTemplate(templates, asked) : null;
+  const parsed = asked === null && plans ? parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }) : null;
+  // The area the line files into, so the preview can show its colour as the item will wear it.
+  const previewColor = (parsed?.area && (areas as readonly NamedArea[] | undefined)?.find((a) => a.id === parsed.area!.id)?.color) || null;
   const preview =
     asked !== null
       ? picked
@@ -157,8 +161,8 @@ export function CaptureField({
         : asked
           ? `No template matches “${asked}”`
           : "Type a template’s name"
-      : plans
-        ? previewWords(parseCapture(withDefaultArea(value, here, areas), { weekStart, areas }), clock, moment, viewedDay)
+      : parsed
+        ? previewWords(parsed, clock, moment, viewedDay)
         : null;
   const paste = pasteActions ?? (own ? serverPaste : undefined);
   // The lines of a block just pasted, while the choice of what to make of them stands. Any typing withdraws it.
@@ -356,7 +360,10 @@ export function CaptureField({
           {preview && !pasted && (
             <p id="capture-preview" className="text-ink-2">
               <span className="sr-only">Understood: </span>
-              <span className="rounded border border-rule px-1.5 py-px">{preview}</span>
+              <span className="inline-flex items-center gap-1.5 rounded border border-rule px-1.5 py-px">
+                {previewColor && <AreaMark color={previewColor} />}
+                {preview}
+              </span>
             </p>
           )}
           {screenStatus}

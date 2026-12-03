@@ -34,7 +34,7 @@ describe("archiveArea and unarchiveArea", () => {
   it("frees a place among the live areas, and will not bring one back past the limit", async () => {
     const { repo, rows } = fakeAreasRepo(Array.from({ length: AREA_LIMIT }, (_, i) => `Area ${i + 1}`));
     await archiveArea(repo, rows[0].id);
-    expect(await addArea(repo, "Studio")).toEqual({ ok: true });
+    expect(await addArea(repo, "Studio")).toMatchObject({ ok: true });
     expect(await unarchiveArea(repo, rows[0].id)).toEqual({
       ok: false,
       error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove or archive one to bring Area 1 back.`,

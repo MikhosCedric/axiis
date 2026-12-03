@@ -3,21 +3,23 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
-import { AreaMark } from "@/components/area-mark";
 import type { AreaId, ItemType } from "@/domain/item";
 import type { ActionResult } from "@/features/today/commands";
-import { ChipSelect } from "./chip-select";
+import { Picker, type PickerAction } from "@/components/picker";
+import { Swatch } from "@/components/color-picker";
+import { nextAreaColor, type AreaColor } from "@/domain/area-color";
+import { Glyph } from "@/features/today/glyph";
 import { ConfirmDelete } from "./confirm-delete";
 import { usePanelSwitch } from "./detail-aside";
 import { GlyphCheckbox } from "./glyph-checkbox";
-import { BackIcon, CloseIcon, DueIcon, EstimateIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon, TemplateIcon } from "./icons";
+import { BackIcon, CloseIcon, DueIcon, EstimateIcon, InkIcon, LiftIcon, ManageIcon, PlusIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon, TemplateIcon } from "./icons";
 import { useTemplates } from "@/features/templates/context";
 import { LinkedFrom } from "@/features/notes/linked-from";
 import type { ConnectedRow } from "@/features/notes/model";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import { InlineTitle } from "./inline-title";
 import { LinkedNotes } from "./linked-notes";
-import { NewAreaField } from "./new-area";
+import { AreaColorForm, NewAreaForm } from "./new-area";
 import { useItemHref } from "./item-href";
 import { useItemSelection } from "./use-item-selection";
 import { planOptions, TYPE_CHOICES, type TypeChoice, type DetailActions, type DetailView, type Scope, type SkippedDate } from "./model";
@@ -26,7 +28,7 @@ import { startsRepeating } from "./repeat";
 import { dayWords, planDate } from "@/features/inbox/model";
 import { RepeatRows } from "./repeat-control";
 import { addDays } from "@/lib/dates";
-import { Row, rowButton, smallField } from "./rows";
+import { Row, rowButton } from "./rows";
 import { durationWords } from "@/domain/estimate";
 import { SkippedDates } from "./skipped-dates";
 import { LatelySection } from "@/features/habits/lately-section";
@@ -44,9 +46,12 @@ import { focusTarget } from "@/features/actions/context";
 const TYPE_WORD: Record<ItemType, string> = { task: "Task", event: "Event", note: "Note", checklist: "Checklist" };
 const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
 const EVENT_NEEDS_DAY = "An event needs a day and a time. Plan it under When.";
-/** Values of the Area menu that are not areas. */
-const NEW_AREA = "~new";
-const MANAGE_AREAS = "~manage";
+/** A type's glyph, small, as the Month draws it: the shape says the type, never a colour. */
+const typeMark = (t: ItemType) => (
+  <span aria-hidden="true" className="w-[22px] flex-none overflow-hidden">
+    <Glyph type={t} state="planned" className="!w-[30px] origin-left scale-[0.72]" />
+  </span>
+);
 
 /** The lengths the Estimate menu offers, in minutes; a length set otherwise (at capture) is offered as well. */
 const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
@@ -149,7 +154,8 @@ export function DetailSheet({
   // A due date row stays folded into "Add due date" until asked for; this is the item it was asked for on.
   const [dueFor, setDueFor] = useState<string | null>(null);
   const dueOpen = dueFor === item.id;
-  const [naming, setNaming] = useState(false);
+  // An area just made in the Area menu, named here until the page's own list has it.
+  const [madeArea, setMadeArea] = useState<{ id: string; name: string; color: AreaColor | null } | null>(null);
   // Null until the account has the templates table (and in a harness), which hides Save as template.
   const templates = useTemplates();
 
@@ -172,8 +178,6 @@ export function DetailSheet({
   }
 
   function changeArea(value: string) {
-    if (value === NEW_AREA) return setNaming(true);
-    if (value === MANAGE_AREAS) return router.push("/settings#areas");
     const next = value === "" ? null : (value as AreaId);
     write(() => {
       setAreaId(next);
@@ -238,6 +242,50 @@ export function DetailSheet({
   // An event is drawn by its time, so point at where one goes.
   const eventHint = !needsTime || view.time !== null ? null : plan.time ? EVENT_NEEDS_TIME : EVENT_NEEDS_DAY;
   const area = view.areas.find((a) => a.id === areaId) ?? null;
+  const { addArea, setAreaColor } = actions;
+  // After the areas: make one here (name and colour), recolour this one, or go to where they are managed.
+  const areaActions: PickerAction[] = [
+    ...(addArea
+      ? [
+          {
+            id: "new",
+            label: "New area…",
+            icon: <PlusIcon />,
+            panel: (done: () => void) => (
+              <NewAreaForm
+                suggested={nextAreaColor(view.areas.map((a) => a.color))}
+                add={addArea}
+                onCancel={done}
+                onAdded={(id, name, color) => {
+                  done();
+                  setMadeArea({ id, name, color });
+                  write(
+                    () => {
+                      setAreaId(id as AreaId);
+                      return actions.setArea(item.id, id, scope);
+                    },
+                    () => setStatus(`${name} added, and this is in it.`),
+                  );
+                }}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(area && setAreaColor
+      ? [
+          {
+            id: "colour",
+            label: "Change colour",
+            icon: <InkIcon />,
+            panel: (done: () => void) => (
+              <AreaColorForm name={area.name} color={area.color} save={(c) => setAreaColor(area.id, c)} onMessage={setStatus} onDone={done} />
+            ),
+          },
+        ]
+      : []),
+    { id: "manage", label: "Manage areas", icon: <ManageIcon />, run: () => router.push("/settings#areas") },
+  ];
   const showDue = view.due.editable ? view.due.on !== null || dueOpen : view.due.on !== null;
   // A series or an occurrence for all of them is moved by its First day, so the day is not shown twice.
   const showDay = view.when !== null && !plan.firstDay;
@@ -301,40 +349,32 @@ export function DetailSheet({
 
       <div className="flex flex-wrap items-center gap-2">
         {view.retype ? (
-          <span title={isSeries || isOccurrence ? "The type belongs to every time it repeats." : undefined}>
-            <ChipSelect label="Type" value={type} onChange={(v) => changeType(v as TypeChoice)}>
-              {TYPE_CHOICES.map((t) => (
-                <option key={t} value={t}>
-                  {TYPE_WORD[t]}
-                </option>
-              ))}
-            </ChipSelect>
-          </span>
+          <Picker
+            label="Type"
+            value={type}
+            title={isSeries || isOccurrence ? "The type belongs to every time it repeats." : undefined}
+            options={TYPE_CHOICES.map((t) => ({ value: t, label: TYPE_WORD[t], icon: typeMark(t) }))}
+            onChange={(v) => changeType(v as TypeChoice)}
+          />
         ) : (
           <span className="inline-flex h-8 items-center rounded-full border border-rule-soft px-3 text-[13px] font-medium text-ink-2">
             <span className="sr-only">Type: </span>
             {TYPE_WORD[item.type]}
           </span>
         )}
-        {naming && actions.addArea ? (
-          <NewAreaField add={actions.addArea} onClose={() => setNaming(false)} onMessage={setStatus} />
-        ) : (
-          <ChipSelect
-            label="Area"
-            value={areaId ?? ""}
-            onChange={changeArea}
-            mark={area?.color ? <AreaMark color={area.color} /> : undefined}
-          >
-            <option value="">No area</option>
-            {view.areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-            {actions.addArea && <option value={NEW_AREA}>New area…</option>}
-            <option value={MANAGE_AREAS}>Manage areas</option>
-          </ChipSelect>
-        )}
+        <Picker
+          label="Area"
+          value={areaId ?? ""}
+          options={[
+            { value: "", label: "No area", icon: <Swatch color={null} size={10} /> },
+            ...view.areas.map((a) => ({ value: a.id, label: a.name, icon: <Swatch color={a.color} size={10} /> })),
+          ]}
+          fallback={
+            madeArea && madeArea.id === areaId ? { value: madeArea.id, label: madeArea.name, icon: <Swatch color={madeArea.color} size={10} /> } : undefined
+          }
+          onChange={changeArea}
+          actions={areaActions}
+        />
       </div>
 
       {isSeries && (
@@ -484,12 +524,22 @@ export function DetailSheet({
 
           {estimate && (
             <Row icon={<EstimateIcon />}>
-              <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-[13px] text-ink-2">Estimate</span>
-                <select
-                  value={estimateShown ?? ""}
-                  onChange={(e) => {
-                    const next = e.target.value === "" ? null : Number(e.target.value);
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span aria-hidden="true" className="text-[13px] text-ink-2">
+                  Estimate
+                </span>
+                <Picker
+                  label="Estimate"
+                  look="field"
+                  value={estimateShown === null ? "" : String(estimateShown)}
+                  options={[
+                    { value: "", label: "None" },
+                    ...[...new Set([...ESTIMATES, ...(estimateShown === null ? [] : [estimateShown])])]
+                      .sort((a, b) => a - b)
+                      .map((m) => ({ value: String(m), label: durationWords(m) })),
+                  ]}
+                  onChange={(v) => {
+                    const next = v === "" ? null : Number(v);
                     write(
                       () => {
                         setEstimateShown(next);
@@ -498,18 +548,8 @@ export function DetailSheet({
                       () => setStatus(next === null ? "No estimate now." : `About ${durationWords(next)}.`),
                     );
                   }}
-                  className={`${smallField} pr-1`}
-                >
-                  <option value="">None</option>
-                  {[...new Set([...ESTIMATES, ...(estimateShown === null ? [] : [estimateShown])])]
-                    .sort((a, b) => a - b)
-                    .map((m) => (
-                      <option key={m} value={m}>
-                        {durationWords(m)}
-                      </option>
-                    ))}
-                </select>
-              </label>
+                />
+              </span>
             </Row>
           )}
         </div>

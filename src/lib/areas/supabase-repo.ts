@@ -69,7 +69,7 @@ export class SupabaseAreasRepo implements AreasRepo {
     return unwrap("unarchive", result, (raw) => areaList(raw)[0] ?? null);
   }
 
-  async create(name: string): Promise<Area> {
+  async create(name: string, color: AreaColor | null = null): Promise<Area> {
     // Archived areas count: one that comes back keeps its place, after which new ones go.
     const last = await this.db
       .from("areas")
@@ -78,7 +78,7 @@ export class SupabaseAreasRepo implements AreasRepo {
       .order("position", { ascending: false })
       .limit(1);
     const position = unwrap("create", last, (raw) => z.array(z.object({ position: z.number() })).parse(raw)[0]?.position ?? 0) + 1;
-    const result = await this.db.from("areas").insert({ name, position }).select(AREA_COLUMNS).single();
+    const result = await this.db.from("areas").insert({ name, position, ...(color && { color }) }).select(AREA_COLUMNS).single();
     return unwrap("create", result, areaFromRow);
   }
 

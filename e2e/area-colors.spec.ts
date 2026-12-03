@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Locator, type Page } from "@playwright/test";
+import { picker } from "./pick";
 import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 // Area colours on the real signed-in routes, as the in-memory account whose items sit in areas
@@ -96,7 +97,7 @@ signedIn.describe("area colours", () => {
     await budget.getByRole("button").first().focus();
     await page.keyboard.press("Enter");
     const details = page.getByRole("complementary", { name: "Details" });
-    await expect(details.getByLabel("Area")).toHaveValue(/.+/);
+    await expect(picker(details, "Area")).toHaveAttribute("data-value", /.+/);
     await expect(dot(details)).toHaveAttribute("data-area-color", "clay");
 
     await page.goto("/week/2099-05-18");

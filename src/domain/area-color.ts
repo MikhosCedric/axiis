@@ -35,6 +35,18 @@ export function wantsColorNudge(areas: readonly { color: AreaColor | null }[]): 
   return areas.length >= 2 && areas.every((a) => a.color === null);
 }
 
+/**
+ * The colour a new area starts with: the first in picker order that no area wears yet, so each new one
+ * stands apart. Once all twelve are taken, the one fewest areas wear, the earliest on a tie.
+ */
+export function nextAreaColor(used: readonly (AreaColor | null)[]): AreaColor {
+  const count = new Map<AreaColor, number>(AREA_COLORS.map((c) => [c, 0]));
+  for (const color of used) if (color !== null) count.set(color, (count.get(color) ?? 0) + 1);
+  let best: AreaColor = AREA_COLORS[0];
+  for (const color of AREA_COLORS) if (count.get(color)! < count.get(best)!) best = color;
+  return best;
+}
+
 /** The name a person reads, in a picker or a label. */
 export function areaColorLabel(color: AreaColor | null): string {
   return color === null ? "None" : color.charAt(0).toUpperCase() + color.slice(1);

@@ -41,8 +41,8 @@ export function fakeAreasRepo(seed: SeedArea[] = []) {
       row.archivedAt = null;
       return view(row);
     },
-    async create(name) {
-      const row: Stored = { id: nextId(), name, position: (kept().at(-1)?.position ?? 0) + 1, color: null, deletedAt: null };
+    async create(name, color = null) {
+      const row: Stored = { id: nextId(), name, position: (kept().at(-1)?.position ?? 0) + 1, color, deletedAt: null };
       rows.push(row);
       return view(row);
     },

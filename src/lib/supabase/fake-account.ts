@@ -530,7 +530,8 @@ export type FakeAccountKind =
   | "feed"
   | "templates"
   | "archive"
-  | "habits";
+  | "habits"
+  | "pickers";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -546,7 +547,13 @@ function createAccount(kind: FakeAccountKind) {
         { name: "Home", color: "ochre" },
         { name: "Health", color: "moss" },
       ])
-    : fakeAreasRepo(["Work", "Home", "Health"]);
+    : kind === "pickers"
+      ? fakeAreasRepo([
+          { name: "Work", color: "slate" },
+          { name: "Home", color: "ochre" },
+          { name: "Health", color: null },
+        ])
+      : fakeAreasRepo(["Work", "Home", "Health"]);
   const items =
     kind === "fixtures" ||
     kind === "deletion" ||
@@ -555,7 +562,7 @@ function createAccount(kind: FakeAccountKind) {
       ? fixtures()
       : kind === "feed"
         ? feedFixtures(new Date())
-        : kind === "areas" || kind === "filters"
+        : kind === "areas" || kind === "filters" || kind === "pickers"
           ? areaFixtures(areas.rows)
           : kind === "archive"
             ? [

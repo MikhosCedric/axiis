@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { pick } from "./pick";
 import { hydrated, SESSION_COOKIE, sessionHeader, signedIn } from "./session";
 
 // The real signed-in routes, as the in-memory account from src/lib/supabase/fake-account.ts. See docs/e2e-session.md.
@@ -232,7 +233,7 @@ signedIn.describe("signed in", () => {
     await page.getByLabel("Capture anything").press("Enter");
     await openBlock(chip);
     await details.getByRole("button", { name: /^Repeat:/ }).click();
-    await details.getByLabel("Repeat", { exact: true }).selectOption("daily");
+    await pick(details, "How often", "Every day");
     await expect(details.getByRole("status").filter({ hasText: /^Repeats every day/ })).toBeVisible();
 
     await page.goto("/today");

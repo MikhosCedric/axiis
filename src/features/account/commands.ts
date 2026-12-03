@@ -1,6 +1,6 @@
 // zod/mini: the settings sections import this module's constants, and classic zod ships every locale with it.
 import * as z from "zod/mini";
-import { AREA_COLORS } from "@/domain/area-color";
+import { AREA_COLORS, nextAreaColor } from "@/domain/area-color";
 import type { AreaId } from "@/domain/item";
 import { idSchema } from "@/domain/item-schema";
 import type { AreasRepo } from "@/lib/areas/repo";
@@ -75,10 +75,20 @@ const archivedClash = async (repo: AreasRepo, name: string, except?: AreaId): Pr
 const nameHeld = async (repo: AreasRepo, name: string, except?: AreaId): Promise<ActionResult> =>
   (await archivedClash(repo, name, except)) ?? { ok: false, error: taken((await holder(repo, name, except))?.name ?? name) };
 
-export async function addArea(repo: AreasRepo, rawName: unknown): Promise<ActionResult> {
+/** An area added: its id, so the screen that asked can file something in it at once. */
+export type AddAreaResult = { ok: true; id: AreaId } | { ok: false; error: string };
+
+/**
+ * Adds an area after the last one. With no colour given it takes the next one no live area wears
+ * (`nextAreaColor`), so a new area is told apart from the start; null asks for None.
+ */
+export async function addArea(repo: AreasRepo, rawName: unknown, rawColor?: unknown): Promise<AddAreaResult> {
   const name = nameSchema.safeParse(rawName);
   if (!name.success) return { ok: false, error: NAME_ERROR };
-  return attempt(async () => {
+  const color = rawColor === undefined ? undefined : colorSchema.safeParse(rawColor);
+  if (color && !color.success) return { ok: false, error: "That colour is not one Axiis offers." };
+  let id: AreaId | null = null;
+  const result = await attempt(async () => {
     const areas = await repo.list();
     const clash = areas.find((a) => sameName(a.name, name.data));
     if (clash) return { ok: false, error: taken(clash.name) };
@@ -87,8 +97,10 @@ export async function addArea(repo: AreasRepo, rawName: unknown): Promise<Action
     if (areas.length >= AREA_LIMIT) {
       return { ok: false, error: `Axiis keeps up to ${AREA_LIMIT} areas. Remove or archive one to make room.` };
     }
-    await repo.create(name.data);
+    const chosen = color ? color.data : nextAreaColor(areas.map((a) => a.color));
+    id = (await repo.create(name.data, chosen)).id;
   }, () => nameHeld(repo, name.data));
+  return result.ok && id !== null ? { ok: true, id } : result.ok ? { ok: false, error: NOT_SAVED } : result;
 }
 
 export async function renameArea(repo: AreasRepo, rawId: unknown, rawName: unknown): Promise<ActionResult> {

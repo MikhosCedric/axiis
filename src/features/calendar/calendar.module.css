@@ -208,11 +208,15 @@
   pointer-events: none;
 }
 
-/* A block: the area's colour as a soft tint, ink on top. `--tint` is set inline; none is plain ink. */
+/*
+ * A block: the area's colour as a fill, ink on top, so the area reads at a glance as a calendar's colour does.
+ * `--tint` is set inline; none is plain ink. 24% by day and 38% by night keep Ink titles above 5.6:1 and the
+ * time (`.meta`) above 4.6:1 on every area colour.
+ */
 .block,
 .chip {
   --tint: var(--ink);
-  --wash: light-dark(color-mix(in srgb, var(--tint) 17%, var(--sheet)), color-mix(in srgb, var(--tint) 30%, var(--sheet)));
+  --wash: light-dark(color-mix(in srgb, var(--tint) 24%, var(--sheet)), color-mix(in srgb, var(--tint) 38%, var(--sheet)));
   background: var(--wash);
   color: var(--ink);
   border-radius: 6px;
@@ -321,7 +325,7 @@
 }
 
 .meta {
-  color: color-mix(in srgb, var(--ink) 78%, var(--wash));
+  color: color-mix(in srgb, var(--ink) 86%, var(--wash));
   font-variant-numeric: tabular-nums;
 }
 
