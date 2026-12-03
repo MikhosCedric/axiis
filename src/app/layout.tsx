@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import { ClockProvider } from "@/components/shell/clock-context";
 import { HydratedMark } from "@/components/shell/hydrated-mark";
+import { TitleKeeper } from "@/components/shell/title-keeper";
 import { DENSITY_COOKIE, readDensity, readWeekStart, THEME_COOKIE, WEEK_START_COOKIE } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import { WeekStartProvider } from "@/components/shell/week-start-context";
@@ -73,6 +74,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ClockProvider clock={clock}>
           <WeekStartProvider start={weekStart}>{children}</WeekStartProvider>
         </ClockProvider>
+        <TitleKeeper />
         <HydratedMark />
       </body>
     </html>
