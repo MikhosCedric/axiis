@@ -51,4 +51,8 @@ export const WORDS: [string, string][] = [
     "Calendar feed",
     "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
   ],
+  [
+    "Weekly review",
+    "Six short steps at /review (G then R, or the link on the Week): what you finished, what is left over, the Inbox, what is due in the next two weeks, the coming week by day, then done. [ and ] step back and on.",
+  ],
 ];

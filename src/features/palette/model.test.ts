@@ -24,7 +24,7 @@ const row = (n: number, over: Partial<SearchRow> = {}): SearchRow => ({
 
 describe("paletteSections", () => {
   it("offers every page, then the Guide, when nothing is typed", () => {
-    expect(labels("   ")).toEqual({ go: ["Today", "Week", "Month", "Inbox", "Due", "Done", "Lists", "Notes", "Tags", "Search", "Settings", "Help", "Guide"] });
+    expect(labels("   ")).toEqual({ go: ["Today", "Week", "Month", "Inbox", "Due", "Done", "Lists", "Notes", "Tags", "Weekly review", "Search", "Settings", "Help", "Guide"] });
   });
 
   it("puts the pages visited lately before every page when nothing is typed, and names each page's G key", () => {
@@ -43,6 +43,7 @@ describe("paletteSections", () => {
     ]);
     expect(sections[1].commands.find((c) => c.label === "Inbox")).toMatchObject({ go: "i" });
     expect(sections[1].commands.find((c) => c.label === "Search")).toMatchObject({ go: "s" });
+    expect(sections[1].commands.find((c) => c.label === "Weekly review")).toMatchObject({ go: "r", href: "/review" });
     expect(paletteSections("garden", today, "24", idle, null, recent).map((s) => s.id)).not.toContain("recent");
   });
 
