@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ESTIMATE_MAX, ESTIMATE_MIN, takesEstimate } from "@/domain/estimate";
 import { repeats, type AreaId, type Item, type ItemId, type ItemPatch, type LocalDate, type Schedule } from "@/domain/item";
 import { idSchema } from "@/domain/item-schema";
 import { occurrenceKey, parseItemKey, type OccurrenceKey, type ParsedItemKey } from "@/domain/item-key";
@@ -106,19 +107,20 @@ export async function loadDetail(
   const r = item.recurrence;
   const seriesId: ItemId | null =
     found.kind === "virtual" ? found.series.id : r.kind === "series" ? found.item.id : r.kind === "override" ? r.seriesId : null;
-  const [areas, subtasks, parent, series, known, overrides] = await Promise.all([
+  const [areas, subtasks, parent, series, known, overrides, estimates] = await Promise.all([
     repo.listAreas(),
     policy.kind === "holds-subtasks" && found.kind === "stored" ? repo.listChildren(found.item.id) : [],
     policy.kind === "is-subtask" ? repo.get(policy.parentId) : null,
     found.kind === "virtual" ? found.series : found.item.recurrence.kind === "override" ? seriesOf(repo, found.item) : null,
     repo.listTags(),
     seriesId ? repo.listOverrides("0001-01-01" as LocalDate, "9999-12-31" as LocalDate, seriesId) : [],
+    repo.estimatesReady(),
   ]);
   const owner = series?.id ?? found.item.id;
   const on = byName((await repo.tagsForItems([owner as ItemId]))[owner] ?? []).map((t) => t.name);
   const today = toLocalDate(now, timeZone);
   const skipped = overrides.flatMap((o) => (o.status === "dropped" && o.recurrence.kind === "override" ? [o.recurrence.originalOn] : []));
-  return buildDetail({ item, series, areas, subtasks, parent, timeZone, clock, today, skipped, tags: { on, known: byUse(known), colors: tagColors(known) } });
+  return buildDetail({ item, series, areas, subtasks, parent, timeZone, clock, today, skipped, tags: { on, known: byUse(known), colors: tagColors(known) }, estimates });
 }
 
 export async function renameItem(
@@ -237,6 +239,24 @@ export async function setDue(repo: ItemsRepo, rawId: unknown, rawOn: unknown): P
     if (!takesDue(item)) return { ok: false, error: "Only a task or checklist that does not repeat has a due date." };
     if (item.dueOn !== on) await repo.update(id, { dueOn: on });
   });
+}
+
+const estimateSchema = z.number().int().min(ESTIMATE_MIN).max(ESTIMATE_MAX).nullable();
+
+/**
+ * Sets how long a task or checklist is expected to take, in minutes, or clears it with null. On something that
+ * repeats, "This one" or "All of them" as for its other fields.
+ */
+export async function setEstimate(repo: ItemsRepo, rawKey: unknown, rawMinutes: unknown, timeZone: string, rawScope?: unknown): Promise<ActionResult> {
+  const minutes = estimateSchema.safeParse(rawMinutes);
+  if (!minutes.success) return { ok: false, error: "An estimate is from 1 minute to 24 hours." };
+  const key = parseItemKey(rawKey);
+  if (!key) return { ok: false, error: MISSING };
+  if (!(await repo.estimatesReady())) return { ok: false, error: NOT_SAVED };
+  const found = await resolveKey(repo, key, timeZone).catch(() => null);
+  if (!found) return { ok: false, error: MISSING };
+  if (!takesEstimate(found.item)) return { ok: false, error: "Only a task or checklist has an estimate." };
+  return saveTo(repo, rawKey, rawScope, timeZone, { estimateMinutes: minutes.data });
 }
 
 const typeSchema = z.enum(TYPE_CHOICES);
