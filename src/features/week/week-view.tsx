@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, type ReactNode } from "react";
+import { REVIEW_PATH } from "@/features/review/model";
 import { CalendarBar } from "@/components/shell/calendar-bar";
 import { PageHeader } from "@/components/shell/page-header";
 import { TitleBar } from "@/components/shell/title-bar";
@@ -107,7 +109,14 @@ function WeekPage({
         bar
         inline
         heading={<CalendarBar span="week" date={days[0]} from={from} today={today} titleId="week-title" />}
-        controls={<GuideButton topics={WEEK_GUIDE} />}
+        controls={
+          <>
+            <Link href={REVIEW_PATH} className="rounded px-1 text-[13px] text-ink-2 tap-y hover:text-ink hover:underline">
+              Weekly review
+            </Link>
+            <GuideButton topics={WEEK_GUIDE} />
+          </>
+        }
         capture={<CaptureField inline captureAction={capture} screenStatus={ctx.status} />}
       >
         <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" title={summary}>
