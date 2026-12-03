@@ -5,7 +5,7 @@ import { MotionList } from "@/components/motion-list";
 import { quickItem } from "@/features/actions/quick-item";
 import { renameKey, useQuick } from "@/features/actions/context";
 import { RenameField, RowActions, rowProps } from "@/features/actions/row-actions";
-import { AreaLabel } from "@/components/area-mark";
+import { AreaMark } from "@/components/area-mark";
 import { ProgressLine } from "@/components/progress-line";
 import { useClock } from "@/components/shell/clock-context";
 import type { Area, LocalDate, ShownItem } from "@/domain/item";
@@ -28,14 +28,14 @@ export function GlanceLine({ glance, scope }: { glance: DayGlance; scope?: strin
   );
 }
 
-/** When an entry happens, in words: "now, until 15:00", "16:00 to 17:00", "at 18:00", "any time". */
+/** When an entry happens, in words: "Now, until 15:00", "16:00 to 17:00", "18:00" for a task, "Any time". */
 function whenWords(entry: TodayEntry, timeZone: string, clock: ReturnType<typeof useClock>) {
   const s = entry.item.schedule;
   if (s.kind !== "timed") return "Any time";
   const from = formatClock(s.start, timeZone, clock);
   const to = formatClock(s.end, timeZone, clock);
   if (entry.state === "live") return `Now, until ${to}`;
-  return entry.item.type === "event" ? `${from} to ${to}` : `At ${from}`;
+  return entry.item.type === "event" ? `${from} to ${to}` : from;
 }
 
 /** The one line the strip says on a phone: "Now: Inbox · next: Call the landlord 12:00". */
@@ -51,7 +51,7 @@ function stripWords(entries: TodayEntry[], timeZone: string, clock: ReturnType<t
 
 /**
  * The next one to three things on today, each with its done tick. The calm top of Today: what to do now,
- * not everything there is.
+ * not everything there is. A small label over one line a row: the tick, the title, then when, at the row's end.
  */
 export function NextUp({
   entries,
@@ -77,7 +77,7 @@ export function NextUp({
   if (entries.length === 0) return null;
   const titleOf = (e: TodayEntry) => quick?.patched(e.item.id)?.title ?? e.item.title;
   return (
-    <section aria-labelledby="next-up-h" className="side-part mb-4 max-w-[720px] rail:mb-7 @min-[57.5rem]/page:px-4 @min-[57.5rem]/page:py-3.5">
+    <section aria-labelledby="next-up-h" className="side-part mb-4 max-w-[720px] rail:mb-6 @min-[57.5rem]/page:px-4 @min-[57.5rem]/page:pt-3 @min-[57.5rem]/page:pb-1.5">
       {/* A phone: one line that opens the card, so the grid starts high on the screen. */}
       <button
         type="button"
@@ -93,10 +93,10 @@ export function NextUp({
         </svg>
       </button>
       <div id={bodyId} className={open ? "" : "max-rail:hidden"}>
-      <h2 id="next-up-h" className="font-display text-lg leading-tight font-medium max-rail:mt-3">
+      <h2 id="next-up-h" className="text-[13px] font-semibold text-ink-2 max-rail:mt-3">
         Next up
       </h2>
-      <MotionList className="surface side-part overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0 mt-2.5 @min-[57.5rem]/page:px-0 @min-[57.5rem]/page:py-0">
+      <MotionList className="surface side-part mt-1.5 overflow-hidden px-3 [&_li:last-child]:border-b-0 @min-[57.5rem]/page:mt-0.5 @min-[57.5rem]/page:px-0">
         {entries.map((entry) => {
           const { item, state } = entry;
           const area = areas.find((a) => a.id === item.areaId);
@@ -110,29 +110,37 @@ export function NextUp({
               key={item.id}
               data-next={item.id}
               {...rowProps(quick, qi, hooks)}
-              className="group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto]"
+              className="group/row @container/next relative grid min-h-11 grid-cols-[48px_minmax(0,1fr)] items-center gap-x-1.5 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto]"
             >
-              <span className="-my-1 grid place-items-center">
+              <span className="grid place-items-center">
                 <DoneToggle type={item.type} title={title} done={state === "done"} justDone={justDone === item.id} onToggle={() => onToggleDone(item)} />
               </span>
-              <div className="min-w-0">
+              {/* One line: the title (cut short with an ellipsis), then its due mark, area and when at the end. Read in
+                  source order (title, when, due, area). In a narrow row the area shows as its dot, its name kept for
+                  screen readers; where even that cannot share a line with 5rem of title, the rest wraps under it. */}
+              <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
                 {quick?.renaming === renameKey("next-up", item.id) ? (
-                  <RenameField item={qi} className="font-medium" />
+                  <RenameField item={qi} className="min-w-0 flex-[1_1_5rem] font-medium" />
                 ) : (
                 <button
                   type="button"
                   data-quick-focus
                   onClick={() => onSelect(item.id)}
-                  className={`cursor-pointer rounded text-left tap-y break-words hover:underline ${state === "live" ? "font-bold text-ink" : "font-medium text-ink"}`}
+                  className={`min-w-0 flex-[1_1_5rem] cursor-pointer truncate rounded text-left tap-y hover:underline ${state === "live" ? "font-bold text-ink" : "font-medium text-ink"}`}
                 >
                   {title}
                 </button>
                 )}
-                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-3">
-                  <span className={`tabular ${state === "live" ? "font-semibold text-accent" : ""}`}>{whenWords(entry, timeZone, clock)}</span>
+                <span className="ml-auto flex flex-none items-center gap-x-3 text-xs text-ink-3">
+                  <span className={`order-last tabular ${state === "live" ? "font-semibold text-accent" : ""}`}>{whenWords(entry, timeZone, clock)}</span>
                   {item.dueOn && <DueMark dueOn={item.dueOn} today={date} />}
-                  {area && <AreaLabel name={area.name} color={area.color} />}
-                </p>
+                  {area && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <AreaMark color={area.color} />
+                      <span className="sr-only @min-[26rem]/next:not-sr-only">{area.name}</span>
+                    </span>
+                  )}
+                </span>
               </div>
               <RowActions item={qi} hooks={hooks} className="quick-over" />
             </li>
