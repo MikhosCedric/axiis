@@ -3,13 +3,14 @@ import { DONE_PATH } from "@/features/done/model";
 import { DUE_PATH } from "@/features/due/model";
 import { LISTS_PATH } from "@/features/lists/model";
 import { MONTH_PATH } from "@/features/month/model";
+import { REVIEW_PATH } from "@/features/review/model";
 import { TAGS_PATH } from "@/features/tags/model";
 
 /** The side panel's headings, in the order they stand (ADR-0004). */
 export const PLACE_GROUPS = ["Calendar", "Tasks", "Library"] as const;
 export type PlaceGroup = (typeof PLACE_GROUPS)[number];
 
-export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "done" | "search" | "settings";
+export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "done" | "review" | "search" | "settings";
 
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
@@ -130,6 +131,18 @@ export const PLACES: readonly Place[] = [
     goAlias: "#",
     also: ["labels"],
     here: under(TAGS_PATH),
+  },
+  // Kept off the panel: the Week links to it quietly, and the palette and G R reach it.
+  {
+    id: "review",
+    label: "Weekly review",
+    href: REVIEW_PATH,
+    hint: "Look back, tidy up, plan the week",
+    group: null,
+    tab: false,
+    go: "r",
+    also: ["review", "weekly", "plan the week", "left over"],
+    here: at(REVIEW_PATH),
   },
   { id: "search", label: "Search", href: "/search", hint: "Find any task or note", group: null, tab: false, go: "s", also: ["find"], here: at("/search") },
   {
