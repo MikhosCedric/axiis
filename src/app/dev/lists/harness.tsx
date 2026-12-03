@@ -6,7 +6,7 @@ import { useClock } from "@/components/shell/clock-context";
 import { loadDetail } from "@/features/detail/commands";
 import { DetailSheet, MissingItem } from "@/features/detail/detail-sheet";
 import type { DetailActions, DetailView } from "@/features/detail/model";
-import { loadLists } from "@/features/lists/commands";
+import { loadLists, setChecklistArchived } from "@/features/lists/commands";
 import { ListsView } from "@/features/lists/lists-view";
 import type { ListsData } from "@/features/lists/model";
 import {
@@ -85,6 +85,12 @@ export function ListsHarness({ empty, itemId }: { empty: boolean; itemId: string
     return saved(await reorderChecklists(store.repo, ids));
   }
 
+  async function archived(id: string, on: boolean): Promise<ActionResult> {
+    await pause();
+    if (settings.failing) return { ok: false, error: FAILED };
+    return saved(await setChecklistArchived(store.repo, id, on));
+  }
+
   const current = loaded && loaded.key === itemId ? loaded : null;
   const detail = current ? (
     current.view ? (
@@ -110,7 +116,15 @@ export function ListsHarness({ empty, itemId }: { empty: boolean; itemId: string
           Make every save fail
         </label>
       </div>
-      {data && <ListsView data={data} detail={detail} capture={capture} setDone={setDone} reorder={reorder} />}
+      {data && <ListsView
+          data={data}
+          detail={detail}
+          capture={capture}
+          setDone={setDone}
+          reorder={reorder}
+          archive={(id) => archived(id, true)}
+          unarchive={(id) => archived(id, false)}
+        />}
     </>
   );
 }

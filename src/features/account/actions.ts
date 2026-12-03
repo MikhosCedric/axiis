@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/features/today/commands";
 import {
   addArea,
+  archiveArea,
   deleteAccount,
   moveArea,
   removeArea,
@@ -16,6 +17,7 @@ import {
   restoreArea,
   scheduleDeletion,
   setAreaColor,
+  unarchiveArea,
   undoDeletion,
 } from "./commands";
 
@@ -45,6 +47,14 @@ export async function removeAreaAction(id: string): Promise<ActionResult> {
 
 export async function restoreAreaAction(id: string): Promise<ActionResult> {
   return refreshed(await restoreArea(await getAreasRepo(), id));
+}
+
+export async function archiveAreaAction(id: string): Promise<ActionResult> {
+  return refreshed(await archiveArea(await getAreasRepo(), id));
+}
+
+export async function unarchiveAreaAction(id: string): Promise<ActionResult> {
+  return refreshed(await unarchiveArea(await getAreasRepo(), id));
 }
 
 export async function moveAreaAction(id: string, direction: string): Promise<ActionResult> {

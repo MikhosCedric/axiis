@@ -1,4 +1,7 @@
 import { quickItem } from "@/features/actions/quick-item";
+import type { ItemId } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
+import type { ActionResult } from "@/features/today/commands";
 import type { Clock } from "@/lib/clock";
 import { repeats } from "@/domain/item";
 import { displayTitle } from "@/features/notes/model";
@@ -8,8 +11,8 @@ import type { ListsData } from "./model";
 
 /** Every checklist with its progress, open first. Lines are counted in one read for all of them. */
 export async function loadLists(repo: ItemsRepo, timeZone: string, clock: Clock): Promise<ListsData> {
-  const [items, areas] = await Promise.all([repo.listChecklists(), repo.listAreas()]);
-  const counts = await repo.childCounts(items.map((i) => i.id));
+  const [items, areas, archived] = await Promise.all([repo.listChecklists(), repo.listAreas(), repo.listArchivedChecklists()]);
+  const counts = await repo.childCounts([...items, ...(archived ?? [])].map((i) => i.id));
   const areaOf = new Map(areas.map((a) => [a.id as string, a]));
   return {
     rows: items.map((item) => ({
@@ -26,5 +29,28 @@ export async function loadLists(repo: ItemsRepo, timeZone: string, clock: Clock)
       progress: repeats(item) ? null : (counts[item.id] ?? { done: 0, total: 0 }),
     })),
     full: items.length >= LISTS_LIMIT,
+    archived: archived && archived.map((item) => ({ id: item.id, title: displayTitle(item), progress: counts[item.id] ?? { done: 0, total: 0 } })),
   };
+}
+
+const MISSING = "That checklist is not here any more.";
+
+/**
+ * Archives a top-level checklist, or brings one back with `archived: false`. It leaves Lists and every
+ * view for the Archived section, lines and all, and stays in Search. A repeating one is refused: its
+ * times would leave with it. Asking twice changes nothing.
+ */
+export async function setChecklistArchived(repo: ItemsRepo, rawId: unknown, archived: boolean): Promise<ActionResult> {
+  const id = idSchema.safeParse(rawId);
+  if (!id.success) return { ok: false, error: MISSING };
+  try {
+    const item = await repo.get(id.data as ItemId);
+    if (!item || item.type !== "checklist" || item.parentId !== null) return { ok: false, error: MISSING };
+    if (item.recurrence.kind !== "none") return { ok: false, error: "A repeating checklist cannot be archived. Stop it repeating first." };
+    if ((await repo.listArchivedChecklists()) === null) return { ok: false, error: "Archiving is not ready yet. Try again later." };
+    await repo.setArchived(item.id, archived);
+    return { ok: true };
+  } catch {
+    return { ok: false, error: "That did not save. Try again." };
+  }
 }

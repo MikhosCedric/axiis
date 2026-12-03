@@ -1,6 +1,7 @@
 import type { Area, AreaId, DayRange, Item, ItemId, ItemPatch, NewItem } from "@/domain/item";
 import { sameTag, type Tag, type TagId, type TagName } from "@/domain/tag";
 import {
+  ARCHIVED_LIMIT,
   BEHIND_LIMIT,
   DONE_LIMIT,
   DUE_LIMIT,
@@ -64,6 +65,28 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
     async listAreas() {
       return areas;
     },
+    async listAreaSets() {
+      return { active: await repo.listAreas(), archived: archiveMissing ? null : [] };
+    },
+    async listArchivedChecklists() {
+      if (archiveMissing) return null;
+      return items
+        .filter((i) => archived.has(i.id) && i.type === "checklist" && i.parentId === null)
+        .sort((a, b) => archived.get(b.id)!.getTime() - archived.get(a.id)!.getTime())
+        .slice(0, ARCHIVED_LIMIT);
+    },
+    async listInAreas(areaIds) {
+      return items
+        .filter((i) => i.areaId !== null && areaIds.includes(i.areaId) && i.parentId === null && i.recurrence.kind !== "override" && i.status !== "dropped")
+        .sort((a, b) => RANK[a.status] - RANK[b.status] || b.createdAt.getTime() - a.createdAt.getTime())
+        .slice(0, ARCHIVED_LIMIT);
+    },
+    async setArchived(id, on) {
+      const item = items.find((i) => i.id === id && i.parentId === null);
+      if (!item) return;
+      if (on) archived.set(id, new Date());
+      else archived.delete(id);
+    },
     async estimatesReady() {
       return schema.estimates;
     },
@@ -113,13 +136,13 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
         .slice(0, RANGE_LIMIT);
     },
     async listSeries() {
-      return items
+      return shown()
         .filter((i) => i.recurrence.kind === "series")
         .slice(0, MAX_SERIES)
         .map((i) => ({ ...i, body: null }));
     },
     async listInbox() {
-      return items
+      return shown()
         .filter(
           (i) =>
             i.schedule.kind === "unscheduled" &&
@@ -131,20 +154,20 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
         .slice(0, INBOX_LIMIT);
     },
-    async countInbox() {
-      return items.filter((i) => i.schedule.kind === "unscheduled" && i.parentId === null && i.recurrence.kind === "none" && i.status === "open" && i.type !== "note").length;
+    async countInbox(except = []) {
+      return shown().filter((i) => !(i.areaId !== null && except.includes(i.areaId)) && i.schedule.kind === "unscheduled" && i.parentId === null && i.recurrence.kind === "none" && i.status === "open" && i.type !== "note").length;
     },
-    async countDueByToday(today) {
-      return items.filter((i) => i.dueOn !== null && i.dueOn <= today && i.parentId === null && i.recurrence.kind === "none" && i.type !== "note" && i.status === "open").length;
+    async countDueByToday(today, except = []) {
+      return shown().filter((i) => !(i.areaId !== null && except.includes(i.areaId)) && i.dueOn !== null && i.dueOn <= today && i.parentId === null && i.recurrence.kind === "none" && i.type !== "note" && i.status === "open").length;
     },
     async listChecklists() {
-      return items
+      return shown()
         .filter((i) => i.type === "checklist" && i.parentId === null && i.recurrence.kind !== "override" && i.status !== "dropped")
         .sort((a, b) => RANK[a.status] - RANK[b.status] || a.position - b.position || b.createdAt.getTime() - a.createdAt.getTime())
         .slice(0, LISTS_LIMIT);
     },
     async listDue(doneSince) {
-      return items
+      return shown()
         .filter(
           (i) =>
             i.dueOn !== null &&
@@ -157,7 +180,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
         .slice(0, DUE_LIMIT);
     },
     async listDone(limit, before) {
-      return items
+      return shown()
         .filter(
           (i) =>
             i.status === "done" &&
@@ -178,7 +201,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
     },
     async listBehind(range) {
       const startOf = (i: Item) => (i.schedule.kind === "timed" ? i.schedule.start.getTime() : i.schedule.kind === "day" ? Date.parse(`${i.schedule.on}T00:00:00Z`) : 0);
-      return items
+      return shown()
         .filter(
           (i) =>
             i.status === "open" &&
@@ -319,7 +342,11 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
       return moved.length;
     },
   };
-  const single = () => items.filter((i) => i.recurrence.kind !== "series");
+  // Archived items leave every list read but `get`, `listChildren` and the archive's own.
+  const archived = new Map<ItemId, Date>();
+  let archiveMissing = false;
+  const shown = () => items.filter((i) => !archived.has(i.id));
+  const single = () => shown().filter((i) => i.recurrence.kind !== "series");
   // Soft-deleted rows leave `items`, but the database keeps them.
   let deleted = 0;
   const trash: Item[] = [];
@@ -345,6 +372,12 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
     itemTags,
     /** Soft-deleted items, which `restore` brings back. */
     trash,
+    /** Archived item ids, with when. */
+    archived,
+    /** Acts as a database without migration 0020: the archive reads answer null. */
+    withoutArchive() {
+      archiveMissing = true;
+    },
     /** Puts tags on an item directly, for arranging a test. */
     tag(itemId: ItemId, ...names: string[]) {
       for (const name of names) link(itemId, name as TagName);

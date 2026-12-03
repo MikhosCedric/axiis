@@ -38,8 +38,32 @@ export type ChildCount = { total: number; done: number };
 /** An item in the recently deleted list, with when it was deleted. */
 export type DeletedItem = { item: Item; deletedAt: Date };
 
+/**
+ * The user's live areas, split by archive. `archived` is null while the database has no
+ * archive yet (migration 0020), and every archive control then hides itself.
+ */
+export type AreaSets = { active: Area[]; archived: Area[] | null };
+
+/** Most archived checklists, or items of archived areas, one read returns. */
+export const ARCHIVED_LIMIT = 200;
+
 export interface ItemsRepo {
+  /** Live areas that are not archived, ordered by position. */
   listAreas(): Promise<Area[]>;
+  /** Live areas, archived ones apart, each ordered by position. One read. */
+  listAreaSets(): Promise<AreaSets>;
+  /**
+   * Archived top-level checklists, most recently archived first, at most `ARCHIVED_LIMIT`, or null
+   * while the database has no archive (migration 0020).
+   */
+  listArchivedChecklists(): Promise<Item[] | null>;
+  /**
+   * Live top-level items in any of `areaIds`, notes included and dropped ones left out, open first,
+   * then newest, at most `ARCHIVED_LIMIT`: what an archived area holds.
+   */
+  listInAreas(areaIds: readonly string[]): Promise<Item[]>;
+  /** Archives a live top-level item now, or brings it back with false. Every other read leaves archived items out, `get` aside. */
+  setArchived(id: ItemId, archived: boolean): Promise<void>;
   /**
    * Whether the account has ever stored an item of any type or status, soft-deleted
    * ones included. One row is read at most.
@@ -84,14 +108,14 @@ export interface ItemsRepo {
    * belong to no series. At most `INBOX_LIMIT`, newest first.
    */
   listInbox(): Promise<Item[]>;
-  /** How many rows `listInbox` matches, past its cap, read as a count with no rows. */
-  countInbox(): Promise<number>;
+  /** How many rows `listInbox` matches, past its cap, read as a count with no rows. Items in `exceptAreas` are not counted. */
+  countInbox(exceptAreas?: readonly string[]): Promise<number>;
   /**
    * How many open, top-level, non-note items outside any series are due on or
    * before `today` (a local date): what the Week and Month call due. Counted by
-   * the database, past `DUE_LIMIT`.
+   * the database, past `DUE_LIMIT`. Items in `exceptAreas` are not counted.
    */
-  countDueByToday(today: LocalDate): Promise<number>;
+  countDueByToday(today: LocalDate, exceptAreas?: readonly string[]): Promise<number>;
   /**
    * Live top-level checklists, with or without a schedule, that are not
    * dropped. A repeating one comes once, as its series; overrides are left
