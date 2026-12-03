@@ -1,5 +1,6 @@
 import { quickItem } from "@/features/actions/quick-item";
-import { idSchema, type ItemId } from "@/domain/item";
+import type { ItemId } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import type { ActionResult } from "@/features/today/commands";
 import type { Clock } from "@/lib/clock";
 import { repeats } from "@/domain/item";
