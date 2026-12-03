@@ -104,9 +104,43 @@ signedIn.describe("settings", () => {
     await page.getByRole("group", { name: "Reminders" }).getByRole("button", { name: "Off" }).click();
     await expect(page.getByText("Reminders are off.")).toBeVisible();
     expect((await context.cookies()).find((c) => c.name === "reminders")?.value).toBe("off");
-    // The refresh after the choice streams the title back in; axe reads the page once it is there.
-    await expect(page).toHaveTitle(/Settings/);
-    await expect.poll(() => axe(page)).toEqual([]);
+    expect(await axe(page)).toEqual([]);
+  });
+
+  signedIn("the page keeps its title while refreshes overlap", async ({ page }) => {
+    // Next can draw no head while two refreshes overlap, until a retry lands; TitleKeeper holds the title.
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/settings");
+    await hydrated(page);
+    await page.evaluate(() => {
+      const w = window as unknown as { seenTitles: string[] };
+      w.seenTitles = [];
+      const sample = () => {
+        w.seenTitles.push(document.title);
+        requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    for (const gap of [0, 20, 100]) {
+      await page.evaluate(async (gap) => {
+        const { router } = (window as unknown as { next: { router: { refresh(): void } } }).next;
+        for (let i = 0; i < 4; i++) {
+          router.refresh();
+          await new Promise((done) => setTimeout(done, gap));
+        }
+      }, gap);
+      await page.waitForLoadState("networkidle");
+    }
+    const seen = await page.evaluate(() => (window as unknown as { seenTitles: string[] }).seenTitles);
+    expect(seen.length).toBeGreaterThan(10);
+    expect([...new Set(seen)]).toEqual(["Settings · Axiis"]);
+
+    // React takes the kept title back: the next page names itself, with one title in the head.
+    await page.getByRole("navigation", { name: "Primary" }).first().getByRole("link", { name: /^Inbox\b/ }).click();
+    await expect(page).toHaveTitle("Inbox · Axiis");
+    await expect(page.locator("head title")).toHaveCount(1);
+    expect(errors).toEqual([]);
   });
 
   signedIn("merging a tag says what changes, moves its items, and a page filtered by it says it is gone", async ({ page }) => {
