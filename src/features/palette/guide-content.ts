@@ -52,6 +52,10 @@ export const WORDS: [string, string][] = [
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   [
+    "Calendar feed",
+    "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
+  ],
+  [
     "Weekly review",
     "Six short steps at /review (G then R, or the link on the Week): what you finished, what is left over, the Inbox, what is due in the next two weeks, the coming week by day, then done. [ and ] step back and on.",
   ],

@@ -13,6 +13,7 @@ import {
   readTheme,
   REMINDERS_COOKIE,
   THEME_COOKIE,
+  TZ_COOKIE,
 } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import {
@@ -28,16 +29,39 @@ import {
 } from "@/features/account/actions";
 import { getDeletionDay } from "@/features/account/deletion-day";
 import { SettingsView } from "@/features/account/settings-view";
-import { deleteTagAction, mergeTagsAction, previewMergeAction, renameTagAction, setTagColorAction } from "@/features/tags/actions";
+import {
+  deleteTagAction,
+  mergeTagsAction,
+  previewMergeAction,
+  renameTagAction,
+  setTagColorAction,
+} from "@/features/tags/actions";
 import { loadTagIndex } from "@/features/tags/commands";
-import { deleteTemplateAction, renameTemplateAction } from "@/features/templates/actions";
+import {
+  deleteTemplateAction,
+  renameTemplateAction,
+} from "@/features/templates/actions";
 import { getTemplates } from "@/features/templates/server";
 import { getAreasRepo } from "@/lib/areas";
 import { getItemsRepo } from "@/lib/items";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
+import {
+  createFeedLinkAction,
+  turnOffFeedAction,
+} from "@/features/feed/actions";
+import { getFeedStatus } from "@/lib/feed";
+import { resolveTimeZone } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Settings" };
+
+const dayMonth = (at: Date, timeZone: string) =>
+  new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  }).format(at);
 
 async function signedInEmail(): Promise<string | null> {
   const fake = await getFakeAccount();
@@ -50,28 +74,60 @@ async function signedInEmail(): Promise<string | null> {
 export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
-  const [email, areas, tags, deletesOn, deleted, templates] = await Promise.all([
-    signedInEmail(),
-    getAreasRepo().then((repo) => repo.list()),
-    loadTagIndex(items),
-    getDeletionDay(),
-    // Only a count for the Recently deleted line; a failed read leaves the line without it.
-    items.listDeleted().then(
-      (rows) => rows.length,
-      () => null,
-    ),
-    getTemplates(),
-  ]);
-  const desktop = saved.get(DESKTOP_COOKIE)?.value === "1" ? { reminders: readReminders(saved.get(REMINDERS_COOKIE)?.value) } : null;
+  const [email, areas, tags, deletesOn, deleted, templates, feedStatus] =
+    await Promise.all([
+      signedInEmail(),
+      getAreasRepo().then((repo) => repo.list()),
+      loadTagIndex(items),
+      getDeletionDay(),
+      // Only a count for the Recently deleted line; a failed read leaves the line without it.
+      items.listDeleted().then(
+        (rows) => rows.length,
+        () => null,
+      ),
+      getTemplates(),
+      getFeedStatus(),
+    ]);
+  const zone = resolveTimeZone(saved.get(TZ_COOKIE)?.value);
+  const feed =
+    feedStatus === null
+      ? null
+      : {
+          state:
+            feedStatus.kind === "on"
+              ? { on: true as const, since: dayMonth(feedStatus.since, zone) }
+              : { on: false as const },
+          actions: { create: createFeedLinkAction, turnOff: turnOffFeedAction },
+        };
+  const desktop =
+    saved.get(DESKTOP_COOKIE)?.value === "1"
+      ? { reminders: readReminders(saved.get(REMINDERS_COOKIE)?.value) }
+      : null;
 
   return (
     <SettingsView
       email={email}
       areas={areas}
-      areaActions={{ add: addAreaAction, rename: renameAreaAction, remove: removeAreaAction, restore: restoreAreaAction, move: moveAreaAction, color: setAreaColorAction }}
+      areaActions={{
+        add: addAreaAction,
+        rename: renameAreaAction,
+        remove: removeAreaAction,
+        restore: restoreAreaAction,
+        move: moveAreaAction,
+        color: setAreaColorAction,
+      }}
       tags={tags}
-      tagActions={{ rename: renameTagAction, remove: deleteTagAction, color: setTagColorAction, merging: { preview: previewMergeAction, merge: mergeTagsAction } }}
-      deletion={{ schedule: scheduleDeletionAction, undo: undoDeletionAction, deleteNow: deleteAccountAction }}
+      tagActions={{
+        rename: renameTagAction,
+        remove: deleteTagAction,
+        color: setTagColorAction,
+        merging: { preview: previewMergeAction, merge: mergeTagsAction },
+      }}
+      deletion={{
+        schedule: scheduleDeletionAction,
+        undo: undoDeletionAction,
+        deleteNow: deleteAccountAction,
+      }}
       deletesOn={deletesOn}
       theme={readTheme(saved.get(THEME_COOKIE)?.value)}
       density={readDensity(saved.get(DENSITY_COOKIE)?.value)}
@@ -81,7 +137,16 @@ export default async function SettingsPage() {
       colorHint={saved.get(COLOR_HINT_COOKIE)?.value !== "off"}
       deletedCount={deleted}
       desktop={desktop}
-      templates={templates && { list: templates, actions: { rename: renameTemplateAction, remove: deleteTemplateAction } }}
+      templates={
+        templates && {
+          list: templates,
+          actions: {
+            rename: renameTemplateAction,
+            remove: deleteTemplateAction,
+          },
+        }
+      }
+      feed={feed}
     />
   );
 }
