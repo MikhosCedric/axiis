@@ -9,6 +9,7 @@ import { SettingsView } from "@/features/account/settings-view";
 import { deleteTag, loadTagIndex, mergeTags, previewMerge, renameTag, setTagColor } from "@/features/tags/commands";
 import type { TagActions } from "@/features/tags/tags-section";
 import type { ActionResult } from "@/features/today/commands";
+import { newFeedToken } from "@/features/feed/token";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { harnessTagHref, store as tagStore } from "../tags/store";
@@ -88,6 +89,18 @@ export function SettingsHarness() {
   }
 
   const [deletesOn, setDeletesOn] = useState<string | null>(null);
+  const feedActions = {
+    async create() {
+      await pause();
+      if (failing) return { ok: false as const, error: "The link was not made. Try again." };
+      return { ok: true as const, token: newFeedToken() };
+    },
+    async turnOff(): Promise<ActionResult> {
+      await pause();
+      return failing ? { ok: false, error: "The link is still on. Try again." } : { ok: true };
+    },
+  };
+
   function fakeSchedule(day: string | null) {
     return async (): Promise<ActionResult> => {
       await pause();
@@ -109,6 +122,7 @@ export function SettingsHarness() {
         tagHref={harnessTagHref}
         deletion={{ schedule: fakeSchedule("Friday 6 November"), undo: fakeSchedule(null), deleteNow: fakeDelete }}
         deletesOn={deletesOn}
+        feed={{ state: { on: false }, actions: feedActions }}
       />
       <aside className="mx-4 mb-10 max-w-[640px] border-t border-rule pt-4 text-ink-2 rail:mx-9">
         <p>
