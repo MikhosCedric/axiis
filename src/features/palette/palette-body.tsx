@@ -36,11 +36,16 @@ import { capturedLine } from "@/features/today/capture-syntax";
 import type { ActionResult, CaptureResult } from "@/features/today/commands";
 import { TITLE_MAX } from "@/features/today/model";
 import { describeItemAction, restOfTodayAction } from "./actions";
+import { insertTemplateAction } from "@/features/templates/actions";
+import type { InsertTemplateResult } from "@/features/templates/commands";
+import { useTemplates } from "@/features/templates/context";
+import { dayPageDate, insertedLine } from "@/features/templates/model";
 import {
   actedLine,
   actSections,
   areaSection,
   commandSections,
+  templateSection,
   findQuery,
   findStatus,
   leadsWithMatch,
@@ -82,6 +87,8 @@ export type PaletteActions = {
   unskip: (key: string) => Promise<ActionResult>;
   /** What is still to do today, which the rest-of-today command moves to tomorrow. */
   restOfToday: () => Promise<RestItem[]>;
+  /** Makes a fresh copy of a template, planned for `day` when given. Without it, templates are not offered. */
+  insertTemplate?: (id: string, day?: string) => Promise<InsertTemplateResult>;
 };
 
 const serverActions: PaletteActions = {
@@ -99,6 +106,7 @@ const serverActions: PaletteActions = {
   restore: restoreItemsAction,
   unskip: restoreOccurrenceAction,
   restOfToday: restOfTodayAction,
+  insertTemplate: insertTemplateAction,
 };
 const SEARCH_DELAY_MS = 180;
 /** What the empty palette suggests typing. */
@@ -174,10 +182,16 @@ export function PaletteBody({
   }, [actions]);
 
   const [display, setDisplay] = useState(() => readDisplay(weekStart));
+  // Null until the account has the templates table, and in a harness that passes no insert.
+  const shownTemplates = useTemplates();
+  const templates = actions.insertTemplate ? shownTemplates : null;
   const sections = target
     ? actSections(input, target)
     : withAreas(
-        withAreas(paletteSections(input, today, clock, find, selected, recent, weekStart, areas), commandSections(input, display)),
+        withAreas(paletteSections(input, today, clock, find, selected, recent, weekStart, areas), [
+          ...templateSection(input, templates),
+          ...commandSections(input, display),
+        ]),
         areaSection(input, areas, { pathname, query }),
       );
   const commands = sections.flatMap((s) => s.commands);
@@ -367,6 +381,10 @@ export function PaletteBody({
       setting(r.setting);
       return;
     }
+    if (r.do === "template") {
+      fromTemplate(r.id);
+      return;
+    }
     setNote("Saving");
     const failed = () => setNote("That change did not save. Try again.");
     actions.restOfToday().then(async (rows) => {
@@ -386,6 +404,16 @@ export function PaletteBody({
       if (tellNews(news, undo)) onClose();
       else setNote(news);
     }, failed);
+  }
+
+  /** A fresh copy of a template: planned for the day a Day page shows, else with no day. */
+  function fromTemplate(id: string) {
+    setNote("Saving");
+    const day = dayPageDate(pathname) ?? undefined;
+    actions.insertTemplate!(id, day).then(
+      (result) => setNote(result.ok ? insertedLine(result, today) : result.error),
+      () => setNote("That template was not added. Try again."),
+    );
   }
 
   /** A display switch, kept on this device the way Settings keeps it. The Week and the Month are drawn from the cookie, so the page is drawn again. */

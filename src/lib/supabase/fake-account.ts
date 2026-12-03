@@ -7,6 +7,7 @@ import { memoryFeed } from "@/lib/feed/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
+import { fakeTemplatesRepo } from "@/lib/templates/fake";
 import {
   addDays,
   instantAt,
@@ -527,6 +528,7 @@ export type FakeAccountKind =
   | "review"
   | "palette"
   | "feed"
+  | "templates"
   | "archive"
   | "habits";
 
@@ -546,7 +548,10 @@ function createAccount(kind: FakeAccountKind) {
       ])
     : fakeAreasRepo(["Work", "Home", "Health"]);
   const items =
-    kind === "fixtures" || kind === "deletion" || kind === "settings"
+    kind === "fixtures" ||
+    kind === "deletion" ||
+    kind === "settings" ||
+    kind === "templates"
       ? fixtures()
       : kind === "feed"
         ? feedFixtures(new Date())
@@ -602,6 +607,7 @@ function createAccount(kind: FakeAccountKind) {
     if (i.type === "note")
       notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
+  const templates = fakeTemplatesRepo();
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
@@ -659,6 +665,15 @@ function createAccount(kind: FakeAccountKind) {
         created_at: at(created),
         updated_at: at(created),
       })),
+    templates: () =>
+      templates.rows.map((t) => ({
+        id: t.id,
+        name: t.name,
+        kind: t.kind,
+        payload: t.payload,
+        created_at: at(t.createdAt),
+        updated_at: at(t.updatedAt),
+      })),
   };
   const readExport: PageReader = async (table, from, to) =>
     tables[table]().slice(from, to + 1);
@@ -669,6 +684,7 @@ function createAccount(kind: FakeAccountKind) {
     items: fake.repo,
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
+    templates: templates.repo,
     deletion: memoryDeletionPort(),
     feed: memoryFeed({
       items: () => items,

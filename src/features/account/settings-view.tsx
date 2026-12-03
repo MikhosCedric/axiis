@@ -1,16 +1,33 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import type { Area } from "@/domain/item";
-import type { ClockSetting, Density, StartPage, Theme } from "@/components/shell/cookies";
+import type {
+  ClockSetting,
+  Density,
+  StartPage,
+  Theme,
+} from "@/components/shell/cookies";
 import type { WeekStart } from "@/features/week/week-of";
 import type { Clock } from "@/lib/clock";
 import type { TagSummary } from "@/domain/tag";
 import { Kbd } from "@/features/palette/guide";
 import { HELP_KEY } from "@/features/palette/shortcuts";
-import { FeedSection, type FeedActions, type FeedSectionState } from "@/features/feed/feed-section";
+import {
+  FeedSection,
+  type FeedActions,
+  type FeedSectionState,
+} from "@/features/feed/feed-section";
 import { TagsSection, type TagActions } from "@/features/tags/tags-section";
+import type { TemplateSummary } from "@/domain/template-name";
+import {
+  TemplatesSection,
+  type TemplateActions,
+} from "@/features/templates/templates-section";
 import { AreasSection, type AreaActions } from "./areas-section";
-import { DeleteAccountSection, type DeletionActions } from "./delete-account-section";
+import {
+  DeleteAccountSection,
+  type DeletionActions,
+} from "./delete-account-section";
 import { DesktopSection } from "./desktop-section";
 import { DisplaySection } from "./display-section";
 import { SectionIndex, type SettingsPart } from "./section-index";
@@ -18,10 +35,15 @@ import { SectionIndex, type SettingsPart } from "./section-index";
 export const EXPORT_PATH = "/settings/export";
 
 /** The page's parts, in order. A row of links under the heading; from 1180px a sticky index beside the page. */
-function partsOf(desktop: boolean, feed: boolean): SettingsPart[] {
+function partsOf(
+  desktop: boolean,
+  templates: boolean,
+  feed: boolean,
+): SettingsPart[] {
   return [
     { id: "areas", name: "Areas" },
     { id: "tags", name: "Tags" },
+    ...(templates ? [{ id: "templates", name: "Templates" }] : []),
     { id: "display", name: "Display" },
     ...(feed ? [{ id: "calendar-feed", name: "Calendar feed" }] : []),
     ...(desktop ? [{ id: "desktop", name: "Desktop app" }] : []),
@@ -29,7 +51,8 @@ function partsOf(desktop: boolean, feed: boolean): SettingsPart[] {
   ];
 }
 
-const row = "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 border-b border-rule-soft py-2.5 pointer-coarse:min-h-11";
+const row =
+  "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 border-b border-rule-soft py-2.5 pointer-coarse:min-h-11";
 const rowLink = "font-medium text-ink underline-offset-2 hover:underline";
 
 /** How many items wait in Recently deleted, in words. */
@@ -56,6 +79,7 @@ export function SettingsView({
   startPage = "today",
   deletedCount = null,
   desktop = null,
+  templates = null,
   feed = null,
 }: {
   email: string | null;
@@ -83,14 +107,17 @@ export function SettingsView({
   deletedCount?: number | null;
   /** In the desktop app, its settings as saved on this device; null on the web, where the section is not shown. */
   desktop?: { reminders: boolean } | null;
+  /** The account's templates and how to change them; null hides the section (no templates table yet). */
+  templates?: {
+    list: readonly TemplateSummary[];
+    actions: TemplateActions;
+  } | null;
   /** The calendar feed link and its actions; null hides the section (before migration 0017, or when it cannot be read). */
   feed?: { state: FeedSectionState; actions: FeedActions } | null;
 }) {
-  const parts = partsOf(desktop !== null, feed !== null);
+  const parts = partsOf(desktop !== null, templates !== null, feed !== null);
   return (
-    <div
-      className="max-w-[640px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8 min-[1180px]:grid min-[1180px]:mx-auto min-[1180px]:max-w-[968px] min-[1180px]:grid-cols-[10rem_minmax(0,1fr)] min-[1180px]:gap-x-12"
-    >
+    <div className="max-w-[640px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8 min-[1180px]:grid min-[1180px]:mx-auto min-[1180px]:max-w-[968px] min-[1180px]:grid-cols-[10rem_minmax(0,1fr)] min-[1180px]:gap-x-12">
       <header className="min-[1180px]:col-span-2">
         <BackLink />
         <h1 className="mt-2 headline">Settings</h1>
@@ -116,8 +143,23 @@ export function SettingsView({
           <TagsSection tags={tags} actions={tagActions} hrefFor={tagHref} />
         </div>
 
+        {templates && (
+          <div id="templates">
+            <TemplatesSection
+              templates={templates.list}
+              actions={templates.actions}
+            />
+          </div>
+        )}
+
         <div id="display">
-          <DisplaySection theme={theme} density={density} clock={clock} weekStart={weekStart} startPage={startPage} />
+          <DisplaySection
+            theme={theme}
+            density={density}
+            clock={clock}
+            weekStart={weekStart}
+            startPage={startPage}
+          />
         </div>
 
         {feed && (
@@ -134,7 +176,10 @@ export function SettingsView({
 
         <div id="your-data" className="space-y-12">
           <section aria-labelledby="your-data-heading">
-            <h2 id="your-data-heading" className="font-display text-xl font-medium">
+            <h2
+              id="your-data-heading"
+              className="font-display text-xl font-medium"
+            >
               Your data and help
             </h2>
             <ul className="mt-3 border-t border-rule">
@@ -154,7 +199,8 @@ export function SettingsView({
                   Recently deleted
                 </Link>
                 <span className="text-ink-2">
-                  Kept 30 days, each can be restored.{deletedCount !== null && <> {deletedWords(deletedCount)}</>}
+                  Kept 30 days, each can be restored.
+                  {deletedCount !== null && <> {deletedWords(deletedCount)}</>}
                 </span>
               </li>
               <li id="export" className={row}>
