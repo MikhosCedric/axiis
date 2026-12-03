@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { startTransition, useEffect, useId, useOptimistic, useRef, useState, useTransition, type FormEvent } from "react";
+import { AreaLabel } from "@/components/area-mark";
 import { ColorPicker, SwatchButton } from "@/components/color-picker";
 import { COLOR_HINT_COOKIE } from "@/components/shell/cookies";
 import { wantsColorNudge, type AreaColor } from "@/domain/area-color";
@@ -278,7 +279,7 @@ export function AreasSection({
           <ul aria-labelledby={`${prefix}-archived`} className="surface mt-2 overflow-hidden px-3 py-1 [&_li:last-child]:border-b-0">
             {shelf.map((area) => (
               <li key={area.id} className="flex items-center gap-3 border-b border-rule-soft py-1.5">
-                <span className="min-w-0 flex-1 truncate px-2 text-[15px] text-ink-2">{area.name}</span>
+                <AreaLabel name={area.name} color={area.color} className="flex-1 px-2 text-[15px] text-ink-2" />
                 <button
                   type="button"
                   aria-label={`Unarchive ${area.name}`}

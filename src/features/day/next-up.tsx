@@ -93,10 +93,11 @@ export function NextUp({
         </svg>
       </button>
       <div id={bodyId} className={open ? "" : "max-rail:hidden"}>
-      <h2 id="next-up-h" className="text-[13px] font-semibold text-ink-2 max-rail:mt-3">
+      {/* On a phone the line above already names the card, so the label is kept for screen readers only. */}
+      <h2 id="next-up-h" className="text-[13px] font-semibold text-ink-2 max-rail:sr-only">
         Next up
       </h2>
-      <MotionList className="surface side-part mt-1.5 overflow-hidden px-3 [&_li:last-child]:border-b-0 @min-[57.5rem]/page:mt-0.5 @min-[57.5rem]/page:px-0">
+      <MotionList className="surface side-part mt-1.5 max-rail:mt-2 overflow-hidden px-3 [&_li:last-child]:border-b-0 @min-[57.5rem]/page:mt-0.5 @min-[57.5rem]/page:px-0">
         {entries.map((entry) => {
           const { item, state } = entry;
           const area = areas.find((a) => a.id === item.areaId);

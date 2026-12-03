@@ -97,10 +97,11 @@ export function ReviewView({
       </nav>
 
       <section aria-labelledby="review-step" className="mt-6">
-        <p className="text-[13px] text-ink-3">
-          Step <span className="tabular">{at}</span> of <span className="tabular">{REVIEW_STEPS.length}</span>
+        {/* The step list above already numbers and marks the step, so the count is said, not shown twice. */}
+        <p className="sr-only">
+          Step {at} of {REVIEW_STEPS.length}
         </p>
-        <h2 id="review-step" ref={heading} tabIndex={-1} className="mt-1 font-display text-xl leading-[1.25] font-medium outline-none">
+        <h2 id="review-step" ref={heading} tabIndex={-1} className="font-display text-xl leading-[1.25] font-medium outline-none">
           {STEP_LABEL[step]}
         </h2>
         <StepBody data={data} today={today} nextWeek={nextWeek} choices={choices} />
