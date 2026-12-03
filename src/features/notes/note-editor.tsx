@@ -15,7 +15,6 @@ import type { NotesActions, NoteView } from "./model";
 import type { RefActions } from "./ref-menu";
 import { RichText } from "./rich-text";
 import { reach } from "@/lib/reach";
-import { useFitHeight } from "@/lib/use-fit-height";
 
 const EMPTY_DOC = { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -55,7 +54,6 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
   const areaFieldId = useId();
   const titleField = useRef<HTMLTextAreaElement>(null);
   const [refs] = useState<RefActions>(() => ({ noteId: note.id, search: actions.search, create: actions.create, link: actions.link }));
-  useFitHeight(titleField, title);
 
   useEffect(() => {
     if (!note.title && note.body === null) titleField.current?.focus();

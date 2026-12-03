@@ -4,7 +4,7 @@ import type { AreaId, Item, ItemId, ItemType } from "@/domain/item";
 import { toLocalDate } from "@/lib/dates";
 import type { ActionResult } from "@/features/today/commands";
 import { formatClock, type Clock } from "@/lib/clock";
-import { NOTES_LIMIT } from "@/lib/notes/repo";
+import { NOTES_LIMIT, SEARCH_MAX_PAGES } from "@/lib/notes/repo";
 import { refHref } from "./refs";
 
 /** Notes shown at first, and added by each "Show more". */
@@ -16,6 +16,20 @@ const MAX_PAGES = Math.floor(NOTES_LIMIT / NOTES_PAGE);
 export function readNotePages(raw: string | string[] | undefined): number {
   const n = Number(Array.isArray(raw) ? raw[0] : raw);
   return Number.isInteger(n) && n >= 1 ? Math.min(n, MAX_PAGES) : 1;
+}
+
+export const SEARCH_PAGE_PARAM = "pages";
+
+/** How many pages of search results the address asks for: one unless it names a whole number from 1, at most `SEARCH_MAX_PAGES`. */
+export function readSearchPages(raw: string | string[] | undefined): number {
+  const n = Number(Array.isArray(raw) ? raw[0] : raw);
+  return Number.isInteger(n) && n >= 1 ? Math.min(n, SEARCH_MAX_PAGES) : 1;
+}
+
+/** The line over search results: how many, and in what order. With words the best matches lead; with only tags, the newest edits. */
+export function searchCountLine(count: number, more: boolean, words: boolean): string {
+  const n = count === 1 ? "One result" : `${count} results`;
+  return `${n}${more ? " so far" : ""}, ${words ? "best matches first" : "most recently edited first"}`;
 }
 
 export type Created = { ok: true; id: string } | { ok: false; error: string };

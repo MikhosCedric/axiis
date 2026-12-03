@@ -31,6 +31,13 @@ const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
 /** Postgres's default name for `links`' `foreign key (user_id, from_id)` in migration 0001. */
 export const LINK_SOURCE_FK = "links_user_id_from_id_fkey";
 
+/** The most reads one "Show more" makes while tags thin out what each read finds. */
+const REST_READS = 10;
+
+/** The clamps `search_items` (migration 0021) puts on one call: at most 60 rows, from an offset of at most 300. */
+const RPC_MAX_LIMIT = 60;
+const RPC_MAX_OFFSET = 300;
+
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseNotesRepo implements NotesRepo {
   constructor(private readonly db: SupabaseClient) {}
@@ -74,9 +81,9 @@ export class SupabaseNotesRepo implements NotesRepo {
   }
 
   /**
-   * One call to `search_items` (migration 0016), which ranks by relevance and applies the tag filter in the
-   * database. Until that migration is applied the function is missing, and search falls back to the newest
-   * 30 matching edits, with the tags then checked on those hits only.
+   * One call to `search_items` (migration 0016, paged since 0021), which ranks by relevance and applies the tag
+   * filter in the database. Only the first three arguments are passed, which both versions take. Without the
+   * function, search falls back to the newest 30 matching edits, with the tags then checked on those hits only.
    */
   async search(query: string, options: { type?: ItemType; tags?: readonly string[] } = {}): Promise<SearchHit[]> {
     const tags = options.tags?.length ? [...options.tags] : null;
@@ -88,15 +95,79 @@ export class SupabaseNotesRepo implements NotesRepo {
   }
 
   private async searchByEdit(query: string, type: ItemType | undefined, tags: string[] | null): Promise<SearchHit[]> {
+    const result = await this.byEdit(query, type, []).limit(SEARCH_LIMIT);
+    const hits = unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+    return tags ? this.carryingAll(hits, tags) : hits;
+  }
+
+  /** Every live match but the `shown` ones, newest edit first (id breaks a tie, so pages hold still). */
+  private byEdit(query: string, type: ItemType | undefined, shown: readonly ItemId[]) {
     let request = this.db
       .from("items")
       .select(`${ITEM_COLUMNS},body_text`)
       .is("deleted_at", null)
       .textSearch("search", query, { type: "websearch", config: "simple" });
     if (type) request = request.eq("type", type);
-    const result = await request.order("updated_at", { ascending: false }).limit(SEARCH_LIMIT);
-    const hits = unwrap("search", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
-    return tags ? this.carryingAll(hits, tags) : hits;
+    if (shown.length) request = request.not("id", "in", `(${shown.join(",")})`);
+    return request.order("updated_at", { ascending: false }).order("id");
+  }
+
+  /**
+   * The ranked hits after the first page, from `search_items` with `p_limit` and `p_offset` (migration 0021), read
+   * in pages of at most 60 from offset 30, one row past what is needed so a full read says whether more are left.
+   * The function takes no offset past 300, so it stops there. Where the database still has the 0016 function (or
+   * none), PostgREST answers an unknown function and this pages by edit instead.
+   */
+  async searchRest(
+    query: string,
+    options: { type?: ItemType; tags?: readonly string[] },
+    shown: readonly ItemId[],
+    count: number,
+  ): Promise<{ hits: SearchHit[]; more: boolean }> {
+    const tags = options.tags?.length ? [...options.tags] : null;
+    const want = count + 1;
+    const hits: SearchHit[] = [];
+    let offset = SEARCH_LIMIT;
+    while (hits.length < want) {
+      if (offset > RPC_MAX_OFFSET) return { hits: hits.slice(0, count), more: true };
+      const limit = Math.min(RPC_MAX_LIMIT, want - hits.length);
+      const result = await this.db
+        .rpc("search_items", { p_query: query, p_type: options.type ?? null, p_tags: tags, p_limit: limit, p_offset: offset })
+        .select(`${ITEM_COLUMNS},body_text`);
+      if (result.error && MISSING_FUNCTION.has(result.error.code ?? "") && offset === SEARCH_LIMIT) return this.restByEdit(query, options.type, tags, shown, count);
+      const got = unwrap("searchRest", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+      hits.push(...got);
+      offset += got.length;
+      if (got.length < limit) break;
+    }
+    return { hits: hits.slice(0, count), more: hits.length > count };
+  }
+
+  /**
+   * Offset paging with a range over the matches by edit, leaving out the first page. Without tags that is one read
+   * of one more than asked for. Tags are checked on each read's hits, as the fallback does, so it reads on until it
+   * has enough or the matches run out (at most `REST_READS` reads).
+   */
+  private async restByEdit(
+    query: string,
+    type: ItemType | undefined,
+    tags: string[] | null,
+    shown: readonly ItemId[],
+    count: number,
+  ): Promise<{ hits: SearchHit[]; more: boolean }> {
+    const options = { type };
+    const size = Math.max(count + 1, SEARCH_LIMIT);
+    const hits: SearchHit[] = [];
+    let from = 0;
+    for (let read = 0; read < REST_READS; read++) {
+      const result = await this.byEdit(query, options.type, shown).range(from, from + (tags ? size : count + 1) - 1);
+      const got = unwrap("searchRest", result, (raw) => rows(raw).map((r) => searchHitFromRow(r, query)));
+      hits.push(...(tags ? await this.carryingAll(got, tags) : got));
+      from += got.length;
+      const exhausted = got.length < (tags ? size : count + 1);
+      if (hits.length > count || exhausted) return { hits: hits.slice(0, count), more: hits.length > count };
+    }
+    return { hits: hits.slice(0, count), more: true };
   }
 
   /** The hits carrying every named tag, themselves or through their series. */

@@ -14,7 +14,8 @@ import { reach } from "@/lib/reach";
 import { FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { QuickIcon } from "./icons";
 import type { QuickIconName } from "./icon-sprite";
-import { canDo, CLUSTER_ORDER, deleteKind, menuStep, moreEntries, type MoreEntry, type QuickAction, type QuickItem } from "./model";
+import type { LocalDate } from "@/domain/item";
+import { canDo, CLUSTER_ORDER, deleteKind, dueChoices, menuStep, moreEntries, rowDueNews, type MoreEntry, type QuickAction, type QuickItem } from "./model";
 import { focusTarget, rowEntries, useQuick, type OpenLayer, type Quick, type RowEntry } from "./context";
 import { ACTION_KEY, ACTION_LABEL } from "./cluster";
 import { backNews, deletedNews } from "./delete-news";
@@ -30,6 +31,8 @@ export default function Layer({ layer }: { layer: OpenLayer }) {
       return <ActionMenu quick={quick} layer={layer} onClosed={onClosed} />;
     case "plan":
       return <PlanPanel quick={quick} layer={layer} onClosed={onClosed} />;
+    case "due":
+      return <DuePanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "labels":
       return <LabelsPanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "delete":
@@ -45,6 +48,7 @@ type PanelProps = { quick: Quick; layer: OpenLayer; onClosed: (refocus: boolean)
 const MORE_LABEL: Record<MoreEntry, string> = {
   duplicate: "Duplicate",
   copy: "Copy as text",
+  due: "Due…",
   "make-event": "Make it an event",
   "make-task": "Make it a task",
   inbox: "Move to the Inbox",
@@ -56,6 +60,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
 const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   duplicate: "duplicate",
   copy: "copy",
+  due: "due",
   "make-event": "event",
   "make-task": "task",
   inbox: "inbox",
@@ -82,6 +87,7 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   };
   const more = (entry: MoreEntry) => {
     if (entry === "delete-all") return swap("delete-all");
+    if (entry === "due") return swap("due");
     quick.close(true);
     runMore(quick, item, entry, hooks.onOpen);
   };
@@ -96,7 +102,9 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
           run: () => act(a),
         }))
       : [];
-  const rest: Entry[] = moreEntries(item).filter((m) => (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText)).map((m, i) => ({
+  const offered = (m: MoreEntry) =>
+    (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText) && (m !== "due" || quick.actions.setDues);
+  const rest: Entry[] = moreEntries(item).filter(offered).map((m, i) => ({
     id: m,
     label: m === "delete-all" ? `${MORE_LABEL[m]}…` : MORE_LABEL[m],
     icon: MORE_ICON[m],
@@ -329,6 +337,74 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
           )}
         </form>
       )}
+    </Floating>
+  );
+}
+
+/** Today, Tomorrow, Next week or a picked day as the deadline, or none; the same choices the bar for many rows offers. */
+function DuePanel({ quick, layer, onClosed }: PanelProps) {
+  const { item } = layer;
+  const dateId = useId();
+  const [picked, setPicked] = useState("");
+  const today = quick.today;
+
+  function due(on: LocalDate | null) {
+    quick.close(true);
+    const set = quick.actions.setDues;
+    if (!set) return;
+    quick.batch([], async () => {
+      const result = await reach(set([{ id: item.key, on }]));
+      if (!result.ok) return { news: result.error };
+      const before = result.before;
+      if (before.length === 0) return { news: `${item.title} cannot have a due date.` };
+      return {
+        news: rowDueNews(item.title, on === null ? null : dayWords(on, today)),
+        undo: () =>
+          quick.batch([], async () => {
+            const back = await reach(set(before));
+            return { news: back.ok ? `${item.title} is back as it was.` : back.error };
+          }),
+      };
+    });
+  }
+
+  function submitDate(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const on = parseLocalDate(picked);
+    if (on) due(on);
+  }
+
+  return (
+    <Floating at={layer.at} label={`Due date for ${item.title}`} onClosed={onClosed} className="w-[min(320px,calc(100vw-32px))] p-3">
+      <p className={head}>Due by</p>
+      <div data-roving className="mt-2 flex flex-wrap gap-2">
+        {dueChoices(today).map((q) => (
+          <button key={q.label} type="button" className={choice} onClick={() => due(q.on)}>
+            {q.label}
+          </button>
+        ))}
+        <button type="button" className={choice} onClick={() => due(null)}>
+          No due date
+        </button>
+      </div>
+      <form onSubmit={submitDate} className="mt-3 flex items-center gap-2 border-t border-rule-soft pt-3">
+        <label htmlFor={dateId} className="text-[13px] text-ink-2">
+          Pick a day
+        </label>
+        <input
+          id={dateId}
+          type="date"
+          required
+          min={FIRST_DATE}
+          max={LAST_DATE}
+          value={picked}
+          onChange={(e) => setPicked(e.currentTarget.value)}
+          className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-2 text-ink tabular"
+        />
+        <button type="submit" className={choice} disabled={!picked}>
+          Set
+        </button>
+      </form>
     </Floating>
   );
 }

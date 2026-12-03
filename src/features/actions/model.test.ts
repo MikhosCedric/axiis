@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ItemId, LocalDate, VirtualItem } from "@/domain/item";
 import { makeItem } from "@/features/today/test-support";
-import { bulkWords, canDo, chosenWords, deleteKind, dueNews, menuStep, moreEntries, rowKeyAction, takesDueDate, type RowPress } from "./model";
+import { bulkWords, canDo, chosenWords, deleteKind, dueNews, menuStep, moreEntries, rowDueNews, rowKeyAction, takesDueDate, type RowPress } from "./model";
 import { quickItem, quickNote } from "./quick-item";
 
 describe("takesDueDate and dueNews", () => {
@@ -77,9 +77,24 @@ describe("what a row can do", () => {
   });
 
   it("offers a planned one-off the Inbox and an event, and an event a task", () => {
-    expect(moreEntries(task)).toEqual(["duplicate", "copy", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries(task)).toEqual(["duplicate", "copy", "due", "make-event", "inbox", "note", "open"]);
     expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "make-task", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "make-event", "note", "open"]);
+    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "due", "make-event", "note", "open"]);
+  });
+
+  it("offers Due… to whatever can carry a due date, and to nothing else", () => {
+    expect(moreEntries({ ...task, type: "checklist" })).toContain("due");
+    expect(moreEntries({ ...task, subtask: true })).toContain("due");
+    expect(moreEntries({ ...task, type: "event" })).not.toContain("due");
+    expect(moreEntries(note)).not.toContain("due");
+    expect(moreEntries({ ...task, series: "occurrence" })).not.toContain("due");
+    expect(moreEntries({ ...task, series: "series" })).not.toContain("due");
+  });
+
+  it("says what one row's due date is now", () => {
+    expect(rowDueNews("Rent", "tomorrow")).toBe("Rent is due tomorrow.");
+    expect(rowDueNews("Rent", "Friday 4 December")).toBe("Rent is due Friday 4 December.");
+    expect(rowDueNews("Rent", null)).toBe("Rent has no due date now.");
   });
 
   it("never offers an occurrence the Inbox, and offers it Delete every time", () => {

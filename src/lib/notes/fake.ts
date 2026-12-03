@@ -30,6 +30,23 @@ export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Dat
     updatedAt: i.updatedAt,
   });
   const byEdit = (a: Item, b: Item) => b.updatedAt.getTime() - a.updatedAt.getTime();
+  /** Every match, newest edit first: each query word in the title or body text, and every tag, carried or through its series. */
+  const matches = (query: string, { type, tags = [] }: { type?: Item["type"]; tags?: readonly string[] }) => {
+    const terms = queryTerms(query);
+    if (terms.length === 0) return [];
+    const carries = (id: string | null, name: string) =>
+      id !== null &&
+      (store.tagged?.itemTags ?? []).some((l) => l.itemId === id && store.tagged?.tags.some((t) => t.id === l.tagId && sameTag(t.name, name)));
+    const seriesOf = (i: Item) => (i.recurrence.kind === "override" ? i.recurrence.seriesId : null);
+    return store.items
+      .filter((i) => !type || i.type === type)
+      .filter((i) => tags.every((name) => carries(i.id, name) || carries(seriesOf(i), name)))
+      .filter((i) => {
+        const hay = `${i.title} ${store.bodyText.get(i.id) ?? ""}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      })
+      .sort(byEdit);
+  };
 
   return {
     async listNotes(limit = NOTES_LIMIT) {
@@ -79,23 +96,17 @@ export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Dat
       store.bodyText.set(id, bodyText);
       return toNote(i);
     },
-    async search(query, { type, tags = [] } = {}) {
-      const terms = queryTerms(query);
-      if (terms.length === 0) return [];
-      const carries = (id: string | null, name: string) =>
-        id !== null &&
-        (store.tagged?.itemTags ?? []).some((l) => l.itemId === id && store.tagged?.tags.some((t) => t.id === l.tagId && sameTag(t.name, name)));
-      const seriesOf = (i: Item) => (i.recurrence.kind === "override" ? i.recurrence.seriesId : null);
-      return store.items
-        .filter((i) => !type || i.type === type)
-        .filter((i) => tags.every((name) => carries(i.id, name) || carries(seriesOf(i), name)))
-        .filter((i) => {
-          const hay = `${i.title} ${store.bodyText.get(i.id) ?? ""}`.toLowerCase();
-          return terms.every((t) => hay.includes(t));
-        })
-        .sort(byEdit)
+    async search(query, options = {}) {
+      return matches(query, options)
         .slice(0, SEARCH_LIMIT)
         .map((item) => ({ item, snippet: snippetFor(store.bodyText.get(item.id) ?? "", query) }));
+    },
+    async searchRest(query, options, shown, count) {
+      const rest = matches(query, options).filter((i) => !shown.includes(i.id));
+      return {
+        hits: rest.slice(0, count).map((item) => ({ item, snippet: snippetFor(store.bodyText.get(item.id) ?? "", query) })),
+        more: rest.length > count,
+      };
     },
     async linksFor(itemId) {
       return store.links.flatMap((l) => {

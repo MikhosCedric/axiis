@@ -5,7 +5,7 @@ import type { AreaId, Item, ItemId } from "@/domain/item";
 import { idSchema } from "@/domain/item-schema";
 import { sameTag, type TagName } from "@/domain/tag";
 import type { ItemsRepo } from "@/lib/items/repo";
-import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type NotesRepo } from "@/lib/notes/repo";
+import { NOTES_LIMIT, SEARCH_LIMIT, SEARCH_MAX_PAGES, type LinkId, type NotesRepo } from "@/lib/notes/repo";
 import { saveFailure } from "@/lib/quota";
 import { parseItemId } from "@/features/detail/commands";
 import { splitTagTerms } from "@/features/tags/model";
@@ -185,8 +185,25 @@ async function carryingAll(items: ItemsRepo, names: readonly TagName[]): Promise
  * recently edited first.
  */
 export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone = "UTC"): Promise<SearchRow[]> {
+  return (await searchRows(notes, items, rawQuery, timeZone, null)).rows;
+}
+
+/** One page of search results or more, and whether "Show more" has anything left to show. */
+export type SearchPage = { rows: SearchRow[]; more: boolean };
+
+/**
+ * The search page with `pages` pages of results: the best `SEARCH_LIMIT` matches first, then the other matches,
+ * most recently edited first, `SEARCH_LIMIT` more for each page past the first. Only a full first page can have
+ * more behind it, so only then is the rest asked for. With only tags, every item carrying them is listed at once.
+ */
+export async function searchPage(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, pages: number, timeZone = "UTC"): Promise<SearchPage> {
+  return searchRows(notes, items, rawQuery, timeZone, pages);
+}
+
+/** With `pages` null (the palette and the link picker), only the best matches, and no read to ask whether more are left. */
+async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone: string, pages: number | null): Promise<SearchPage> {
   const query = parseQuery(rawQuery);
-  if (!query) return [];
+  if (!query) return { rows: [], more: false };
   const { text, tags } = splitTagTerms(query);
   const toRow = (item: Item, snippet: string): SearchRow => ({
     id: item.id,
@@ -197,22 +214,31 @@ export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: 
     href: hrefFor(item),
     quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
   });
-  let rows: SearchRow[];
-  if (tags.length === 0) rows = (await notes.search(query)).map(({ item, snippet }) => toRow(item, snippet));
-  // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
-  else if (text) rows = (await notes.search(text, { tags })).map(({ item, snippet }) => toRow(item, snippet));
-  else {
+  if (tags.length > 0 && !text) {
     const tagged = await carryingAll(items, tags);
-    rows = [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
+    const sorted = [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
+    return { rows: await withBacklinkCounts(notes, sorted), more: false };
   }
-  return withBacklinkCounts(notes, rows);
+  // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
+  const [words, options] = tags.length === 0 ? [query, {}] : [text, { tags }];
+  const best = await notes.search(words, options);
+  const rows = best.map(({ item, snippet }) => toRow(item, snippet));
+  if (pages === null || best.length < SEARCH_LIMIT) return { rows: await withBacklinkCounts(notes, rows), more: false };
+  const shownPages = Math.min(Math.max(1, Math.floor(pages) || 1), SEARCH_MAX_PAGES);
+  const rest = await notes.searchRest(words, options, best.map((h) => h.item.id), (shownPages - 1) * SEARCH_LIMIT);
+  const all = [...rows, ...rest.hits.map(({ item, snippet }) => toRow(item, snippet))];
+  return { rows: await withBacklinkCounts(notes, all), more: rest.more && shownPages < SEARCH_MAX_PAGES };
 }
 
-/** Adds "Linked from N" to the first rows when one bounded read can say; a failed or oversized read leaves them bare. */
+/** Adds "Linked from N" to the rows where a bounded read can say; a failed or oversized read leaves its rows bare. */
 async function withBacklinkCounts(notes: NotesRepo, rows: SearchRow[]): Promise<SearchRow[]> {
   if (rows.length === 0) return rows;
-  const counts = await notes.backlinkCounts(rows.slice(0, SEARCH_LIMIT).map((r) => r.id)).catch(() => null);
-  if (!counts) return rows;
+  // One bounded read per page of results, at most `SEARCH_MAX_PAGES`; a page whose read gives up keeps no counts.
+  const pages: SearchRow[][] = [];
+  for (let i = 0; i < rows.length && pages.length < SEARCH_MAX_PAGES; i += SEARCH_LIMIT) pages.push(rows.slice(i, i + SEARCH_LIMIT));
+  const found = await Promise.all(pages.map((page) => notes.backlinkCounts(page.map((r) => r.id)).catch(() => null)));
+  const counts = new Map<string, number>();
+  for (const page of found) for (const [id, n] of page ?? []) counts.set(id, n);
   return rows.map((r) => (counts.has(r.id) ? { ...r, linkedFrom: counts.get(r.id) } : r));
 }
 

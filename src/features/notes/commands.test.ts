@@ -14,11 +14,12 @@ import {
   parseQuery,
   saveNote,
   searchItems,
+  searchPage,
   unlinkItems,
 } from "./commands";
 import { BODY_MAX_BYTES } from "./doc";
-import { NOTES_PAGE, readNotePages } from "./model";
-import { NOTES_LIMIT } from "@/lib/notes/repo";
+import { NOTES_PAGE, readNotePages, readSearchPages, searchCountLine } from "./model";
+import { NOTES_LIMIT, SEARCH_MAX_PAGES } from "@/lib/notes/repo";
 
 const NOW = new Date("2026-10-06T12:00:00Z");
 const TZ = "Europe/Lisbon";
@@ -386,5 +387,89 @@ describe("search counts", () => {
     w.notes.backlinkCounts = async () => null;
     const rows = await searchItems(w.notes, w.items, "ferry");
     expect(rows[0].linkedFrom).toBeUndefined();
+  });
+
+  it("counts on every page Show more adds", async () => {
+    const hub = makeItem({ type: "note", title: "Hub" });
+    const many = Array.from({ length: 40 }, (_, i) => makeItem({ title: `Ferry ${i}`, updatedAt: new Date(Date.UTC(2026, 9, 1, 0, i)) }));
+    const w = world([hub, ...many]);
+    for (const m of many) await linkItems(w.notes, hub.id, m.id);
+    const page = await searchPage(w.notes, w.items, "ferry", 2);
+    expect(page.rows).toHaveLength(40);
+    expect(page.rows.every((r) => r.linkedFrom === 1)).toBe(true);
+  });
+});
+
+describe("searchPage", () => {
+  const at = (n: number) => new Date(Date.UTC(2026, 9, 1, 0, n));
+  /** `n` tasks matching "ferry", the later the number the newer the edit. */
+  function ferries(n: number) {
+    return world(Array.from({ length: n }, (_, i) => makeItem({ title: `Ferry ${i}`, updatedAt: at(i) })));
+  }
+  const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+
+  it("shows the best 30 and offers more when more match", async () => {
+    const w = ferries(75);
+    const one = await searchPage(w.notes, w.items, "ferry", 1);
+    expect(one.rows).toHaveLength(30);
+    expect(one.more).toBe(true);
+  });
+
+  it("pages the next 30 after the first, with none shown twice, until the matches run out", async () => {
+    const w = ferries(75);
+    const two = await searchPage(w.notes, w.items, "ferry", 2);
+    expect(two.rows).toHaveLength(60);
+    expect(two.more).toBe(true);
+    expect(new Set(ids(two.rows)).size).toBe(60);
+    const one = await searchPage(w.notes, w.items, "ferry", 1);
+    expect(ids(two.rows).slice(0, 30)).toEqual(ids(one.rows));
+    const three = await searchPage(w.notes, w.items, "ferry", 3);
+    expect(three.rows).toHaveLength(75);
+    expect(three.more).toBe(false);
+    expect(new Set(ids(three.rows)).size).toBe(75);
+    expect((await searchPage(w.notes, w.items, "ferry", 9)).rows).toHaveLength(75);
+  });
+
+  it("offers no more when exactly 30 match, or fewer", async () => {
+    const w = ferries(30);
+    expect(await searchPage(w.notes, w.items, "ferry", 1)).toMatchObject({ more: false });
+    const few = ferries(4);
+    expect(await searchPage(few.notes, few.items, "ferry", 1)).toMatchObject({ more: false });
+  });
+
+  it("keeps the tags on every page", async () => {
+    const w = ferries(70);
+    w.store.items.forEach((item, i) => i % 2 === 0 && w.tag(item.id, "trip"));
+    const two = await searchPage(w.notes, w.items, "ferry #trip", 2);
+    expect(two.rows).toHaveLength(35);
+    expect(two.more).toBe(false);
+    expect(two.rows.every((r) => Number(r.title.split(" ")[1]) % 2 === 0)).toBe(true);
+  });
+
+  it("reads a bad page count as one page, and an empty query as nothing", async () => {
+    const w = ferries(40);
+    expect((await searchPage(w.notes, w.items, "ferry", 0)).rows).toHaveLength(30);
+    expect((await searchPage(w.notes, w.items, "ferry", Number.NaN)).rows).toHaveLength(30);
+    expect(await searchPage(w.notes, w.items, "  ", 2)).toEqual({ rows: [], more: false });
+  });
+
+  it("asks for no more in the palette's search, which shows the best 30 only", async () => {
+    const w = ferries(40);
+    expect(await searchItems(w.notes, w.items, "ferry")).toHaveLength(30);
+  });
+
+  it("reads the page count from the address", () => {
+    expect(readSearchPages(undefined)).toBe(1);
+    expect(readSearchPages("3")).toBe(3);
+    expect(readSearchPages(["2", "5"])).toBe(2);
+    expect(readSearchPages("1.5")).toBe(1);
+    expect(readSearchPages("-2")).toBe(1);
+    expect(readSearchPages("999")).toBe(SEARCH_MAX_PAGES);
+  });
+
+  it("says how many and in what order", () => {
+    expect(searchCountLine(1, false, true)).toBe("One result, best matches first");
+    expect(searchCountLine(30, true, true)).toBe("30 results so far, best matches first");
+    expect(searchCountLine(4, false, false)).toBe("4 results, most recently edited first");
   });
 });
