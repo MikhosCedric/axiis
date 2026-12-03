@@ -3,7 +3,7 @@ import { cache } from "react";
 import { readWeekStart, TZ_COOKIE, WEEK_START_COOKIE } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import type { LocalDate } from "@/domain/item";
-import { getAreas } from "@/features/filter/server";
+import { getArchivedAreaIds, getAreas } from "@/features/filter/server";
 import { getReadRepo } from "@/lib/items";
 import { instantAt, parseLocalDate, resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { daySpan, loadOccurrences } from "@/lib/items/occurrences";
@@ -70,7 +70,8 @@ export const getReminders = cache(async () => reminderRows((await getDay(await g
 
 /** What waits in the Inbox, and how much is due today or earlier, for the badges on the places. Once per request. */
 export const getRailBadges = cache(async () => {
-  const repo = await getReadRepo();
-  const [inbox, due] = await Promise.all([repo.countInbox(), repo.countDueByToday(await getTodayDate())]);
+  const [repo, archived, today] = await Promise.all([getReadRepo(), getArchivedAreaIds(), getTodayDate()]);
+  // Items in an archived area are in no view, so the badges leave them out too.
+  const [inbox, due] = await Promise.all([repo.countInbox(archived), repo.countDueByToday(today, archived)]);
   return { inbox, due };
 });

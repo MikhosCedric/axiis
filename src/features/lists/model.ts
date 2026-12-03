@@ -25,7 +25,15 @@ export type ListsData = {
   rows: ListRow[];
   /** The read hit its cap, so older checklists may not be shown. */
   full: boolean;
+  /** Archived checklists, most recently archived first; null while the database has no archive, and the page then offers none. */
+  archived: ArchivedRow[] | null;
 };
+
+/** An archived checklist in the Archived section of Lists: enough to name it and bring it back. */
+export type ArchivedRow = { id: ItemId; title: string; progress: ChildCount };
+
+/** Whether a row on Lists can be archived: a checklist of its own, not a series, whose times would go with it. */
+export const archivable = (row: Pick<ListRow, "repeats">) => !row.repeats;
 
 export const LISTS_PATH = "/lists";
 

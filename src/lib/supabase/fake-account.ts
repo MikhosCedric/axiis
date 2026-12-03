@@ -527,6 +527,7 @@ export type FakeAccountKind =
   | "review"
   | "palette"
   | "feed"
+  | "archive"
   | "habits";
 
 function createAccount(kind: FakeAccountKind) {
@@ -551,19 +552,39 @@ function createAccount(kind: FakeAccountKind) {
         ? feedFixtures(new Date())
         : kind === "areas" || kind === "filters"
           ? areaFixtures(areas.rows)
-          : busy
-            ? busyFixtures(areas.rows, new Date())
-            : kind === "flows"
-              ? flowsFixtures()
-              : kind === "estimates"
-                ? estimatesFixtures()
-                : kind === "habits"
-                  ? habitsFixtures(new Date())
-                  : kind === "review"
-                    ? reviewFixtures(areas.rows)
-                    : [];
+          : kind === "archive"
+            ? [
+                ...areaFixtures(areas.rows),
+                makeItem({
+                  id: id(31),
+                  type: "checklist",
+                  title: "Winter coats",
+                  createdAt: created,
+                }),
+                makeItem({
+                  id: id(32),
+                  title: "Wool scarf",
+                  parentId: id(31),
+                  createdAt: created,
+                }),
+              ]
+            : busy
+              ? busyFixtures(areas.rows, new Date())
+              : kind === "flows"
+                ? flowsFixtures()
+                : kind === "review"
+                  ? reviewFixtures(areas.rows)
+                  : kind === "estimates"
+                    ? estimatesFixtures()
+                    : kind === "habits"
+                      ? habitsFixtures(new Date())
+                      : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
+  fake.repo.listAreaSets = async () => ({
+    active: await areas.repo.list(),
+    archived: await areas.repo.listArchived(),
+  });
   if (kind === "fixtures" || kind === "settings") fake.tag(id(1), "errands");
   if (kind === "flows") fake.tag(id(304), "errands");
   // A second tag on the settings account, for the merge test.
@@ -585,11 +606,12 @@ function createAccount(kind: FakeAccountKind) {
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
     areas: () =>
-      areas.rows.map((a) => ({
+      areas.rows.map(({ deletedAt, archivedAt, ...a }) => ({
         ...a,
         created_at: at(created),
         updated_at: at(created),
-        deleted_at: a.deletedAt && at(a.deletedAt),
+        deleted_at: deletedAt && at(deletedAt),
+        archived_at: archivedAt ? at(archivedAt) : null,
       })),
     items: () =>
       items.map((i) => ({
@@ -609,6 +631,9 @@ function createAccount(kind: FakeAccountKind) {
         created_at: at(i.createdAt),
         updated_at: at(i.updatedAt),
         deleted_at: null,
+        archived_at: fake.archived.has(i.id)
+          ? at(fake.archived.get(i.id)!)
+          : null,
       })),
     links: () =>
       notesStore.links.map((l) => ({

@@ -43,6 +43,7 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts; `feed` one item near today for e2e/calendar-feed.spec.ts; `habits` a daily habit for e2e/habits.spec.ts.
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `actions` and `palette` the busy week again, one each for
  * e2e/quick-actions.spec.ts and e2e/palette-actions.spec.ts, so their resets never meet across workers.
+ * `archive` the area fixtures and a checklist for e2e/archive.spec.ts.
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
@@ -66,6 +67,7 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
       kind === "review" ||
       kind === "palette" ||
       kind === "feed" ||
+      kind === "archive" ||
       kind === "habits"
         ? kind
         : "fixtures";

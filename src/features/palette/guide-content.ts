@@ -52,6 +52,10 @@ export const WORDS: [string, string][] = [
     "In a repeating task’s or checklist’s details: its last 14 times as dots, solid when done, hollow when not, dashed when skipped, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
   ],
   [
+    "Archived",
+    "Put away, not deleted, on every device. A checklist is archived from its More menu on Lists and waits under Archived at the foot of the page; an area is archived in Settings, and its items leave your views. Search still finds both. Hiding an area with its tick in the side panel is for this device only.",
+  ],
+  [
     "Calendar feed",
     "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
   ],
