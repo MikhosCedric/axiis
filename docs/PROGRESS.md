@@ -103,7 +103,9 @@ All of `0001` to `0015` are applied (checked 2026-12-01). Apply any new file in 
 - `0014_write_rate_counters` (2026-11-30): per-account counters, see Known gaps and risks
 - `0015_open_counts_by_area` (2026-11-30): `open_counts_by_area()` for the side panel's counts
 
-**Written, not applied:** `0016_search_rank` (`search_items()`: search hits by `ts_rank`, newest edit among equal ranks, 30 at most, with the `#tag` filter in the query; the app falls back to its old newest-first read until it is applied, so order does not matter).
+**Written, not applied (owner go-ahead needed):** `0017_calendar_feeds` (#217), `0018_item_estimates` (#218), `0019_templates` (#222), `0020_archive` (#219), `0021_search_paging` (#214). Each feature hides itself or falls back until its migration is applied. 0017 adds an anon-callable SECURITY DEFINER function (`calendar_feed_items`), so the advisor will warn once; that is intended.
+
+**Applied 2026-12-01:** `0016_search_rank` (`search_items()`: search hits by `ts_rank`, newest edit among equal ranks, 30 at most, with the `#tag` filter in the query; the app falls back to its old newest-first read until it is applied, so order does not matter).
 
 ## Overnight run, 2026-10-09 (owner away) and how to resume
 **Merged to `main`** (all green in CI): #32 migration `0005_hardening` plus list reads that leave out `body` and keep notes out of Today's waiting read; #33 per-request nonce Content-Security-Policy (every page now renders per request); #34 G-then-letter page shortcuts; #36 repo getters memoised per request and `vercel.json` pinning functions to `hnd1` (Tokyo, next to the Supabase project); #37 an e2e test that read the real date, plus a drag test that failed whenever the drop landed on the current half hour; #39 heading above the day and week controls on a phone; #41 docs; #42 `npm audit --omit=dev` in CI and Dependabot; #43 link-preview card, iOS icon and PNG install icons.
