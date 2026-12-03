@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
-import { EXPECTED_SCHEMA } from "../../../supabase/expected-schema";
+import { EXPECTED_SCHEMA } from "./expected-schema";
 import { checkHealth } from "./check";
 
 // Bodies as the hosted PostgREST really sends them to the anon key (checked against the project on 2026-12-03).

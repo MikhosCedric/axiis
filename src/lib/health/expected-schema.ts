@@ -1,7 +1,7 @@
 /**
  * What the deployed code reads from the database, checked by GET /api/health (src/lib/health/check.ts).
  *
- * When a migration in ./migrations adds a column, table or function that the app reads, add a line here in the
+ * When a migration in supabase/migrations adds a column, table or function that the app reads, add a line here in the
  * same pull request. Then /api/health answers 503 on any deploy whose database lacks it, which is how a
  * deploy that runs ahead of its migration shows up before a user opens the app.
  *

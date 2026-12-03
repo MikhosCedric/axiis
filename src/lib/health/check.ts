@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { EXPECTED_SCHEMA, expectationName, type SchemaExpectation } from "../../../supabase/expected-schema";
+import { EXPECTED_SCHEMA, expectationName, type SchemaExpectation } from "./expected-schema";
 
 /**
  * What GET /api/health answers. Probes go through the anon key with no session, so they touch no user's rows:
@@ -14,7 +14,7 @@ export type Health = {
   ok: boolean;
   db: "up" | "down" | "skipped";
   schema: "ok" | "missing" | "unknown" | "skipped";
-  /** Names from supabase/expected-schema.ts the database lacks, when `schema` is `missing`. */
+  /** Names from src/lib/health/expected-schema.ts the database lacks, when `schema` is `missing`. */
   missing?: string[];
   version: string;
 };

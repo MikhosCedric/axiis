@@ -4,7 +4,7 @@ import { checkHealth, type Health } from "@/lib/health/check";
 
 // Public and uncached, for an uptime monitor (docs/launch-checklist.md, "Monitoring"). The proxy skips this path
 // (its matcher in src/proxy.ts), so there is no session, no cookie and no auth redirect. The probes use the anon key
-// with no session and read no rows; the answer names only schema objects from supabase/expected-schema.ts.
+// with no session and read no rows; the answer names only schema objects from src/lib/health/expected-schema.ts.
 export const dynamic = "force-dynamic";
 
 const json = (body: Health) =>
