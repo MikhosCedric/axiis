@@ -20,8 +20,13 @@ export default async function MonthPage({ params, searchParams }: PageProps<"/mo
   const month = parseYearMonth((await params).ym);
   if (!month) notFound();
   const { itemId } = readDayQuery(await searchParams);
-  const filter = await getFilter(searchParams, false);
-  const today = await getTodayDate();
-  const [data, leftover] = await Promise.all([getMonth(month, filter), getLeftover(today, filter)]);
+  // The month's reads start beside the filter's, not after it.
+  const filtered = getFilter(searchParams, false);
+  const [data, filter, today, leftover] = await Promise.all([
+    getMonth(month, filtered),
+    filtered,
+    getTodayDate(),
+    Promise.all([getTodayDate(), filtered]).then(([today, f]) => getLeftover(today, f)),
+  ]);
   return <MonthView data={data} filter={filter} leftover={leftover} nav={<MonthNav month={data.month} today={today} />} detail={<DetailPanel itemId={itemId} />} />;
 }

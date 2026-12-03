@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { idSchema, type Item, type ItemId } from "@/domain/item";
+import type { Item, ItemId } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import type { ActionResult } from "@/features/today/commands";
 import { planOrder, type OrderEnd } from "@/lib/items/order";
 import { LISTS_LIMIT, type ItemsRepo } from "@/lib/items/repo";

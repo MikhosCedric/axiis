@@ -13,7 +13,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const query = parseQuery(params.q);
   const pages = readSearchPages(params[SEARCH_PAGE_PARAM]);
   const { rows, more } = query
-    ? await searchPage(await getNotesRepo(), await getItemsRepo(), query, pages, await getTimeZone())
+    ? await Promise.all([getNotesRepo(), getItemsRepo(), getTimeZone()]).then(([notes, items, timeZone]) => searchPage(notes, items, query, pages, timeZone))
     : { rows: [], more: false };
   return <SearchView query={query ?? ""} rows={rows} more={more} pages={pages} />;
 }

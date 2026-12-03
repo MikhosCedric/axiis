@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { planDateSchema } from "@/domain/item";
+import { planDateSchema } from "@/domain/item-schema";
 import { parseItemKey } from "@/domain/item-key";
 import { materialize } from "@/lib/items/occurrences";
 import type { ActionResult } from "@/features/today/commands";

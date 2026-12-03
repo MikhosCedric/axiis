@@ -1,7 +1,8 @@
 import { quickItem } from "@/features/actions/quick-item";
 import type { Clock } from "@/lib/clock";
 import { z } from "zod";
-import { idSchema, type AreaId, type Item, type ItemId } from "@/domain/item";
+import type { AreaId, Item, ItemId } from "@/domain/item";
+import { idSchema } from "@/domain/item-schema";
 import { sameTag, type TagName } from "@/domain/tag";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { NOTES_LIMIT, SEARCH_LIMIT, SEARCH_MAX_PAGES, type LinkId, type NotesRepo } from "@/lib/notes/repo";
