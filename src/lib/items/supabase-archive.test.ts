@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it } from "vitest";
 import type { ItemId } from "@/domain/item";
-import { SupabaseItemsRepo } from "./supabase-repo";
+import { estimateColumn, SupabaseItemsRepo } from "./supabase-repo";
 
 const AREA = "00000000-0000-4000-a000-000000000001";
 const SHELVED = "00000000-0000-4000-a000-000000000002";
@@ -60,6 +60,30 @@ describe("SupabaseItemsRepo and the archive (migration 0020)", () => {
     expect(await repo.listArchivedChecklists()).toBeNull();
     const sets = await repo.listAreaSets();
     expect(sets).toEqual({ active: [{ id: AREA, name: "Work", position: 1, color: null }], archived: null });
+  });
+
+  it("drops each missing column on its own when neither 0018 nor 0020 is applied", async () => {
+    estimateColumn.reset();
+    const selects: string[] = [];
+    const db = createClient("http://db.test", "anon", {
+      global: {
+        fetch: async (input) => {
+          const url = new URL(String(input));
+          selects.push(url.search);
+          const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+          if (url.search.includes("estimate_minutes")) return json({ code: "42703", message: "column items.estimate_minutes does not exist" }, 400);
+          if (url.search.includes("archived_at")) return json({ code: "42703", message: "column items.archived_at does not exist" }, 400);
+          return json([]);
+        },
+      },
+    });
+    const repo = new SupabaseItemsRepo(db);
+    expect(await repo.listInbox()).toEqual([]);
+    const last = selects.at(-1)!;
+    expect(last).not.toContain("estimate_minutes");
+    expect(last).not.toContain("archived_at");
+    expect(selects.length).toBeLessThanOrEqual(4);
+    estimateColumn.reset();
   });
 
   it("finds out from the areas read too", async () => {
