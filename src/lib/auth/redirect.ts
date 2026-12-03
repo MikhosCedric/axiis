@@ -26,6 +26,9 @@ function isPublicPath(pathname: string): boolean {
     pathname === "/auth" ||
     pathname.startsWith("/pwa-icon/") ||
     pathname.startsWith("/auth/") ||
+    // The calendar feed: a calendar app reads it with no session, and the secret in the path is the access check.
+    // The proxy matcher skips it already; this keeps it open if the matcher changes.
+    /^\/feed\/[^/]+\.ics$/.test(pathname) ||
     // Dev harness pages render fixtures only, and never exist in a normal production build.
     (devHarnessEnabled() && (pathname === "/dev" || pathname.startsWith("/dev/")))
   );
