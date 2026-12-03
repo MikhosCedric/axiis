@@ -5,7 +5,7 @@ import type { AreaId, Item, ItemId } from "@/domain/item";
 import { idSchema } from "@/domain/item-schema";
 import { sameTag, type TagName } from "@/domain/tag";
 import type { ItemsRepo } from "@/lib/items/repo";
-import { NOTES_LIMIT, type LinkId, type NotesRepo } from "@/lib/notes/repo";
+import { NOTES_LIMIT, SEARCH_LIMIT, SEARCH_MAX_PAGES, type LinkId, type NotesRepo } from "@/lib/notes/repo";
 import { saveFailure } from "@/lib/quota";
 import { parseItemId } from "@/features/detail/commands";
 import { splitTagTerms } from "@/features/tags/model";
@@ -156,23 +156,32 @@ async function carryingAll(items: ItemsRepo, names: readonly TagName[]): Promise
  * recently edited first.
  */
 export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone = "UTC"): Promise<SearchRow[]> {
+  return (await searchRows(notes, items, rawQuery, timeZone, null)).rows;
+}
+
+/** One page of search results or more, and whether "Show more" has anything left to show. */
+export type SearchPage = { rows: SearchRow[]; more: boolean };
+
+/**
+ * The search page with `pages` pages of results: the best `SEARCH_LIMIT` matches first, then the other matches,
+ * most recently edited first, `SEARCH_LIMIT` more for each page past the first. Only a full first page can have
+ * more behind it, so only then is the rest asked for. With only tags, every item carrying them is listed at once.
+ */
+export async function searchPage(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, pages: number, timeZone = "UTC"): Promise<SearchPage> {
+  return searchRows(notes, items, rawQuery, timeZone, pages);
+}
+
+/** With `pages` null (the palette and the link picker), only the best matches, and no read to ask whether more are left. */
+async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone: string, pages: number | null): Promise<SearchPage> {
   const query = parseQuery(rawQuery);
-  if (!query) return [];
+  if (!query) return { rows: [], more: false };
   const { text, tags } = splitTagTerms(query);
   // Search is where archived things still show, marked as such: read what is archived beside the search.
   const shelf = Promise.all([items.listAreaSets(), items.listArchivedChecklists()]).then(([sets, lists]) => ({
     areas: new Set<string>((sets.archived ?? []).map((a) => a.id)),
     lists: new Set<string>((lists ?? []).map((i) => i.id)),
   }));
-  const hits: Promise<{ item: Item; snippet: string }[]> =
-    tags.length === 0
-      ? notes.search(query)
-      : // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
-        text
-        ? notes.search(text, { tags })
-        : carryingAll(items, tags).then((tagged) => [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((item) => ({ item, snippet: "" })));
-  const [found, archived] = await Promise.all([hits, shelf]);
-  return found.map(({ item, snippet }) => {
+  const rowMaker = (archived: Awaited<typeof shelf>) => (item: Item, snippet: string): SearchRow => {
     const row: SearchRow = {
       id: item.id,
       type: item.type,
@@ -185,7 +194,21 @@ export async function searchItems(notes: NotesRepo, items: ItemsRepo, rawQuery: 
     const away =
       (item.areaId !== null && archived.areas.has(item.areaId)) || archived.lists.has(item.id) || (item.parentId !== null && archived.lists.has(item.parentId));
     return away ? { ...row, archived: true } : row;
-  });
+  };
+  if (tags.length > 0 && !text) {
+    const [tagged, archived] = await Promise.all([carryingAll(items, tags), shelf]);
+    const toRow = rowMaker(archived);
+    return { rows: [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, "")), more: false };
+  }
+  // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
+  const [words, options] = tags.length === 0 ? [query, {}] : [text, { tags }];
+  const [best, archived] = await Promise.all([notes.search(words, options), shelf]);
+  const toRow = rowMaker(archived);
+  const rows = best.map(({ item, snippet }) => toRow(item, snippet));
+  if (pages === null || best.length < SEARCH_LIMIT) return { rows, more: false };
+  const shownPages = Math.min(Math.max(1, Math.floor(pages) || 1), SEARCH_MAX_PAGES);
+  const rest = await notes.searchRest(words, options, best.map((h) => h.item.id), (shownPages - 1) * SEARCH_LIMIT);
+  return { rows: [...rows, ...rest.hits.map(({ item, snippet }) => toRow(item, snippet))], more: rest.more && shownPages < SEARCH_MAX_PAGES };
 }
 
 /** Connects two items. Already connected, in either direction, counts as done. */
