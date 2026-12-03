@@ -27,6 +27,7 @@ import { buildToday } from "@/features/today/model";
 import { formatClock } from "@/lib/clock";
 import { dayRangeFor, instantAt } from "@/lib/dates";
 import { exampleBlocks } from "./first-day";
+import { dayLoad, loadWords, overWords } from "./day-load";
 import { dayGlance } from "./glance";
 import { ProgressLine } from "@/components/progress-line";
 import type { DueSoonData } from "./due-soon";
@@ -234,6 +235,7 @@ function DayPage({
     [items, range, now],
   );
   const glance = useMemo(() => dayGlance(view, date, today, now), [view, date, today, now]);
+  const load = useMemo(() => (firstDay ? null : dayLoad(items, date, timeZone)), [firstDay, items, date, timeZone]);
 
   // An empty today with things waiting in the Inbox gets a nudge to pull some in.
   const waitingOpen = view.waiting.filter((e) => e.item.status === "open");
@@ -299,6 +301,12 @@ function DayPage({
         capture={<CaptureField inline={!firstDay} captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
+        {load && (
+          <p className="mt-1 text-[13px] text-ink-3 tabular" data-load>
+            {loadWords(load)}
+            {overWords(load) && <span className="block text-ink-2">{overWords(load)}.</span>}
+          </p>
+        )}
         <FilterChips filter={filter} className="mt-2.5" />
       </PageHeader>
 

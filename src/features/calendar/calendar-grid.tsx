@@ -6,11 +6,13 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { AreaLabel } from "@/components/area-mark";
 import { Floating } from "@/components/floating";
 import type { AreaColor } from "@/domain/area-color";
+import { estimateMark, estimateSpoken, takesEstimate } from "@/domain/estimate";
 import { repeats, type Area, type LocalDate, type ShownItem } from "@/domain/item";
 import { useQuick, type RowHooks } from "@/features/actions/context";
 import type { QuickItem } from "@/features/actions/model";
 import { quickItem } from "@/features/actions/quick-item";
 import { rowProps } from "@/features/actions/row-actions";
+import { columnWords, dayLoad } from "@/features/day/day-load";
 import { dayHref } from "@/features/day/nav";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { SameInInbox } from "@/features/inbox/same-in-inbox";
@@ -174,6 +176,11 @@ export function CalendarGrid({
   const layout = useMemo(() => layoutGrid({ days, items, timeZone, now, scale }), [days, items, timeZone, now, scale]);
   const nowAt = layout.now;
   const byId = useMemo(() => new Map(items.map((i) => [i.id as string, i])), [items]);
+  // Each column of a Week or three days says how full its day is; the Day page says it in its header instead.
+  const loads = useMemo(
+    () => (days.length > 1 && examples.length === 0 ? new Map(days.map((d) => [d, dayLoad(items, d, timeZone)])) : null),
+    [days, items, timeZone, examples.length],
+  );
   const areaOf = (item: ShownItem) => areas.find((a) => a.id === item.areaId) ?? null;
   /** The day a tray item is given from the keyboard, and where examples are drawn: today when it shows, else the first day. */
   const anchor = days.includes(today) ? today : days[0];
@@ -393,10 +400,13 @@ export function CalendarGrid({
     const count = childCounts[item.id];
     const due = state !== "done" && item.dueOn ? item.dueOn : null;
     const time = s ? (roomy ? range(s.start, s.end) : formatMinutes(s.start, clock)) : null;
-    const shown = [item.title, time, roomy && count && `${count.done}/${count.total}`, roomy && due && dueWords(due, today).words];
+    // An untimed task or checklist still open shows its estimate where the chip has room for it.
+    const estimate = !s && state !== "done" && takesEstimate(item) && item.estimateMinutes ? item.estimateMinutes : null;
+    const shown = [item.title, time, estimate && estimateMark(estimate), roomy && count && `${count.done}/${count.total}`, roomy && due && dueWords(due, today).words];
     const said = [
       s && !roomy && `to ${formatMinutes(s.end, clock)}`,
       !s && "any time",
+      estimate && estimateSpoken(estimate),
       formatDayHeading(day),
       areaOf(item)?.name ?? NO_AREA,
       STATE_WORD[state],
@@ -405,7 +415,7 @@ export function CalendarGrid({
       !roomy && due && dueWords(due, today).words,
       tags[item.id]?.length ? `tagged ${tags[item.id].join(", ")}` : null,
     ];
-    return { time, count: roomy && count ? `${count.done}/${count.total}` : null, due: roomy ? due : null, name: [shown.filter(Boolean).join(" "), ...said.filter(Boolean)].join(", ") };
+    return { time, estimate: estimate && estimateMark(estimate), count: roomy && count ? `${count.done}/${count.total}` : null, due: roomy ? due : null, name: [shown.filter(Boolean).join(" "), ...said.filter(Boolean)].join(", ") };
   }
 
   function face({ item, state, day, startAt, roomy, stack, onPointerDown }: { item: ShownItem; state: BeamState; day: LocalDate; startAt: number; roomy: boolean; stack: boolean; onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void }) {
@@ -442,6 +452,7 @@ export function CalendarGrid({
           <span className={styles.words}>
             <span className={styles.title}>{q.item.title}</span>
             {words.time && <> <span className={styles.meta}>{words.time}</span></>}
+            {words.estimate && <> <span className={styles.meta}>{words.estimate}</span></>}
             {(repeats(item) || words.count || words.due) && (
               <span className={styles.meta}>
                 {repeats(item) && <> <RepeatMark /></>}
@@ -671,6 +682,17 @@ export function CalendarGrid({
                   <span className={styles.dayName}>{weekday.format(utcMidnight(day))}</span> <span className={styles.dayNum}>{Number(day.slice(8))}</span>
                 </time>
               </Link>
+              {(() => {
+                const load = loads?.get(day);
+                if (!load) return null;
+                const w = columnWords(load);
+                return (
+                  <span className={styles.load} data-load={day}>
+                    <span className="block">{w.planned}</span>
+                    <span className="block">{w.rest}</span>
+                  </span>
+                );
+              })()}
             </h3>
           ))}
           <div className={styles.anyLabel}>Any time</div>

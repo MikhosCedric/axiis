@@ -48,6 +48,8 @@ const itemRow = z
     rrule: z.string().nullable(),
     series_id: z.string().nullable(),
     original_on: z.string().nullable(),
+    // Missing when migration 0018 is not applied: the export then reads without it.
+    estimate_minutes: z.number().nullable().optional(),
     completed_at: optionalTimestamp,
     created_at: timestamp,
     updated_at: timestamp,
@@ -70,6 +72,7 @@ const itemRow = z
     rrule: r.rrule,
     seriesId: r.series_id,
     originalOn: r.original_on,
+    estimateMinutes: r.estimate_minutes ?? null,
     completedAt: r.completed_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -97,7 +100,7 @@ export const EXPORT_TABLES = {
   areas: { columns: "id,name,position,color,created_at,updated_at,deleted_at,archived_at", orderBy: ["id"] },
   items: {
     columns:
-      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,completed_at,created_at,updated_at,deleted_at,archived_at",
+      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,estimate_minutes,completed_at,created_at,updated_at,deleted_at,archived_at",
     orderBy: ["id"],
   },
   links: { columns: "id,from_id,to_id,kind,created_at,updated_at", orderBy: ["id"] },
@@ -112,6 +115,16 @@ export const withoutArchive = (columns: string) => columns.replace(",archived_at
 
 /** Whether a read was refused because `archived_at` is not there yet. */
 export const missingArchive = (error: { code?: string; message: string } | null) => error?.code === "42703" && error.message.includes("archived_at");
+
+/** A table's columns without migration 0018's `estimate_minutes`, for a database that does not have it yet. */
+export function withoutEstimate(columns: string): string {
+  return columns.replace(",estimate_minutes", "");
+}
+
+/** True for the error a read naming `estimate_minutes` gets before migration 0018 is applied. */
+export function missingEstimateColumn(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (error.code === "42703" || error.code === "PGRST204") && (error.message ?? "").includes("estimate_minutes");
+}
 const EXPORT_TABLE_NAMES = Object.keys(EXPORT_TABLES) as ExportTable[];
 
 /** Reads rows `[from, to]` inclusive, in the table's `orderBy` order. */

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { TZ_COOKIE } from "@/components/shell/cookies";
-import { EXPORT_TABLES, exportChunks, exportFilename, missingArchive, withoutArchive, type ExportUser, type PageReader } from "@/features/account/export";
+import { EXPORT_TABLES, exportChunks, exportFilename, missingArchive, missingEstimateColumn, withoutArchive, withoutEstimate, type ExportUser, type PageReader } from "@/features/account/export";
 import { resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,16 +23,26 @@ async function signedInSource(): Promise<{ user: ExportUser; read: PageReader } 
   // The token carries no sign-up time. The auth server answers for the user's own session, no service key.
   const createdAt = (await supabase.auth.getUser().catch(() => null))?.data.user?.created_at ?? null;
 
-  const page = (table: keyof typeof EXPORT_TABLES, columns: string, from: number, to: number) => {
-    let query = supabase.from(table).select(columns);
-    for (const column of EXPORT_TABLES[table].orderBy) query = query.order(column);
+  // Until migration 0018 is applied items have no estimate column, and until 0020 areas and items have no
+  // archive column; the export then reads without whichever is missing.
+  let estimates = true;
+  let archive = true;
+  const page = (table: keyof typeof EXPORT_TABLES, from: number, to: number) => {
+    const { columns, orderBy } = EXPORT_TABLES[table];
+    const named = estimates ? columns : withoutEstimate(columns);
+    let query = supabase.from(table).select(archive ? named : withoutArchive(named));
+    for (const column of orderBy) query = query.order(column);
     return query.range(from, to);
   };
   const read: PageReader = async (table, from, to) => {
-    const { columns } = EXPORT_TABLES[table];
-    let { data: rows, error } = await page(table, columns, from, to);
-    // Before migration 0020 there is no archive to export.
-    if (missingArchive(error)) ({ data: rows, error } = await page(table, withoutArchive(columns), from, to));
+    let { data: rows, error } = await page(table, from, to);
+    // Each missing column costs one more try, at most once each.
+    for (let tries = 0; tries < 2 && error; tries++) {
+      if (estimates && missingEstimateColumn(error)) estimates = false;
+      else if (archive && missingArchive(error)) archive = false;
+      else break;
+      ({ data: rows, error } = await page(table, from, to));
+    }
     if (error) throw new Error(`export of ${table} failed: ${error.message}`, { cause: error });
     return (rows ?? []) as unknown[];
   };
