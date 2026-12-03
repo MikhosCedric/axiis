@@ -38,6 +38,27 @@ signedIn.describe("surfaces", () => {
     expect(await panel.evaluate((el) => getComputedStyle(el).borderRadius)).toBe("18px");
   });
 
+  signedIn("Next up is a small label over one compact row a thing, its title and time on one line", async ({ page }) => {
+    for (const width of [800, 1280]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/today");
+      await hydrated(page);
+      const next = page.getByRole("region", { name: "Next up" });
+      // The label matches the side column's other labels (Due soon, Left over), not a Title-size head.
+      expect(await next.getByRole("heading", { name: "Next up" }).evaluate((el) => getComputedStyle(el).fontSize)).toBe("13px");
+      const row = next.getByRole("listitem").first();
+      const box = (await row.boundingBox())!;
+      expect(box.height).toBeLessThanOrEqual(52);
+      // The title and its time share the line.
+      const [title, when] = await row.evaluate((li) => {
+        const t = li.querySelector("button[data-quick-focus]")!.getBoundingClientRect();
+        const w = li.querySelector(".tabular")!.getBoundingClientRect();
+        return [t.top + t.height / 2, w.top + w.height / 2];
+      });
+      expect(Math.abs(title - when)).toBeLessThan(4);
+    }
+  });
+
   signedIn("on a phone the header and the tab bar stay put, blurring the page behind them", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/today?view=list");
