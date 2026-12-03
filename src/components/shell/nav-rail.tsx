@@ -521,7 +521,9 @@ function PhoneHeader() {
 
 const tab =
   "relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [&_svg]:size-5";
-const tabQuiet = `${tab} text-ink-3 hover:text-ink active:bg-press`;
+// Ink 2, not ink 3: the bar is see-through, so whatever scrolls under it darkens or lightens the ground. Ink 3 falls
+// under 4.5:1 when a dark block sits beneath (axe caught it at 375px); ink 2 holds over anything.
+const tabQuiet = `${tab} text-ink-2 hover:text-ink active:bg-press`;
 /** On a phone the current tab is full ink with an ink tick along its top edge, the rail's tick turned on its side. */
 const tabHere = `${tab} text-ink font-semibold before:absolute before:top-0 before:left-1/2 before:h-[3px] before:w-6 before:-translate-x-1/2 before:rounded-b-full before:bg-ink`;
 

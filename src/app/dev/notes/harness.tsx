@@ -62,7 +62,7 @@ export function HarnessEditor({ noteId, timeZone }: { noteId: string; timeZone: 
   const clock = useClock();
   const load = useCallback(async () => {
     const view = await loadNote(store.notes, store.items, noteId, new Date(), timeZone, clock);
-    return view && { ...view, connected: view.connected.map((c) => ({ ...c, href: harnessHref(c) })) };
+    return view && { ...view, connected: view.connected.map((c) => ({ ...c, href: harnessHref(c) })), backlinks: view.backlinks.map((c) => ({ ...c, href: harnessHref(c) })) };
   }, [noteId, timeZone, clock]);
   const [view, reload] = useLoaded<NoteView | null>(load);
   const withReload = <A extends unknown[], R>(write: (...args: A) => Promise<R>) =>
