@@ -51,4 +51,8 @@ export const WORDS: [string, string][] = [
     "Lately",
     "In a repeating task’s or checklist’s details: its last 14 times as dots, solid when done, hollow when not, dashed when skipped, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
   ],
+  [
+    "Weekly review",
+    "Six short steps at /review (G then R, or the link on the Week): what you finished, what is left over, the Inbox, what is due in the next two weeks, the coming week by day, then done. [ and ] step back and on.",
+  ],
 ];
