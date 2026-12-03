@@ -13,11 +13,7 @@ const BUDGET = "e2e00000-0000-4000-8000-000000000021";
 const reset = (request: APIRequestContext) =>
   request.post("/dev/e2e-session", { headers: { cookie: `${SESSION_COOKIE}=${sessionSecret()}; axiis-e2e-account=areas` } });
 
-// A colour save refreshes the page, and for a moment the refresh leaves it without a title; axe reads that as a fault.
-// Checking the title once was not enough: the refresh could still land while axe ran. Wait for it to finish first.
 async function axe(page: Page) {
-  await page.waitForLoadState("networkidle");
-  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).analyze();
   return violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`);
 }
