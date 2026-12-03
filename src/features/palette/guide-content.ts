@@ -53,6 +53,10 @@ export const WORDS: [string, string][] = [
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
+    "Lately",
+    "In a repeating task’s or checklist’s details: its last 14 times, a hollow ring when done (as everywhere), a dashed ring when skipped and a small quiet dot when not done, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
+  ],
+  [
     "Archived",
     "Put away, not deleted, on every device. A checklist is archived from its More menu on Lists and waits under Archived at the foot of the page; an area is archived in Settings, and its items leave your views. Search still finds both. Hiding an area with its tick in the side panel is for this device only.",
   ],

@@ -14,6 +14,7 @@ import type { Created, SearchRow } from "@/features/notes/model";
 import type { PlanFor } from "@/features/inbox/model";
 import { DEFAULT_MINUTES } from "@/features/score/drop";
 import { DAY_MINUTES } from "@/features/calendar/grid-layout";
+import { lately, latelyView, type HabitMark, type LatelyView } from "@/features/habits/lately";
 
 /**
  * What an item may do with subtasks, mirroring the database trigger: only a
@@ -154,6 +155,8 @@ export type DetailView = {
   /** The tags it wears, by name, and every tag the user has, most used first, for suggestions. */
   /** `colors` holds the colour of every coloured tag the user has, by `tagKey`. */
   tags: { on: TagName[]; known: TagName[]; colors: TagColors };
+  /** How a repeating task or checklist has gone lately; null for anything else, or before it has happened. */
+  lately: LatelyView | null;
 };
 
 /** The writes the sheet can ask for. Server actions in the app, in-memory fakes in the dev harness. */
@@ -304,6 +307,8 @@ export function buildDetail(input: {
   /** The dates a series was skipped on. */
   skipped?: LocalDate[];
   tags?: DetailView["tags"];
+  /** What the series' overrides say about the times they stand for, for Lately. */
+  marks?: HabitMark[];
   /** False while the database has no estimate column (migration 0018), so the panel offers none. */
   estimates?: boolean;
 }): DetailView {
@@ -332,7 +337,19 @@ export function buildDetail(input: {
     repeat: repeatView(item, series, subtasks, skipped, timeZone, today),
     notesFor: series?.id ?? (isStored(item) ? item.id : item.recurrence.seriesId),
     tags,
+    lately: latelyOf(item, series, input.marks ?? [], today, timeZone),
   };
+}
+
+/**
+ * Lately for a repeating task or checklist, read from its series. An event happens whether or not it is
+ * ticked, so it has no Lately; nor does an override whose series is gone.
+ */
+function latelyOf(item: ShownItem, series: Item | null, marks: HabitMark[], today: LocalDate, timeZone: string): LatelyView | null {
+  const owner = item.recurrence.kind === "series" ? item : series;
+  if (!owner || owner.recurrence.kind !== "series" || (owner.type !== "task" && owner.type !== "checklist")) return null;
+  const l = lately({ id: owner.id as ItemId, schedule: owner.schedule, rule: owner.recurrence.rule }, marks, today, timeZone);
+  return l && latelyView(l, today);
 }
 
 export function progressLine(subtasks: { done: boolean }[]): string | null {

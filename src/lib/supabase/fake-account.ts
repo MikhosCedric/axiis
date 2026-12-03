@@ -354,6 +354,46 @@ function flowsFixtures(): Item[] {
 }
 
 /**
+ * A daily habit around the real today in UTC, for e2e/habits.spec.ts (Lately counts back from today, so its
+ * dates cannot be fixed): "Stretch" every day for the last 20 days, done 1 to 3 and 6 to 12 days ago, skipped 4
+ * days ago, the rest not done. Its spec runs in UTC with the clock pinned at noon.
+ */
+function habitsFixtures(now: Date): Item[] {
+  const today = toLocalDate(now, "UTC");
+  const make = (n: number, over: Partial<Item>) =>
+    makeItem({
+      id: id(500 + n),
+      createdAt: created,
+      updatedAt: created,
+      ...over,
+    });
+  const series = id(501);
+  const override = (n: number, ago: number, status: "done" | "dropped") => {
+    const on = addDays(today, -ago);
+    return make(n, {
+      title: "Stretch",
+      schedule: { kind: "day", on },
+      recurrence: { kind: "override", seriesId: series, originalOn: on },
+      status,
+      completedAt: status === "done" ? instantAt(on, 8 * 60, "UTC") : null,
+    });
+  };
+  const doneAgo = [1, 2, 3, 6, 7, 8, 9, 10, 11, 12];
+  return [
+    make(1, {
+      title: "Stretch",
+      schedule: { kind: "day", on: addDays(today, -20) },
+      recurrence: {
+        kind: "series",
+        rule: { freq: "daily", interval: 1, end: { kind: "never" } },
+      },
+    }),
+    ...doneAgo.map((ago, i) => override(10 + i, ago, "done")),
+    override(30, 4, "dropped"),
+  ];
+}
+
+/**
  * A fixed week far from any real today (Monday 3 to Sunday 9 June 2030, times in UTC), for e2e/weekly-review.spec.ts,
  * which pins today to Sunday 9 June: things done this week and one the week before, two left over, two in the Inbox,
  * two due soon and one due later, and a few planned for the coming week.
@@ -489,7 +529,8 @@ export type FakeAccountKind =
   | "palette"
   | "feed"
   | "templates"
-  | "archive";
+  | "archive"
+  | "habits";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -540,7 +581,9 @@ function createAccount(kind: FakeAccountKind) {
                   ? reviewFixtures(areas.rows)
                   : kind === "estimates"
                     ? estimatesFixtures()
-                    : [];
+                    : kind === "habits"
+                      ? habitsFixtures(new Date())
+                      : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   fake.repo.listAreaSets = async () => ({

@@ -67,6 +67,17 @@ A virtual occurrence is drawn as a `VirtualItem` whose id is an occurrence key, 
 - Linked notes on any occurrence attach to the series.
 - **Tags** live on the series. An occurrence key, or an override of a live series, shows and edits the series' tags, so every time it repeats wears the same ones and there is no "This one" for tags; the panel says "Tags belong to every time it repeats". `tagOwner` in `src/domain/tag.ts` picks the owner. An override whose series is gone (deleted, or detached by "Does not repeat") is an ordinary item and carries only tags of its own, starting with none.
 
+## Lately
+
+A repeating task or checklist shows how it has gone lately in its detail panel, on the series and on each time it happens. An event happens whether or not it is ticked, so it shows none. `lately` in `src/features/habits/lately.ts` is pure: it takes the series' rule and schedule, what its overrides say, today and the time zone, and returns the dots and the counts. No migration: done and skipped are the overrides' own status.
+
+- **The dots:** the latest 14 times, oldest first. In the app's line forms: a hollow ring when done (as the done tick reads), a dashed ring when skipped, and a small dot in Ink Quiet when its day passed without it. A time still to come (today's until it is ticked or skipped, or an open one moved to today or later) is not drawn.
+- **Each time counts on the date it stands for** (`originalOn`), timed or any time, wherever its override was moved. Overrides for dates the rule no longer makes are ignored.
+- **The run:** times done in a row, counting back from the latest. A skipped time neither counts nor breaks it. When it reaches back past what was read, it reads "Done every time since" that date instead of a number.
+- **The share:** times done in the last 30 days, today included, out of the times that happened, skipped ones left out ("22 of 30 in the last 30 days").
+- **Bounded:** expansion covers only `latelyFrom(rule, today)` to today: 30 days, or 14 periods of the rule when that is longer (14 weeks for a weekly rule, 14 months for a monthly one), and never more than 30 years. The detail loader already reads the series' overrides for its skipped dates, so Lately adds no read.
+- **Voice:** plain facts. No praise, no blame, no animation; a time not done is drawn and nothing more is said.
+
 ## Out of scope
 
 Rules outside the allowlist, time zone changes after creation, subtasks on occurrences, notifications.
