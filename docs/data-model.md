@@ -30,6 +30,7 @@ The user's parts of life (Work, Home, Health). `id`, `name`, `position double pr
 | `rrule` | text null | Set on a series: an allowlisted RFC 5545 rule, expanded at read time. See `docs/recurrence.md`. |
 | `series_id` | uuid null | Set on an override: the series it belongs to. Composite FK `(user_id, series_id)` to items, `on delete cascade`. |
 | `original_on` | date null | Set on an override: the local date of the occurrence it replaces. |
+| `estimate_minutes` | integer null | Migration 0018. How long a task or checklist is expected to take, 1 to 1440 minutes (`items_estimate_range`). |
 | `completed_at` | timestamptz null | set when status becomes `done` |
 | `deleted_at` | timestamptz null | soft delete |
 
@@ -43,6 +44,11 @@ Checks:
 - Recurrence (migration 0004): `series_id` and `original_on` are both set or both null; an override is not its own series and never repeats; a note never repeats; a series has a schedule and no parent; `rrule` matches the canonical allowlist. A trigger keeps series and overrides out of the subtask hierarchy, requires an override's series to be a repeating top-level task, event or checklist, and refuses to clear a rule while live overrides point at it. A partial unique index allows one live override per `(series_id, original_on)`.
 
 Due date (`setDue`, the detail panel's Due row): a task or checklist that does not repeat can set `due_on` to a local date or clear it. Only the date comes from the client. Nothing else reads it yet: it is not drawn on the Score, the week, the Inbox or rows, and nothing sorts or warns by it. The panel shows it, it is exported, and that is all. An event or a series that already carries one shows it read-only.
+
+Estimate (`setEstimate`, the detail panel's Estimate row, and "~30m", "~1h30" at capture): a task or checklist can carry how long it should take, in minutes, or none. An event (it has real times) and a note are refused by the app; the column takes any type, so a task with an estimate can still become an event, which then ignores it. On something that repeats it follows "This one" and "All of them"; an occurrence not yet stored takes its series' estimate.
+- The Day page's header and each Week (or three-day) column say how full the day is (`dayLoad` in `src/features/day/day-load.ts`): planned is the real time timed items take on that day, overlaps counted once, plus the estimates of open, untimed tasks and checklists planned for it; free is the hours the grid draws (07:00 to 22:00, widened by an hour past anything timed) less the timed time inside them. When the estimates need more than is free it says by about how much, in muted ink. Times are real minutes, so a day the clocks change counts the hour as it is.
+- Rows of open, untimed tasks and checklists show "~30m". The export carries `estimateMinutes`.
+- Until 0018 is applied the column is missing. `SupabaseItemsRepo` reads and writes with it, and on Postgres's 42703 or PostgREST's PGRST204 naming it, again without it; every item then reads as having no estimate, a capture's "~30m" is not stored, and `estimatesReady()` is false so the panel offers no Estimate row. It asks again five minutes later, so applying 0018 needs no restart. The export route does the same.
 
 Changing type (`setType` in `src/features/detail/commands.ts`, the detail panel's Type row):
 - A top-level task, event or checklist can become any of the three. A note never changes and nothing becomes a note, since a note has no schedule and opens in its own editor. A subtask keeps its type.

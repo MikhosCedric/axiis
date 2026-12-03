@@ -1,4 +1,5 @@
 import type { AreaColor } from "@/domain/area-color";
+import { takesEstimate } from "@/domain/estimate";
 import { isStored, repeats, type Area, type AreaId, type Item, type ItemId, type ItemType, type LocalDate, type Schedule, type ShownItem } from "@/domain/item";
 import { occurrenceKey, type ItemKey } from "@/domain/item-key";
 import type { Rule, RuleEnd } from "@/domain/recurrence";
@@ -143,6 +144,8 @@ export type DetailView = {
   time: TimeOfDay | null;
   /** The deadline, and whether the panel may set or clear it. */
   due: { on: LocalDate | null; editable: boolean };
+  /** How long it is expected to take, in minutes; null when the panel offers no estimate (an event, a note, or a database without migration 0018). */
+  estimate: { minutes: number | null } | null;
   areas: { id: AreaId; name: string; color: AreaColor | null }[];
   nesting: Nesting;
   repeat: RepeatView;
@@ -163,6 +166,8 @@ export type DetailActions = {
   /** Takes it off its day, back to waiting. */
   unplan: (id: string) => Promise<ActionResult>;
   setTime: (id: string, time: TimeOfDay, scope?: Scope) => Promise<ActionResult>;
+  /** Sets the estimate in minutes, or clears it with null. Optional: without it the panel offers no estimate. */
+  setEstimate?: (id: string, minutes: number | null, scope?: Scope) => Promise<ActionResult>;
   /** Sets the deadline to a local date, or clears it with null. */
   setDue: (id: string, on: LocalDate | null) => Promise<ActionResult>;
   /** Changes the type; on anything that repeats, of the series and every occurrence. */
@@ -297,8 +302,10 @@ export function buildDetail(input: {
   /** The dates a series was skipped on. */
   skipped?: LocalDate[];
   tags?: DetailView["tags"];
+  /** False while the database has no estimate column (migration 0018), so the panel offers none. */
+  estimates?: boolean;
 }): DetailView {
-  const { item, series = null, areas, subtasks, parent, timeZone, clock, today, skipped = [], tags = { on: [], known: [], colors: {} } } = input;
+  const { item, series = null, areas, subtasks, parent, timeZone, clock, today, skipped = [], tags = { on: [], known: [], colors: {} }, estimates = true } = input;
   const policy = subtaskPolicy(item);
   const nesting: Nesting =
     policy.kind === "holds-subtasks"
@@ -317,6 +324,7 @@ export function buildDetail(input: {
     today,
     time: timeOf(item.schedule, timeZone),
     due: { on: item.dueOn, editable: takesDue(item) },
+    estimate: estimates && takesEstimate(item) ? { minutes: item.estimateMinutes } : null,
     areas: areas.map((a) => ({ id: a.id, name: a.name, color: a.color })),
     nesting,
     repeat: repeatView(item, series, subtasks, skipped, timeZone, today),

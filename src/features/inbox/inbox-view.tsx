@@ -31,6 +31,7 @@ import { CaptureField } from "@/features/today/capture-field";
 import type { ActionResult } from "@/features/today/commands";
 import { DoneToggle } from "@/features/today/done-toggle";
 import { RowTags } from "@/features/tags/row-tags";
+import { EstimateMark } from "@/features/today/estimate-mark";
 import { FilterChips } from "@/features/filter/filter-chip";
 import { NO_FILTER, scopePrefix, type ViewFilter } from "@/features/filter/model";
 import { LAST_DATE } from "@/lib/dates";
@@ -368,6 +369,7 @@ function InboxRow({
             </span>
           </span>
         )}
+        <EstimateMark item={item} />
         <RowTags tags={tags} selected={selected} />
       </button>
       )}

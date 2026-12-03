@@ -64,6 +64,7 @@ export function fakeNotesRepo(store: NotesStore, now: () => Date = () => new Dat
         schedule: { kind: "unscheduled" },
         dueOn: null,
         recurrence: { kind: "none" },
+        estimateMinutes: null,
         completedAt: null,
         createdAt: at,
         updatedAt: at,

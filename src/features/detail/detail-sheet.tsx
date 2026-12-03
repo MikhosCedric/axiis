@@ -10,7 +10,7 @@ import { ChipSelect } from "./chip-select";
 import { ConfirmDelete } from "./confirm-delete";
 import { usePanelSwitch } from "./detail-aside";
 import { GlyphCheckbox } from "./glyph-checkbox";
-import { BackIcon, CloseIcon, DueIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon } from "./icons";
+import { BackIcon, CloseIcon, DueIcon, EstimateIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon } from "./icons";
 import { LinkedFrom } from "@/features/notes/linked-from";
 import type { ConnectedRow } from "@/features/notes/model";
 import { RepeatMark } from "@/features/today/repeat-mark";
@@ -25,7 +25,8 @@ import { startsRepeating } from "./repeat";
 import { dayWords, planDate } from "@/features/inbox/model";
 import { RepeatRows } from "./repeat-control";
 import { addDays } from "@/lib/dates";
-import { Row, rowButton } from "./rows";
+import { Row, rowButton, smallField } from "./rows";
+import { durationWords } from "@/domain/estimate";
 import { SkippedDates } from "./skipped-dates";
 import { Subtasks } from "./subtasks";
 import { DateRow, TimeRow } from "./time-row";
@@ -44,6 +45,9 @@ const EVENT_NEEDS_DAY = "An event needs a day and a time. Plan it under When.";
 /** Values of the Area menu that are not areas. */
 const NEW_AREA = "~new";
 const MANAGE_AREAS = "~manage";
+
+/** The lengths the Estimate menu offers, in minutes; a length set otherwise (at capture) is offered as well. */
+const ESTIMATES = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
 
 const iconButton = "grid size-8 pointer-coarse:size-11 place-items-center rounded-md text-ink-2 hover:bg-hover active:bg-press hover:text-ink";
 const textButton = "-ml-2 inline-flex items-center gap-2 rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink";
@@ -233,8 +237,10 @@ export function DetailSheet({
   const showDue = view.due.editable ? view.due.on !== null || dueOpen : view.due.on !== null;
   // A series or an occurrence for all of them is moved by its First day, so the day is not shown twice.
   const showDay = view.when !== null && !plan.firstDay;
+  const estimate = view.estimate && actions.setEstimate ? view.estimate : null;
+  const [estimateShown, setEstimateShown] = useOptimistic(view.estimate?.minutes ?? null);
   const hasSchedule =
-    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden";
+    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden" || estimate !== null;
 
   useEffect(() => {
     if (eventHint === null) return;
@@ -470,6 +476,37 @@ export function DetailSheet({
                 <span className="tabular">{formatDayIn(view.due.on, view.today)}</span>
               </Row>
             )
+          )}
+
+          {estimate && (
+            <Row icon={<EstimateIcon />}>
+              <label className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="text-[13px] text-ink-2">Estimate</span>
+                <select
+                  value={estimateShown ?? ""}
+                  onChange={(e) => {
+                    const next = e.target.value === "" ? null : Number(e.target.value);
+                    write(
+                      () => {
+                        setEstimateShown(next);
+                        return actions.setEstimate!(item.id, next, seriesScope);
+                      },
+                      () => setStatus(next === null ? "No estimate now." : `About ${durationWords(next)}.`),
+                    );
+                  }}
+                  className={`${smallField} pr-1`}
+                >
+                  <option value="">None</option>
+                  {[...new Set([...ESTIMATES, ...(estimateShown === null ? [] : [estimateShown])])]
+                    .sort((a, b) => a - b)
+                    .map((m) => (
+                      <option key={m} value={m}>
+                        {durationWords(m)}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            </Row>
           )}
         </div>
       )}

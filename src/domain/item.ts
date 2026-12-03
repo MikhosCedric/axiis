@@ -1,6 +1,4 @@
-// zod/mini, not classic zod: this module reaches the browser, and classic zod ships every locale with it.
-import * as z from "zod/mini";
-import { parseLocalDate } from "@/lib/dates";
+// No zod here: the shell and every page reach this module in the browser. The schemas live in `item-schema.ts`.
 import type { AreaColor } from "./area-color";
 import type { OccurrenceKey } from "./item-key";
 import type { Rule } from "./recurrence";
@@ -11,21 +9,21 @@ export const ITEM_STATUSES = ["open", "done", "dropped"] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 export type ItemStatus = (typeof ITEM_STATUSES)[number];
 
-export const idSchema = z.uuid();
+// zod's own `z.uuid()` pattern (zod/v4/core/regexes.js), copied so the browser need not load zod to read a key.
+// `item-schema.test.ts` checks that the two agree.
+const UUID =
+  /^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/;
+
+/** True for a string `idSchema` accepts. */
+export function isUuid(raw: string): boolean {
+  return UUID.test(raw);
+}
+
 export type ItemId = string & { readonly __brand: "ItemId" };
 export type AreaId = string & { readonly __brand: "AreaId" };
 
 /** A calendar date in the user's own time zone, `YYYY-MM-DD`. */
 export type LocalDate = string & { readonly __brand: "LocalDate" };
-export const localDateSchema = z.pipe(
-  z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/)),
-  z.transform((s: string) => s as LocalDate),
-);
-/** A date the client asks to plan on: a real calendar date inside the span Axiis plans on. Stored rows use `localDateSchema`. */
-export const planDateSchema = z.pipe(
-  z.string().check(z.refine((s) => parseLocalDate(s) !== null)),
-  z.transform((s: string) => s as LocalDate),
-);
 
 /**
  * Where an item sits in time. The three shapes are exclusive by construction;
@@ -58,6 +56,8 @@ export type Item = {
   schedule: Schedule;
   dueOn: LocalDate | null;
   recurrence: Recurrence;
+  /** How long it is expected to take, in minutes (1 to 1440), or null. Tasks and checklists only; see `src/domain/estimate.ts`. */
+  estimateMinutes: number | null;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -104,6 +104,7 @@ export type NewItem = {
   schedule?: Schedule;
   dueOn?: LocalDate | null;
   recurrence?: Recurrence;
+  estimateMinutes?: number | null;
 };
 
 export type ItemPatch = Partial<NewItem> & { status?: ItemStatus; position?: number };
