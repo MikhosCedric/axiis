@@ -27,16 +27,18 @@ export async function loadMonth(
   now: Date,
   timeZone: string,
   clock: Clock,
-  filter: ViewFilter = NO_FILTER,
+  /** May still be on its way: the reads below do not need it, so they start without waiting for it. */
+  wanted: ViewFilter | PromiseLike<ViewFilter> = NO_FILTER,
   startsOn: WeekStart = WEEK_STARTS_ON,
 ): Promise<MonthData> {
   const days = monthGrid(month, startsOn);
   const span = monthRange(days, timeZone);
-  const [areas, stored, { occurrences }, due] = await Promise.all([
+  const [areas, stored, { occurrences }, due, filter] = await Promise.all([
     repo.listAreas(),
     repo.listRange(span),
     loadOccurrences(repo, span, timeZone),
     repo.listDueIn(days[0], span.toDate),
+    wanted,
   ]);
   // A filter narrows what is drawn before the marks are counted, so "+3 more" counts only what it keeps.
   const kept = (item: { areaId: string | null }) => keeps(filter, item, undefined);

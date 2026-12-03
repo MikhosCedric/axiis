@@ -8,7 +8,7 @@ import { hydrated, pinClock, SESSION_COOKIE, sessionSecret, signedIn } from "./s
 // so nothing depends on the hour the tests run at.
 
 const ACCOUNT = "habits";
-const SERIES = "e2e00000-0000-4000-8000-000000000401";
+const SERIES = "e2e00000-0000-4000-8000-000000000501";
 const today = () => new Date().toISOString().slice(0, 10);
 
 const reset = (request: APIRequestContext) =>

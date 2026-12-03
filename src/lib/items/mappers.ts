@@ -3,7 +3,6 @@ import { AREA_COLORS } from "@/domain/area-color";
 import {
   ITEM_STATUSES,
   ITEM_TYPES,
-  localDateSchema,
   type Area,
   type AreaId,
   type Item,
@@ -14,12 +13,18 @@ import {
   type Recurrence,
   type Schedule,
 } from "@/domain/item";
+import { localDateSchema } from "@/domain/item-schema";
 import { parseRule, serializeRule } from "@/domain/recurrence";
 
 export const ITEM_COLUMNS =
   "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,completed_at,created_at,updated_at";
 /** Everything but `body`, which is the heaviest column and which no list view draws. Lists read items with `body: null`. */
 export const LIST_COLUMNS = ITEM_COLUMNS.replace("body,", "");
+/**
+ * Migration 0018's column. The repo adds it to a read only while the database has it, so the app keeps working
+ * before 0018 is applied: a row without it reads as no estimate.
+ */
+export const ESTIMATE_COLUMN = "estimate_minutes";
 /** `color` needs migration 0009; deploy after it is applied, or every area read fails. */
 export const AREA_COLUMNS = "id,name,position,color";
 
@@ -45,6 +50,8 @@ const itemRowSchema = z.object({
   rrule: z.string().nullable(),
   series_id: itemIdSchema.nullable(),
   original_on: dateColumn,
+  // Missing from a read made before migration 0018 is applied.
+  estimate_minutes: z.number().int().nullable().optional(),
   completed_at: timestampSchema.nullable(),
   created_at: timestampSchema,
   updated_at: timestampSchema,
@@ -143,6 +150,7 @@ export function itemFromRow(raw: unknown): Item {
     schedule: scheduleFromColumns(row),
     dueOn: row.due_on,
     recurrence: recurrenceFromColumns(row),
+    estimateMinutes: row.estimate_minutes ?? null,
     completedAt: row.completed_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -153,7 +161,8 @@ export function areaFromRow(raw: unknown): Area {
   return areaRowSchema.parse(raw);
 }
 
-export function newItemToInsert(input: NewItem) {
+/** `estimates`: false while migration 0018 is not applied, so the column is left out of the write. */
+export function newItemToInsert(input: NewItem, estimates = true) {
   return {
     ...(input.id !== undefined && { id: input.id }),
     type: input.type,
@@ -164,11 +173,12 @@ export function newItemToInsert(input: NewItem) {
     ...scheduleToColumns(input.schedule ?? { kind: "unscheduled" }),
     due_on: input.dueOn ?? null,
     ...recurrenceToColumns(input.recurrence ?? { kind: "none" }),
+    ...(estimates && input.estimateMinutes != null && { estimate_minutes: input.estimateMinutes }),
   };
 }
 
 /** Builds the column update for a patch. Keys absent from the patch are left out so they stay untouched. */
-export function patchToUpdate(patch: ItemPatch, now: Date) {
+export function patchToUpdate(patch: ItemPatch, now: Date, estimates = true) {
   return {
     ...(patch.type !== undefined && { type: patch.type }),
     ...(patch.title !== undefined && { title: patch.title }),
@@ -179,6 +189,7 @@ export function patchToUpdate(patch: ItemPatch, now: Date) {
     ...(patch.dueOn !== undefined && { due_on: patch.dueOn }),
     ...(patch.recurrence !== undefined && recurrenceToColumns(patch.recurrence)),
     ...(patch.position !== undefined && { position: patch.position }),
+    ...(estimates && patch.estimateMinutes !== undefined && { estimate_minutes: patch.estimateMinutes }),
     ...(patch.status !== undefined && {
       status: patch.status,
       completed_at: patch.status === "done" ? now.toISOString() : null,
