@@ -37,6 +37,8 @@ test("a page that fails shows a calm message and Try again, never the error", as
   const retry = page.getByRole("button", { name: "Try again" });
   await expect(retry).toBeVisible();
   await expect(page.getByRole("link", { name: "Back to Axiis" })).toHaveAttribute("href", "/");
+  // The digest Next gives a server error, which the "axiis-error" server log line carries too (src/instrumentation.ts).
+  await expect(page.getByText(/^Error reference \S+$/)).toBeVisible();
 
   expect(await page.content()).not.toContain("secret-detail-4417");
   await retry.click();

@@ -32,6 +32,7 @@ describe("resolveAuthRedirect", () => {
     "/auth/callback",
     "/auth/signout",
     "/feed/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ.ics",
+    "/api/health",
   ])("lets a signed-out visitor reach %s", (pathname) => {
     expect(signedOut(pathname)).toBeNull();
   });
@@ -57,6 +58,9 @@ describe("resolveAuthRedirect", () => {
     "/feed/x",
     "/feed/x.ics/more",
     "/feeds/x.ics",
+    "/api",
+    "/api/health/x",
+    "/api/healthz",
   ])("does not open the look-alike %s", (pathname) => {
     expect(signedOut(pathname)).toBe(`/login?next=${encodeURIComponent(pathname)}`);
   });

@@ -4,10 +4,11 @@ import Link from "next/link";
 import { Fault } from "@/components/public/fault";
 import { primaryAction, quietAction } from "@/components/public/site-chrome";
 
-export default function ErrorPage({ retry }: { error: Error & { digest?: string }; retry: () => void }) {
+export default function ErrorPage({ error, retry }: { error: Error & { digest?: string }; retry: () => void }) {
   return (
     <Fault
       title="This page did not load."
+      reference={error.digest}
       actions={
         <>
           <button type="button" onClick={() => retry()} className={`${primaryAction} cursor-pointer`}>

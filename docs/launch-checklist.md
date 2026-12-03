@@ -19,10 +19,11 @@ Do not let a real user in until all ten pass. `<domain>` is the production domai
 ## Deploy runbook
 Follow top to bottom for each production deploy. Stop at the first check that fails.
 1. **CI is green on `main`.** `gh run list --branch main --limit 1` shows `success` for the commit you will deploy.
-2. **Migrations first.** Compare `supabase/migrations/` with the hosted list (Supabase MCP `list_migrations`, or Database, Migrations). For each file not yet applied, oldest first: read it, run its data checks (this file names them), apply it with `apply_migration`, then run `get_advisors` for security and performance and expect only the accepted items in `docs/PROGRESS.md`. Code that reads a new table or column always goes on after its migration. Today `0001` to `0009` are applied; `0010_account_deletion_grace` is not.
+2. **Migrations first.** Compare `supabase/migrations/` with the hosted list (Supabase MCP `list_migrations`, or Database, Migrations). For each file not yet applied, oldest first: read it, run its data checks (this file names them), apply it with `apply_migration`, then run `get_advisors` for security and performance and expect only the accepted items in `docs/PROGRESS.md`. Code that reads a new table or column always goes on after its migration: apply the migration before you merge the pull request that reads it, never after (on 2026-12-03 the reverse broke every signed-in page). A pull request that reads something new also adds a line to `supabase/expected-schema.ts`, so `/api/health` checks for it. Today `0001` to `0009` are applied; `0010_account_deletion_grace` is not.
 3. **Environment.** Vercel, Settings, Environment Variables match "Non-negotiables" step 1. A changed `NEXT_PUBLIC_*` value needs a new build.
 4. **Deploy.** Merging to `main` makes Vercel build and promote it. To redeploy without a merge: Deployments, the latest, Redeploy.
 5. **Smoke checks** on `https://<domain>`, signed out then signed in:
+   - First, once the deploy is live: `curl -s https://<domain>/api/health` prints `"ok":true`. A `503` with `"schema":"missing"` lists what the database lacks: apply that migration now (step 2), or roll back (step 7).
    - `/` shows the landing page; `/today` signed out redirects to `/login?next=%2Ftoday`; `/no-such-page` shows "There is nothing at this address." with a 404.
    - The headers check in "Non-negotiables" step 10.
    - Send a magic link, sign in, capture "Smoke test tomorrow 9:00", see it on tomorrow's day, delete it.
@@ -30,6 +31,16 @@ Follow top to bottom for each production deploy. Stop at the first check that fa
    - Browser console on `/`, `/login`, `/today`: no Content Security Policy errors.
 6. **Jobs.** After a deploy that ships a scheduled job, set it up the same day (today: "Account deletion purge" below).
 7. **Rollback.** Vercel, Deployments, the previous production deployment, Instant Rollback. Migrations here only add tables, columns, functions and checks, so the older code runs on the newer schema; never roll a migration back by hand without a written plan.
+
+## Monitoring
+Free, no new secrets. Two signals: an uptime monitor on the health check, and one log line per server error.
+
+- **Health check.** `GET /api/health` is public, uncached and skips the proxy. It answers `{ ok, db, schema, version }` (`version` is the deployed commit), with `200` when all is well and `503` when not:
+  - `db` is `up` when the Supabase API and Postgres answer an anonymous probe, else `down`.
+  - `schema` is `ok` when every column, table and function in `supabase/expected-schema.ts` exists; `missing` (with a `missing` list naming them) when a migration has not been applied; `unknown` when a probe got an answer it could not read. The probes use the anon key with no session and read no rows: anon has no grant, and Postgres says "permission denied" for what exists and "does not exist" for what does not.
+  - The browser-test build answers `skipped` for both, since it has no database.
+- [ ] **Uptime monitor.** Create a free monitor at UptimeRobot (HTTP(s), 5-minute interval) or Better Stack Uptime (free plan, 3-minute interval): URL `https://<domain>/api/health`, method `GET`, alert when the status is not `200` (Better Stack: "URL returns HTTP status other than 2xx"; UptimeRobot: a keyword monitor for `"ok":true` catches the same). Alert by email to the support mailbox, or the free mobile app. Check: point it at `https://<domain>/api/healthx` for one run and an alert arrives, then set it back.
+- [ ] **Server errors in the logs.** Every server error Next catches (a page, a route handler, a server action, the proxy) writes one line, from `src/instrumentation.ts`: `axiis-error {"route":"/(app)/today","type":"render","method":"GET","digest":"2817364","code":"42703","name":"Error","message":"..."}`. It carries the route file, never the requested path, and no headers, cookies, stack, emails or tokens. To find them: Vercel, Project, Logs, search `axiis-error`, level Error. The error page shows the reader "Error reference <digest>"; search that digest to find the exact line. Vercel's free plan keeps runtime logs for about an hour, so look soon after an alert, or add a free log drain later if that proves too short. Check: `npx playwright test e2e/fault.spec.ts` prints an `axiis-error` line for `/dev/fault` from its server, with the digest the page shows.
 
 ## GitHub (public repository)
 - [ ] Settings, Code security: turn on Secret Protection (secret scanning) and Push protection. Check: the page shows both enabled; a test push of a string such as a fake AWS key pattern is blocked (then delete the branch).

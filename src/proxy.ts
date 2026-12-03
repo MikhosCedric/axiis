@@ -49,5 +49,6 @@ export const config = {
   // .png or .txt (/tags/x.png) still gets the nonce policy and the session refresh. Add a new public/ file here by name.
   // The calendar feed (/feed/<token>.ics) skips it too: a calendar app has no session to refresh, and a text/calendar
   // answer needs no page policy. Its route answers 404 to anything but a live token.
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$|feed/[^/]+\\.ics$).*)"],
+  // /api/health skips it for the same reasons: an uptime monitor has no session, and the JSON answer needs no policy.
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$|feed/[^/]+\\.ics$|api/health$).*)"],
 };
