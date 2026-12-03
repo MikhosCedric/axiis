@@ -54,7 +54,7 @@ export const WORDS: [string, string][] = [
   ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
     "Lately",
-    "In a repeating task’s or checklist’s details: its last 14 times as dots, solid when done, hollow when not, dashed when skipped, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
+    "In a repeating task’s or checklist’s details: its last 14 times, a hollow ring when done (as everywhere), a dashed ring when skipped and a small quiet dot when not done, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
   ],
   [
     "Archived",

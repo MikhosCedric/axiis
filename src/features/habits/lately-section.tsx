@@ -1,12 +1,15 @@
 import { useId } from "react";
 import type { DotState, LatelyView } from "./lately";
 
-/** One time, in line form: solid when done, hollow when not, dashed when skipped. */
+/**
+ * One time, in the app's line forms: a hollow ring when done, as the done tick reads elsewhere; a dashed ring
+ * when skipped; a small quiet dot when its day passed without it.
+ */
 function Dot({ state }: { state: DotState }) {
   return (
-    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className="block text-ink-2">
-      {state === "done" ? (
-        <circle cx="6" cy="6" r="5" fill="currentColor" />
+    <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true" className={`block ${state === "missed" ? "text-ink-3" : "text-ink-2"}`}>
+      {state === "missed" ? (
+        <circle cx="6" cy="6" r="2.5" fill="currentColor" />
       ) : (
         <circle
           cx="6"

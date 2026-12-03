@@ -55,6 +55,16 @@ signedIn.describe("habits: Lately", () => {
       "done",
     ]);
     await expect(dots.last()).toContainText(/, done$/);
+    // Line forms as elsewhere: done is a hollow ring, skipped a dashed ring, not done a small filled dot.
+    const drawn = await dots.evaluateAll((els) =>
+      els.map((el) => {
+        const c = el.querySelector("circle")!;
+        return `${c.getAttribute("fill")} ${c.getAttribute("r")} ${c.getAttribute("stroke-dasharray") ?? "-"}`;
+      }),
+    );
+    expect(drawn.at(-1)).toBe("none 4.25 -");
+    expect(drawn.at(-4)).toBe("none 4.25 2.2 2.2");
+    expect(drawn.at(-5)).toBe("currentColor 2.5 -");
     await expect(lately(page)).toContainText("Done 3 times in a row.");
     // 20 times, one skipped: 10 of 19.
     await expect(lately(page)).toContainText("10 of 19 in the last 30 days.");

@@ -71,7 +71,7 @@ A virtual occurrence is drawn as a `VirtualItem` whose id is an occurrence key, 
 
 A repeating task or checklist shows how it has gone lately in its detail panel, on the series and on each time it happens. An event happens whether or not it is ticked, so it shows none. `lately` in `src/features/habits/lately.ts` is pure: it takes the series' rule and schedule, what its overrides say, today and the time zone, and returns the dots and the counts. No migration: done and skipped are the overrides' own status.
 
-- **The dots:** the latest 14 times, oldest first. Solid when done, hollow when its day passed without it, dashed when skipped. A time still to come (today's until it is ticked or skipped, or an open one moved to today or later) is not drawn.
+- **The dots:** the latest 14 times, oldest first. In the app's line forms: a hollow ring when done (as the done tick reads), a dashed ring when skipped, and a small dot in Ink Quiet when its day passed without it. A time still to come (today's until it is ticked or skipped, or an open one moved to today or later) is not drawn.
 - **Each time counts on the date it stands for** (`originalOn`), timed or any time, wherever its override was moved. Overrides for dates the rule no longer makes are ignored.
 - **The run:** times done in a row, counting back from the latest. A skipped time neither counts nor breaks it. When it reaches back past what was read, it reads "Done every time since" that date instead of a number.
 - **The share:** times done in the last 30 days, today included, out of the times that happened, skipped ones left out ("22 of 30 in the last 30 days").

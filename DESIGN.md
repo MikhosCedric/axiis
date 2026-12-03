@@ -557,4 +557,4 @@ All help lives in one place. The Guide is the palette's dialog (same Sheet, widt
 - **Don't** add shadows to rows, staves or the ruled views; a list's card takes the one Raise shadow, and only floating layers (the palette, a dragged chip, a popover) are lifted further.
 - **Don't** set controls, labels or metadata in Besley.
 - **Don't** add gradients beyond the ruled-line patterns that draw staves and dashes.
-- **Don't** use exclamation marks, streaks, overdue reds or productivity-guru copy.
+- **Don't** use exclamation marks, streaks, overdue reds or productivity-guru copy. One exception, by the lead's decision: a repeating task's Lately section may state its run as a plain fact in body text ("Done 3 times in a row"), beside its share ("22 of 30 in the last 30 days"). No streak badges, flames, counters that celebrate, animation, or guilt copy when it breaks. Its dots use the line forms: a hollow ring done, a dashed ring skipped, a small Ink Quiet dot not done.

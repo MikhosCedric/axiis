@@ -32,7 +32,7 @@ export function latelyFrom(rule: Rule, today: LocalDate): LocalDate {
  */
 export type HabitMark = { originalOn: LocalDate; status: ItemStatus; on: LocalDate | null };
 
-/** Solid when done, hollow when it passed without being done, dashed when skipped. */
+/** Drawn as a hollow ring when done, a small quiet dot when it passed without being done, a dashed ring when skipped. */
 export type DotState = "done" | "missed" | "skipped";
 export type LatelyDot = { on: LocalDate; state: DotState };
 
