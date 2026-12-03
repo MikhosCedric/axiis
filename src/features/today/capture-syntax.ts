@@ -1,3 +1,4 @@
+import { estimateMark, estimateWord } from "@/domain/estimate";
 import type { Area, LocalDate } from "@/domain/item";
 import { MAX_COUNT, nextNthWeekday, type Rule, type RuleEnd } from "@/domain/recurrence";
 import { parseTagName, tagKey, type TagName } from "@/domain/tag";
@@ -63,6 +64,8 @@ export type CaptureText = {
   due?: DayWord;
   /** "@work": the area it matched, in any case. */
   area?: CaptureArea;
+  /** "~30m", "~1h30": how long it is expected to take, in minutes. */
+  estimate?: number;
   /** An "@name" at the title's edge that is no area: it stays in the title and the preview says so. */
   noArea?: string;
   repeat?: RepeatWords;
@@ -113,6 +116,7 @@ type Hit =
   | { slot: "due"; day: DayWord }
   | { slot: "area"; area: CaptureArea }
   | { slot: "tag"; name: TagName }
+  | { slot: "estimate"; minutes: number }
   | { slot: "repeat"; cadence: Cadence; adverb: boolean }
   | { slot: "end"; end: RepeatEnd };
 
@@ -314,6 +318,10 @@ function startingHit(p: string): DayWord | null {
 
 function hitAt(tokens: readonly Token[], from: number, to: number, areas: readonly CaptureArea[] = []): Hit | null {
   const words = tokens.slice(from, to);
+  if (words.length === 1 && words[0].text.startsWith("~")) {
+    const minutes = estimateWord(words[0].text);
+    return minutes === null ? null : { slot: "estimate", minutes };
+  }
   if (words.length === 1 && /^#[^#\s]/.test(words[0].text)) {
     const name = parseTagName(words[0].text);
     return name ? { slot: "tag", name } : null;
@@ -394,6 +402,7 @@ function scan(tokens: readonly Token[], allow: Allow, areas: readonly CaptureAre
       case "due":
         return allow.oneOff;
       case "area":
+      case "estimate":
         return true;
       case "end":
         return allow.repeatOnly;
@@ -416,7 +425,8 @@ function scan(tokens: readonly Token[], allow: Allow, areas: readonly CaptureAre
   fromEnd: while (hi > lo) {
     for (let n = Math.min(MAX_WORDS, hi - lo); n >= 1; n--) {
       const hit = at(hi - n, hi);
-      if (hit && !dangles(tokens, hi - n) && fits(hit, dayEndsAt(tokens, lo, hi - n))) {
+      // A word with a tilde is only ever an estimate, so "Plan for ~1h" reads it even after "for".
+      if (hit && (hit.slot === "estimate" || !dangles(tokens, hi - n)) && fits(hit, dayEndsAt(tokens, lo, hi - n))) {
         take(hit, hi - n);
         hi -= n;
         continue fromEnd;
@@ -504,7 +514,7 @@ function readCapture(text: string, areas?: readonly CaptureArea[]): CaptureText 
   const hits = sorted.map((f) => f.hit);
   const pick = <S extends Hit["slot"]>(slot: S) => hits.find((h): h is Extract<Hit, { slot: S }> => h.slot === slot);
   const [repeat, end, time, length] = [pick("repeat"), pick("end"), pick("time"), pick("length")];
-  const [soon, due, area] = [pick("soon"), pick("due"), pick("area")];
+  const [soon, due, area, estimate] = [pick("soon"), pick("due"), pick("area"), pick("estimate")];
   // An "@name" left at the title's edge was meant as an area and matched none.
   const edge = areas ? [tokens[read.hi - 1], tokens[read.lo]].find((t) => /^@[^@\s]/.test(t.text)) : undefined;
   let day = pick("day")?.day ?? null;
@@ -526,6 +536,7 @@ function readCapture(text: string, areas?: readonly CaptureArea[]): CaptureText 
     ...(soon && { soon: { after: soon.after, length: length?.minutes ?? null } }),
     ...(due && { due: due.day }),
     ...(area && { area: area.area }),
+    ...(estimate && { estimate: estimate.minutes }),
     ...(edge && { noArea: edge.text.slice(1) }),
     ...(cadence && { repeat: { ...cadence, end: end?.end ?? { kind: "never" } } }),
     ...(onlyLead && { quoteToKeep: line.slice(tokens[lead.at].from, tokens[read.hi - 1].to) }),
@@ -858,9 +869,10 @@ export function previewWords(c: CaptureText, clock: Clock, moment?: Moment | { t
   const end = repeat ? endWords(repeat.end, lastOn && dayMonth(lastOn, full?.today ?? null)) : null;
   const due = c.due ? `due ${dayWordText(c.due, c.weekStart, today)}` : null;
   const area = c.area ? `@${c.area.name}` : null;
+  const estimate = c.estimate === undefined ? null : estimateMark(c.estimate);
   // An "@name" that matched nothing is said last, so it is never taken for something read.
   const noArea = c.noArea === undefined ? null : `no area named “${c.noArea}”, so it stays in the title`;
-  const parts = [soon, day, time, end, due, area, ...c.tags.map((t) => `#${t}`), noArea].filter((p) => p !== null);
+  const parts = [soon, day, time, end, due, estimate, area, ...c.tags.map((t) => `#${t}`), noArea].filter((p) => p !== null);
   if (!parts.length) return null;
   const said = parts.length === 1 && noArea ? capitalise(noArea) : parts.join(", ");
   return c.quoteToKeep ? `${said} (in quotes, “${c.quoteToKeep}” stays a title)` : said;
@@ -945,9 +957,9 @@ export function capturedLine(result: Captured, where: "field" | "palette", clock
   return line + repeats + filedLine(result) + missedLine(result);
 }
 
-/** The due date and the area a capture took, each as its own short sentence. */
-function filedLine({ due, area }: Captured): string {
-  return `${due ? ` Due ${due}.` : ""}${area ? ` In ${area}.` : ""}`;
+/** The due date, the area and the estimate a capture took, each as its own short sentence. */
+function filedLine({ due, area, estimate }: Captured): string {
+  return `${due ? ` Due ${due}.` : ""}${area ? ` In ${area}.` : ""}${estimate ? ` About ${estimate}.` : ""}`;
 }
 
 function landedTime(time: NonNullable<Landed["time"]>, clock: Clock): { start: string; end: string | null } {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { durationWords } from "@/domain/estimate";
 import type { ItemId, LocalDate, Schedule } from "@/domain/item";
 import { PASTE_MAX } from "./capture-paste";
 import { parseItemKey } from "@/domain/item-key";
@@ -39,6 +40,8 @@ export type CaptureResult =
       due?: string;
       /** The name of the area it was put in. */
       area?: string;
+      /** The estimate it took, in words ("30m", "1h 30m"). */
+      estimate?: string;
       /** How many items or lines a pasted block made, when it made more than this one. */
       count?: number;
     }
@@ -163,13 +166,17 @@ export async function captureTask(
   let id: ItemId;
   try {
     const recurrence = series ? { recurrence: { kind: "series" as const, rule: series.rule } } : {};
-    const filed = { ...(dueOn && { dueOn }), ...(said.area && { areaId: said.area.id }) };
+    const filed = { ...(dueOn && { dueOn }), ...(said.area && { areaId: said.area.id }), ...(said.estimate !== undefined && { estimateMinutes: said.estimate }) };
     id = (await repo.create({ ...(clientId && { id: clientId }), type: "task", title: said.title, schedule, ...recurrence, ...filed })).id;
   } catch (error) {
     return { ok: false, error: saveFailure(error, NOT_SAVED) };
   }
   const { tags, missed } = await tagCaptured(repo, id, said.tags);
-  const told = { ...(dueOn && { due: dayWords(dueOn, today) }), ...(said.area && { area: said.area.name }) };
+  const told = {
+    ...(dueOn && { due: dayWords(dueOn, today) }),
+    ...(said.area && { area: said.area.name }),
+    ...(said.estimate !== undefined && { estimate: durationWords(said.estimate) }),
+  };
   return { ok: true, id, type: "task", title: said.title, landed, tags, missed, ...told };
 }
 

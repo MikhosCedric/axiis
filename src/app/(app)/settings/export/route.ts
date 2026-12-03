@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { TZ_COOKIE } from "@/components/shell/cookies";
-import { EXPORT_TABLES, exportChunks, exportFilename, type ExportUser, type PageReader } from "@/features/account/export";
+import { EXPORT_TABLES, exportChunks, exportFilename, missingEstimateColumn, withoutEstimate, type ExportUser, type PageReader } from "@/features/account/export";
 import { resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
 import { createClient } from "@/lib/supabase/server";
@@ -23,15 +23,24 @@ async function signedInSource(): Promise<{ user: ExportUser; read: PageReader } 
   // The token carries no sign-up time. The auth server answers for the user's own session, no service key.
   const createdAt = (await supabase.auth.getUser().catch(() => null))?.data.user?.created_at ?? null;
 
-  const read: PageReader = async (table, from, to) => {
+  // Until migration 0018 is applied items have no estimate column; the export then reads without it.
+  let estimates = true;
+  const page = (table: keyof typeof EXPORT_TABLES, from: number, to: number) => {
     const { columns, orderBy } = EXPORT_TABLES[table];
-    let query = supabase.from(table).select(columns);
+    let query = supabase.from(table).select(estimates ? columns : withoutEstimate(columns));
     for (const column of orderBy) query = query.order(column);
-    const { data: rows, error } = await query.range(from, to);
+    return query.range(from, to);
+  };
+  const read: PageReader = async (table, from, to) => {
+    let { data: rows, error } = await page(table, from, to);
+    if (estimates && missingEstimateColumn(error)) {
+      estimates = false;
+      ({ data: rows, error } = await page(table, from, to));
+    }
     // Templates came in migration 0019; an account without the table yet has none to export.
     if (error && table === "templates" && (error.code === "PGRST205" || error.code === "42P01")) return [];
     if (error) throw new Error(`export of ${table} failed: ${error.message}`, { cause: error });
-    return rows;
+    return (rows ?? []) as unknown[];
   };
   return { user: { id: userId, email, createdAt: createdAt && new Date(createdAt).toISOString() }, read };
 }
