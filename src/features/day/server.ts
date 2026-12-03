@@ -5,9 +5,9 @@ import { getRequestClock } from "@/components/shell/request-clock";
 import type { LocalDate } from "@/domain/item";
 import { getAreas } from "@/features/filter/server";
 import { getReadRepo } from "@/lib/items";
-import { instantAt, resolveTimeZone, toLocalDate } from "@/lib/dates";
+import { instantAt, parseLocalDate, resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { daySpan, loadOccurrences } from "@/lib/items/occurrences";
-import { getFakePinnedMinutes } from "@/lib/supabase/fake-session";
+import { getFakePinnedDate, getFakePinnedMinutes } from "@/lib/supabase/fake-session";
 import { loadDay } from "./load";
 import { loadRailCounts } from "./rail";
 import { reminderRows } from "./reminders";
@@ -32,7 +32,9 @@ export const getNow = cache(async () => {
   const pinned = await getFakePinnedMinutes();
   if (pinned === null) return new Date();
   const timeZone = await getTimeZone();
-  return instantAt(toLocalDate(new Date(), timeZone), pinned, timeZone);
+  // A pin may name the date too (`YYYY-MM-DDTHH:MM`), so a spec can stand on a fixed day far from any real one.
+  const on = parseLocalDate(await getFakePinnedDate());
+  return instantAt(on ?? toLocalDate(new Date(), timeZone), pinned, timeZone);
 });
 
 /** The user's current local date. */

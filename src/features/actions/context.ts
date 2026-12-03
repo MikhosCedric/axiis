@@ -136,3 +136,12 @@ export function focusTarget(row: HTMLElement): HTMLElement | null {
   if (row.matches("[tabindex], button, a[href]")) return row;
   return row.querySelector<HTMLElement>("[data-quick-focus]") ?? row.querySelector<HTMLElement>("button, a[href], [tabindex='0']");
 }
+
+/** Moves focus off a row about to leave: to the next row, else the one before. */
+export function focusNeighbour(row: HTMLElement | null) {
+  if (!row || !row.contains(document.activeElement)) return;
+  const rows = [...document.querySelectorAll<HTMLElement>("[data-quick]")];
+  const at = rows.indexOf(row);
+  const next = rows[at + 1] ?? rows[at - 1];
+  (next && focusTarget(next))?.focus();
+}

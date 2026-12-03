@@ -37,6 +37,7 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * orientation tests; `deletion` and `settings` are the fixtures again, kept apart for the account deletion and settings tests;
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `actions` and `palette` the busy week again, one each for
  * e2e/quick-actions.spec.ts and e2e/palette-actions.spec.ts, so their resets never meet across workers.
+ * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
@@ -44,7 +45,7 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
     const kind = jar.get("axiis-e2e-account")?.value;
     const picked =
-      kind === "empty" || kind === "areas" || kind === "filters" || kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "deletion" || kind === "settings" || kind === "flows" || kind === "estimates" || kind === "palette" ? kind : "fixtures";
+      kind === "empty" || kind === "areas" || kind === "filters" || kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "deletion" || kind === "settings" || kind === "flows" || kind === "estimates" || kind === "review" || kind === "palette" ? kind : "fixtures";
     return (await import("./fake-account")).fakeAccount(picked);
   }
   return null;
@@ -52,14 +53,29 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
 
 /**
  * Server only. The minute of the day a browser test pinned "now" to, from an `axiis-e2e-at` cookie of `HH:MM`
- * (today in the reader's zone), or null. Only a request that carries the fake session can pin: the same guard.
+ * (today in the reader's zone) or `YYYY-MM-DDTHH:MM` (that date too: `getFakePinnedDate`), or null. Only a request
+ * that carries the fake session can pin: the same guard.
  */
 export async function getFakePinnedMinutes(): Promise<number | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
     const jar = await cookies();
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
-    const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(jar.get("axiis-e2e-at")?.value ?? "");
+    const m = /^(?:\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):([0-5]\d)$/.exec(jar.get("axiis-e2e-at")?.value ?? "");
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+  return null;
+}
+
+/**
+ * Server only. The date a browser test pinned "today" to, from an `axiis-e2e-at` cookie of `YYYY-MM-DDTHH:MM`, or
+ * null (a plain `HH:MM` keeps the real date). The same guard as `getFakePinnedMinutes`.
+ */
+export async function getFakePinnedDate(): Promise<string | null> {
+  if (process.env.AXIIS_E2E_BUILD === "1") {
+    const jar = await cookies();
+    if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
+    const m = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/.exec(jar.get("axiis-e2e-at")?.value ?? "");
+    return m ? m[1] : null;
   }
   return null;
 }

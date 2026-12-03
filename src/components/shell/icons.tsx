@@ -42,6 +42,15 @@ export const DoneIcon = () => (
   </Icon>
 );
 
+/** A loop back over the week: the weekly review. */
+export const ReviewIcon = () => (
+  <Icon>
+    <path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9" />
+    <path d="M13.5 2.5v2.8h-2.8" />
+    <path d="M6.5 9.2l1.8 1.8 3.2-3.5" />
+  </Icon>
+);
+
 export const InboxIcon = () => (
   <Icon>
     <path d="M2.5 10.5l2-6h9l2 6v4h-13z" />
