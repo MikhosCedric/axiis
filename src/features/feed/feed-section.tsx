@@ -36,6 +36,12 @@ export function FeedSection({ state, actions }: { state: FeedSectionState; actio
     if (asking) no.current?.focus();
   }, [asking]);
 
+  // A question replaces the last news, so "Your link is ready." does not sit under "Turn off the feed?".
+  function ask(what: Exclude<Asking, null>) {
+    setMessage(null);
+    setAsking(what);
+  }
+
   useEffect(() => {
     if (token) field.current?.focus();
   }, [token]);
@@ -160,10 +166,10 @@ export function FeedSection({ state, actions }: { state: FeedSectionState; actio
           </div>
         ) : on ? (
           <div className="flex flex-wrap gap-2">
-            <button type="button" aria-disabled={pending || undefined} onClick={() => setAsking("replace")} className={quietButton}>
+            <button type="button" aria-disabled={pending || undefined} onClick={() => ask("replace")} className={quietButton}>
               Make a new link
             </button>
-            <button type="button" aria-disabled={pending || undefined} onClick={() => setAsking("off")} className={quietButton}>
+            <button type="button" aria-disabled={pending || undefined} onClick={() => ask("off")} className={quietButton}>
               Turn off
             </button>
           </div>
