@@ -66,6 +66,8 @@ export type SearchRow = {
   href: string;
   quick: QuickItem;
   linkedFrom?: number;
+  /** It, its checklist or its area is archived: in no view, but found here. */
+  archived?: true;
 };
 
 /** Everything the note screen draws, serializable to the client. */

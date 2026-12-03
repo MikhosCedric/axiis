@@ -205,23 +205,35 @@ async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown,
   const query = parseQuery(rawQuery);
   if (!query) return { rows: [], more: false };
   const { text, tags } = splitTagTerms(query);
-  const toRow = (item: Item, snippet: string): SearchRow => ({
-    id: item.id,
-    type: item.type,
-    title: displayTitle(item),
-    snippet,
-    done: item.status === "done",
-    href: hrefFor(item),
-    quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
-  });
+  // Search is where archived things still show, marked as such: read what is archived beside the search.
+  const shelf = Promise.all([items.listAreaSets(), items.listArchivedChecklists()]).then(([sets, lists]) => ({
+    areas: new Set<string>((sets.archived ?? []).map((a) => a.id)),
+    lists: new Set<string>((lists ?? []).map((i) => i.id)),
+  }));
+  const rowMaker = (archived: Awaited<typeof shelf>) => (item: Item, snippet: string): SearchRow => {
+    const row: SearchRow = {
+      id: item.id,
+      type: item.type,
+      title: displayTitle(item),
+      snippet,
+      done: item.status === "done",
+      href: hrefFor(item),
+      quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
+    };
+    const away =
+      (item.areaId !== null && archived.areas.has(item.areaId)) || archived.lists.has(item.id) || (item.parentId !== null && archived.lists.has(item.parentId));
+    return away ? { ...row, archived: true } : row;
+  };
   if (tags.length > 0 && !text) {
-    const tagged = await carryingAll(items, tags);
+    const [tagged, archived] = await Promise.all([carryingAll(items, tags), shelf]);
+    const toRow = rowMaker(archived);
     const sorted = [...tagged].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()).map((i) => toRow(i, ""));
     return { rows: await withBacklinkCounts(notes, sorted), more: false };
   }
   // Words and tags: the tag filter is part of the search, so an older tagged match is not crowded out by newer untagged ones.
   const [words, options] = tags.length === 0 ? [query, {}] : [text, { tags }];
-  const best = await notes.search(words, options);
+  const [best, archived] = await Promise.all([notes.search(words, options), shelf]);
+  const toRow = rowMaker(archived);
   const rows = best.map(({ item, snippet }) => toRow(item, snippet));
   if (pages === null || best.length < SEARCH_LIMIT) return { rows: await withBacklinkCounts(notes, rows), more: false };
   const shownPages = Math.min(Math.max(1, Math.floor(pages) || 1), SEARCH_MAX_PAGES);

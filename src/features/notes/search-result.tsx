@@ -25,6 +25,14 @@ export function SearchResult({ row }: { row: SearchRow }) {
           {TYPE_WORD[row.type]}
           {done ? ", done" : ""}
           {row.linkedFrom ? `, linked from ${row.linkedFrom}` : ""}
+          {row.archived && (
+            <>
+              <span className="sr-only">, </span>
+              <span data-archived className="ml-2 rounded border border-rule px-1.5 py-px text-xs text-ink-2">
+                Archived
+              </span>
+            </>
+          )}
         </span>
       </Link>
       <RowActions item={qi} hooks={hooks} className="absolute top-2 right-2 bg-[var(--card,var(--paper))]" />

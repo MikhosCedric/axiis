@@ -75,6 +75,17 @@ How the app uses them (`src/domain/tag.ts`, `src/features/tags/`):
 - Every read of a tag row selects its colour (`TAG_COLUMNS`), so the tag lines a day, the Week and the Inbox already read carry their colours with no further request.
 - Search reads `#name` words as a filter: words narrow the text hits to items carrying every named tag, or an override whose series carries them; tags alone list every item carrying them.
 
+## Archive (migration 0020; not yet applied)
+
+`areas.archived_at` and `items.archived_at` (`timestamptz null`): set when the user puts an area or a top-level item away. An archived row is live (`deleted_at` stays null), so the quotas, the purge and the live-name index `areas_user_name_live` treat it as before: an archived area keeps its name, and no new area can take it.
+
+- Only a top-level item is archived (`items_archived_top_level`: `archived_at is null or parent_id is null`); its subtasks go with it. The app archives only plain top-level checklists (`setChecklistArchived` in `src/features/lists/commands.ts`), never a series.
+- Every `ItemsRepo` list read and count adds `archived_at is null`; `get` does not, so the detail panel still opens an archived item. `listArchivedChecklists` and `listInAreas` read the archive itself. The existing partial indexes still serve the live reads; `items_user_archived (user_id, archived_at)` and `areas_user_archived (user_id)`, both partial on `archived_at is not null and deleted_at is null`, find the archived rows.
+- An archived area is left out of `listAreas` (the side panel, pickers, filters). Its id rides on every view's filter (`ViewFilter.archived`), so its items leave Today, Week, Month, Inbox, Due, Lists, Notes and the rail badges. Search still finds them, marked Archived, and `/settings/archived` lists them. Hiding an area (its tick in the side panel, the `hidden-areas` cookie, ADR-0004) is per device; archiving is per account.
+- `open_counts_by_area` is redefined to leave out archived items and items of archived areas. Same signature and grants.
+- Until 0020 is applied the column is missing: `SupabaseItemsRepo` retries a read refused with `42703` on `archived_at` without the filter and remembers that for the request, the archive reads answer null, and every archive control hides itself. The export drops the column the same way.
+- No policy or grant changes: the per-row policies and table grants cover the new column. Updates count under the 0014 write counters. The export carries `archivedAt` for areas and items.
+
 ## Quotas (migration 0006)
 
 Signup is open and PostgREST takes writes straight from the browser's session, so the database caps how much one account can hold. Where the app has its own limit, the cap sits well above it, so only a script writing to PostgREST directly reaches it. Items and links have no app limit: 20,000 items is about 11 years at five a day, subtasks and moved occurrences included.
