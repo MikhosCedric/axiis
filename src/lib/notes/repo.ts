@@ -54,12 +54,29 @@ export interface NotesRepo {
     count: number,
   ): Promise<{ hits: SearchHit[]; more: boolean }>;
   linksFor(itemId: ItemId): Promise<LinkedItem[]>;
+  /**
+   * Live items linking to this one ("Linked from"), newest link first, at most `limit` (never more than
+   * `BACKLINKS_LIMIT`). One read of the links by target (index `links_user_to`), then one of their items.
+   */
+  backlinksFor(itemId: ItemId, limit?: number): Promise<LinkedItem[]>;
+  /**
+   * How many live items link to each of these, for search results. Null when the answer would take more
+   * than one bounded read (`BACKLINK_COUNT_SCAN` links), so the caller shows no counts rather than wrong ones.
+   */
+  backlinkCounts(itemIds: readonly ItemId[]): Promise<Map<ItemId, number> | null>;
   /** Creates a reference link from one item to another. Linking twice leaves one link. */
   link(fromId: ItemId, toId: ItemId): Promise<void>;
   unlink(linkId: LinkId): Promise<void>;
 }
 
 export const SEARCH_LIMIT = 30;
+
+/** The most items one "Linked from" list shows. */
+export const BACKLINKS_LIMIT = 50;
+/** Links read past the shown ones, so deleted sources do not leave the list short. */
+export const BACKLINKS_SCAN = 100;
+/** The most links one search-result count read looks at. */
+export const BACKLINK_COUNT_SCAN = 600;
 
 /**
  * How many pages of search results "Show more" reaches: 330 results, as far as `search_items` pages (an offset of

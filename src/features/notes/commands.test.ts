@@ -7,6 +7,8 @@ import {
   createNote,
   linkedNotes,
   linkItems,
+  linkReferences,
+  loadBacklinks,
   listNoteRows,
   loadNote,
   parseQuery,
@@ -136,14 +138,15 @@ describe("listNoteRows paging", () => {
 });
 
 describe("links", () => {
-  it("links two items once, whichever way round they were linked", async () => {
+  it("links two items once each way: a link back is its own, and shows under Linked from", async () => {
     const note = makeItem({ type: "note", title: "N" });
     const task = makeItem({ title: "T" });
     const w = world([note, task]);
     expect(await linkItems(w.notes, note.id, task.id)).toEqual({ ok: true });
     expect(await linkItems(w.notes, note.id, task.id)).toEqual({ ok: true });
-    expect(await linkItems(w.notes, task.id, note.id)).toEqual({ ok: true });
     expect(w.store.links).toHaveLength(1);
+    expect(await linkItems(w.notes, task.id, note.id)).toEqual({ ok: true });
+    expect(w.store.links).toHaveLength(2);
   });
 
   it("refuses to link an item to itself", async () => {
@@ -153,7 +156,7 @@ describe("links", () => {
     expect(w.store.links).toHaveLength(0);
   });
 
-  it("shows a link from another item as a backlink, and not after it is removed", async () => {
+  it("lists its own links under Connected and links from other items under Linked from", async () => {
     const note = makeItem({ type: "note", title: "Garden" });
     const other = makeItem({ type: "note", title: "Bulbs" });
     const task = makeItem({ title: "Buy compost", status: "done" });
@@ -163,10 +166,12 @@ describe("links", () => {
     const view = await loadNote(w.notes, w.items, note.id, NOW, TZ, "24");
     expect(view?.connected).toEqual([
       expect.objectContaining({ id: task.id, title: "Buy compost", done: true, backlink: false, href: `/today?item=${task.id}` }),
-      expect.objectContaining({ id: other.id, title: "Bulbs", backlink: true, href: `/notes/${other.id}` }),
     ]);
-    await unlinkItems(w.notes, view?.connected[1].linkId);
-    expect((await loadNote(w.notes, w.items, note.id, NOW, TZ, "24"))?.connected.map((c) => c.id)).toEqual([task.id]);
+    expect(view?.backlinks).toEqual([expect.objectContaining({ id: other.id, title: "Bulbs", backlink: true, href: `/notes/${other.id}` })]);
+    await unlinkItems(w.notes, view?.backlinks[0].linkId);
+    const after = await loadNote(w.notes, w.items, note.id, NOW, TZ, "24");
+    expect(after?.connected.map((c) => c.id)).toEqual([task.id]);
+    expect(after?.backlinks).toEqual([]);
   });
 
   it("hides links to deleted items", async () => {
@@ -180,13 +185,14 @@ describe("links", () => {
 });
 
 describe("createLinkedNote", () => {
-  it("makes a note in the task's area, linked to the task, listed among the task's notes", async () => {
+  it("makes a note in the task's area, linked to the task, listed under the task's Linked from", async () => {
     const task = makeItem({ title: "Plan trip", areaId: home.id as AreaId });
     const w = world([task]);
     const created = await createLinkedNote(w.notes, w.items, task.id);
     if (!created.ok) throw new Error(created.error);
     expect(await w.notes.getNote(created.id as ItemId)).toMatchObject({ areaId: home.id, title: "" });
-    expect((await linkedNotes(w.notes, task.id)).map((n) => [n.id, n.backlink])).toEqual([[created.id, true]]);
+    expect(await linkedNotes(w.notes, task.id)).toEqual([]);
+    expect((await loadBacklinks(w.notes, task.id)).map((n) => [n.id, n.backlink])).toEqual([[created.id, true]]);
   });
 
   it("only lists notes among a task's linked items", async () => {
@@ -271,6 +277,126 @@ describe("searchItems", () => {
       expect(await searchItems(w.notes, w.items, "#nope")).toEqual([]);
       expect(await searchItems(w.notes, w.items, "ferry #trip #nope")).toEqual([]);
     });
+  });
+});
+
+const refDoc = (...refs: { id: string; type: "note" | "task" }[]) => ({
+  type: "doc",
+  content: [
+    {
+      type: "paragraph",
+      content: refs.map((r) => ({
+        type: "text",
+        text: "ref",
+        marks: [{ type: "link", attrs: { href: r.type === "note" ? `/notes/${r.id}` : `/today?item=${r.id}` } }],
+      })),
+    },
+  ],
+});
+
+describe("Linked from", () => {
+  it("lists every live item linking here, newest link first, and leaves out deleted ones until restored", async () => {
+    const task = makeItem({ title: "Fix the gate" });
+    const a = makeItem({ type: "note", title: "Garden" });
+    const b = makeItem({ title: "Buy hinges" });
+    const w = world([task, a, b]);
+    await linkItems(w.notes, a.id, task.id);
+    await linkItems(w.notes, b.id, task.id);
+    await linkItems(w.notes, task.id, a.id);
+    expect((await loadBacklinks(w.notes, task.id)).map((r) => [r.title, r.type])).toEqual([
+      ["Buy hinges", "task"],
+      ["Garden", "note"],
+    ]);
+    w.store.items.splice(w.store.items.indexOf(a), 1);
+    expect((await loadBacklinks(w.notes, task.id)).map((r) => r.id)).toEqual([b.id]);
+    w.store.items.push(a);
+    expect((await loadBacklinks(w.notes, task.id)).map((r) => r.id)).toEqual([b.id, a.id]);
+  });
+
+  it("shows at most 50", async () => {
+    const task = makeItem({ title: "Hub" });
+    const many = Array.from({ length: 60 }, (_, i) => makeItem({ type: "note", title: `N${i}` }));
+    const w = world([task, ...many]);
+    for (const n of many) await linkItems(w.notes, n.id, task.id);
+    expect(await loadBacklinks(w.notes, task.id)).toHaveLength(50);
+  });
+});
+
+describe("references in a note", () => {
+  it("links the note to each item it references when it saves, once", async () => {
+    const task = makeItem({ title: "Fix the gate" });
+    const other = makeItem({ type: "note", title: "Hinges" });
+    const w = world([task, other]);
+    const created = await createNote(w.notes);
+    if (!created.ok) throw new Error(created.error);
+    const body = refDoc({ id: task.id, type: "task" }, { id: other.id, type: "note" });
+    expect(await saveNote(w.notes, created.id, "Garden", body)).toEqual({ ok: true });
+    expect((await loadBacklinks(w.notes, task.id)).map((r) => r.id)).toEqual([created.id]);
+    expect((await loadBacklinks(w.notes, other.id)).map((r) => r.id)).toEqual([created.id]);
+    expect((await w.notes.getNote(created.id as ItemId))?.body).toEqual(body);
+    await saveNote(w.notes, created.id, "Garden", refDoc({ id: task.id, type: "task" }));
+    expect(w.store.links).toHaveLength(2);
+  });
+
+  it("skips a reference to itself or to an item that is gone, and still saves", async () => {
+    const w = world();
+    const created = await createNote(w.notes);
+    if (!created.ok) throw new Error(created.error);
+    const gone = "00000000-0000-4000-8000-0000000000ee";
+    const result = await saveNote(w.notes, created.id, "Self", refDoc({ id: created.id, type: "note" }, { id: gone, type: "task" }));
+    expect(result).toEqual({ ok: true });
+    expect(w.store.links).toEqual([]);
+  });
+
+  it("does not duplicate a link the note already has", async () => {
+    const note = makeItem({ type: "note" });
+    const task = makeItem({ title: "T" });
+    const w = world([note, task]);
+    await linkItems(w.notes, note.id, task.id);
+    await linkReferences(w.notes, note.id, [task.id]);
+    expect(w.store.links).toHaveLength(1);
+  });
+});
+
+describe("createNote with a title", () => {
+  it("makes a note with that title, for the [[ autocomplete's Create note", async () => {
+    const w = world();
+    const created = await createNote(w.notes, null, "  Seed\nlist ");
+    if (!created.ok) throw new Error(created.error);
+    expect((await w.notes.getNote(created.id as ItemId))?.title).toBe("Seed list");
+    expect((await createNote(w.notes, null, "x".repeat(501))).ok).toBe(false);
+  });
+});
+
+describe("search counts", () => {
+  it("says how many live items link to each hit", async () => {
+    const task = makeItem({ title: "Ferry booking" });
+    const a = makeItem({ type: "note", title: "Trip" });
+    const b = makeItem({ type: "note", title: "Packing" });
+    const w = world([task, a, b]);
+    await linkItems(w.notes, a.id, task.id);
+    await linkItems(w.notes, b.id, task.id);
+    w.store.items.splice(w.store.items.indexOf(b), 1);
+    const rows = await searchItems(w.notes, w.items, "ferry");
+    expect(rows.map((r) => [r.id, r.linkedFrom])).toEqual([[task.id, 1]]);
+  });
+
+  it("leaves the counts out when they cannot be read cheaply", async () => {
+    const task = makeItem({ title: "Ferry booking" });
+    const w = world([task]);
+    w.notes.backlinkCounts = async () => null;
+    const rows = await searchItems(w.notes, w.items, "ferry");
+    expect(rows[0].linkedFrom).toBeUndefined();
+  });
+
+  it("counts on every page Show more adds", async () => {
+    const hub = makeItem({ type: "note", title: "Hub" });
+    const many = Array.from({ length: 40 }, (_, i) => makeItem({ title: `Ferry ${i}`, updatedAt: new Date(Date.UTC(2026, 9, 1, 0, i)) }));
+    const w = world([hub, ...many]);
+    for (const m of many) await linkItems(w.notes, hub.id, m.id);
+    const page = await searchPage(w.notes, w.items, "ferry", 2);
+    expect(page.rows).toHaveLength(40);
+    expect(page.rows.every((r) => r.linkedFrom === 1)).toBe(true);
   });
 });
 

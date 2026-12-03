@@ -1,7 +1,7 @@
 import { addAreaAction } from "@/features/account/actions";
 import { restoreItemsAction } from "@/features/actions/actions";
 import { createLinkedNoteAction, linkItemsAction, searchItemsAction, unlinkItemsAction } from "@/features/notes/actions";
-import { linkedNotes } from "@/features/notes/commands";
+import { linkedNotes, loadBacklinks } from "@/features/notes/commands";
 import { getClock, getNow, getTimeZone } from "@/features/day/server";
 import { setDoneAction } from "@/features/today/actions";
 import { addTagAction, removeTagAction } from "@/features/tags/actions";
@@ -67,8 +67,8 @@ export async function DetailPanel({ itemId }: { itemId: string | null }) {
   const [repo, notes, timeZone, clock] = await Promise.all([getReadRepo(), getNotesRepo(), getTimeZone(), getClock()]);
   const view = await loadDetail(repo, key, await getNow(), timeZone, clock);
   if (!view) return <MissingItem />;
-  const linked = await linkedNotes(notes, view.notesFor);
+  const [linked, backlinks] = await Promise.all([linkedNotes(notes, view.notesFor), loadBacklinks(notes, view.notesFor)]);
   // Keyed by the key it was opened with: the first "This one" change to an
   // occurrence stores it under a new id, and the sheet must not remount then.
-  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} />;
+  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} backlinks={backlinks} />;
 }

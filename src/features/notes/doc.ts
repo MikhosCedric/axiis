@@ -1,5 +1,6 @@
 // zod/mini: the note editor imports this module, and classic zod ships every locale with it.
 import * as z from "zod/mini";
+import { parseRef } from "./refs";
 import { safeHref } from "./safe-href";
 
 /** Tiptap's JSON document shape, limited to the nodes and marks the note editor makes. */
@@ -56,11 +57,12 @@ export function bodyText(doc: DocNode | null): string {
     .trim();
 }
 
-/** Drops link marks whose href is not http, https or mailto, and keeps only the href of the rest. */
+/** Drops link marks whose href is not http, https, mailto or an item reference (`refs.ts`), and keeps only the href of the rest. */
 function cleanLinks(n: DocNode): DocNode {
   const marks = n.marks?.flatMap((m): DocMark[] => {
     if (m.type !== "link") return [m];
-    const href = typeof m.attrs?.href === "string" ? safeHref(m.attrs.href) : null;
+    const raw = typeof m.attrs?.href === "string" ? m.attrs.href : null;
+    const href = raw === null ? null : parseRef(raw) ? raw : safeHref(raw);
     return href ? [{ type: "link", attrs: { href } }] : [];
   });
   return {

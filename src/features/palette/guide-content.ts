@@ -47,6 +47,7 @@ export const WORDS: [string, string][] = [
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
+  ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
     "Lately",
     "In a repeating task’s or checklist’s details: its last 14 times as dots, solid when done, hollow when not, dashed when skipped, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
