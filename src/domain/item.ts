@@ -56,6 +56,8 @@ export type Item = {
   schedule: Schedule;
   dueOn: LocalDate | null;
   recurrence: Recurrence;
+  /** How long it is expected to take, in minutes (1 to 1440), or null. Tasks and checklists only; see `src/domain/estimate.ts`. */
+  estimateMinutes: number | null;
   completedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -102,6 +104,7 @@ export type NewItem = {
   schedule?: Schedule;
   dueOn?: LocalDate | null;
   recurrence?: Recurrence;
+  estimateMinutes?: number | null;
 };
 
 export type ItemPatch = Partial<NewItem> & { status?: ItemStatus; position?: number };

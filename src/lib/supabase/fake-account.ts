@@ -122,11 +122,25 @@ function flowsFixtures(): Item[] {
 }
 
 /**
+ * A fixed day far from any real today (Wednesday 12 June 2030, times in UTC), for e2e/estimates.spec.ts: two timed
+ * blocks (9:00 to 10:00 and 14:00 to 15:30) and a task planned for the day with no time and no estimate yet.
+ */
+function estimatesFixtures(): Item[] {
+  const timed = (from: string, to: string) => ({ kind: "timed", start: new Date(`2030-06-12T${from}:00Z`), end: new Date(`2030-06-12T${to}:00Z`) }) as const;
+  const make = (n: number, over: Partial<Item>) => makeItem({ id: id(400 + n), createdAt: created, updatedAt: created, ...over });
+  return [
+    make(1, { type: "event", title: "Design review", schedule: timed("09:00", "10:00") }),
+    make(2, { title: "Write the brief", schedule: timed("14:00", "15:30") }),
+    make(3, { title: "Read the proposal", schedule: { kind: "day", on: "2030-06-12" as LocalDate } }),
+  ];
+}
+
+/**
  * Which in-memory account a request uses: the fixtures, one that has never stored an item, one whose items sit
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "palette" | "deletion" | "settings" | "flows";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "palette";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "palette";
@@ -147,7 +161,9 @@ function createAccount(kind: FakeAccountKind) {
           ? busyFixtures(areas.rows, new Date())
           : kind === "flows"
             ? flowsFixtures()
-            : [];
+            : kind === "estimates"
+              ? estimatesFixtures()
+              : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   if (kind === "fixtures" || kind === "settings") fake.tag(id(1), "errands");
@@ -177,6 +193,7 @@ function createAccount(kind: FakeAccountKind) {
         ...scheduleToColumns(i.schedule),
         due_on: i.dueOn,
         ...recurrenceToColumns(i.recurrence),
+        estimate_minutes: i.estimateMinutes,
         completed_at: i.completedAt && at(i.completedAt),
         created_at: at(i.createdAt),
         updated_at: at(i.updatedAt),

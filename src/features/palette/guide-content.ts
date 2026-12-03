@@ -19,6 +19,7 @@ export const CAPTURE_WORDS: [string, string][] = [
   ["Soon", "in 2 hours or in 30 min: today at that time, to the next quarter hour, or tomorrow past midnight"],
   ["Length", "after a time, 1h, 15m, 90min or for 45m; otherwise 30 minutes"],
   ["Due", "due friday or due 20 dec sets the deadline, apart from the day it is planned; later, Due… in a row’s More menu changes it"],
+  ["Estimate", "~30m, ~1h, ~1h30 or ~90m says how long it will take; the detail panel's Estimate row changes it"],
   ["Areas and tags", "@work files it under that area (any case, an area you have); #health tags it"],
   [
     "Kept as typed",
@@ -44,5 +45,6 @@ export const WORDS: [string, string][] = [
   ["Any time", "On a day, at no particular hour: the row above the hours."],
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
+  ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
 ];
