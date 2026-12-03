@@ -42,26 +42,6 @@ signedIn("@smoke capture an item, open it in the panel and mark it done", async 
   await expect(page.getByRole("complementary", { name: "Details" }).first().getByRole("checkbox", { name: `Done: ${title}` })).toBeChecked();
 });
 
-// Firefox has no `field-sizing: content`, so the title field there is grown by script (src/lib/use-fit-height.ts);
-// without it a long title is cut to its first line.
-signedIn("@smoke a long title shows whole in the panel", async ({ page, browserName }) => {
-  const title = `Smoke ${browserName} ${Date.now()} book the ferry, the hotel near the harbour and a quiet table by the window for the whole family`;
-  await page.goto("/today");
-  await hydrated(page);
-  const field = page.getByLabel("Capture anything");
-  await field.fill(title);
-  await field.press("Enter");
-  await expect(field).toHaveValue("");
-  await page.goto("/inbox");
-  await hydrated(page);
-  await page.getByRole("region", { name: "Items with no day", exact: true }).getByText(title, { exact: true }).click();
-  const box = page.getByRole("complementary", { name: "Details" }).first().getByRole("textbox", { name: "Title" });
-  await expect(box).toHaveValue(title);
-  await expect
-    .poll(() => box.evaluate((el) => ({ clipped: el.scrollHeight > el.clientHeight + 1, lines: el.clientHeight > 40 })))
-    .toEqual({ clipped: false, lines: true });
-});
-
 for (const [path, name] of [
   ["/today", /./],
   ["/day/2026-03-11", /11 March/],

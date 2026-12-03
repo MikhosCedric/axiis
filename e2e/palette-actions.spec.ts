@@ -5,15 +5,17 @@ import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 const reset = (request: APIRequestContext) =>
-  request.post("/dev/e2e-session", { headers: { cookie: `${SESSION_COOKIE}=${sessionSecret()}; axiis-e2e-account=actions` } });
+  request.post("/dev/e2e-session", { headers: { cookie: `${SESSION_COOKIE}=${sessionSecret()}; axiis-e2e-account=palette` } });
 
-// One in-memory account is shared by every worker, and these tests change it, so they run one at a time.
+// This file's own in-memory account (`palette`), apart from quick-actions.spec.ts's `actions`: both reset theirs before
+// every test, and one shared account let a reset from one file delete what a test in the other had just captured.
+// The tests here change it, so they run one at a time.
 signedIn.describe.configure({ mode: "serial" });
 signedIn.use({ timezoneId: zone });
 
 signedIn.beforeEach(async ({ page, request, baseURL }) => {
   expect((await reset(request)).status()).toBe(204);
-  await page.context().addCookies([{ name: "axiis-e2e-account", value: "actions", url: baseURL }]);
+  await page.context().addCookies([{ name: "axiis-e2e-account", value: "palette", url: baseURL }]);
 });
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Search and commands" });
@@ -57,6 +59,17 @@ signedIn.describe("the palette acts on an item", () => {
     await expect(status(page)).toHaveText("“Read the lease” is an event now.");
     await expect(act(page, "Make task")).toBeVisible();
     await expect(act(page, "Make event")).toHaveCount(0);
+  });
+
+  signedIn("copies it as Markdown text, as the row's More menu does, and stays open", async ({ page }) => {
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
+    const box = await openPalette(page, "/today");
+    await openItem(page, box, "groceries", "Groceries, Checklist");
+    await act(page, "Copy as text").click();
+    await expect(status(page)).toHaveText("“Groceries” is copied as text.");
+    await expect(dialog(page)).toBeVisible();
+    // Windows hands plain text back with CRLF line ends.
+    expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe("- [ ] Groceries\n  - [x] Milk\n  - [ ] Eggs\n  - [ ] Coffee");
   });
 
   signedIn("deletes it with the same Undo a row has", async ({ page }) => {
@@ -139,5 +152,31 @@ signedIn.describe("connected rows", () => {
     await hydrated(page);
     await page.getByRole("button", { name: "Plan Send invoice for tomorrow" }).click();
     await expect(note(page)).toHaveText("Send invoice is planned for tomorrow.");
+  });
+});
+
+signedIn.describe("search pages", () => {
+  signedIn("Show more adds the next 30 results, and goes once nothing is left", async ({ page }) => {
+    // 33 captures through the field, one after another, take longer than one test's usual 30 seconds.
+    signedIn.setTimeout(120_000);
+    await page.goto("/inbox");
+    await hydrated(page);
+    const capture = page.locator("#capture");
+    for (let n = 0; n < 33; n++) {
+      await capture.fill(`zebra crossing ${n}`);
+      await capture.press("Enter");
+      await expect(page.locator("main").getByText(`zebra crossing ${n}`, { exact: true }).first()).toBeVisible();
+    }
+    await page.goto("/search?q=zebra");
+    await hydrated(page);
+    const hits = page.locator("[data-quick]");
+    await expect(page.getByText("30 results so far, best matches first")).toBeVisible();
+    await expect(hits).toHaveCount(30);
+    await page.getByRole("link", { name: "Show more" }).click();
+    await expect(page).toHaveURL(/\/search\?q=zebra&pages=2$/);
+    await expect(page.getByText("33 results, best matches first")).toBeVisible();
+    await expect(hits).toHaveCount(33);
+    expect(new Set(await hits.locator("a .font-medium").allTextContents()).size).toBe(33);
+    await expect(page.getByRole("link", { name: "Show more" })).toHaveCount(0);
   });
 });

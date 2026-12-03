@@ -495,24 +495,6 @@
 }
 
 /*
- * A menu or popover (floating.tsx): Sheet, frosted over the page. Solid Sheet where the browser cannot blur
- * or the reader asks for less transparency, as the bars are, so the page's words never show through a menu.
- */
-@utility glass-float {
-  background: var(--sheet);
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    background: color-mix(in srgb, var(--sheet) 86%, transparent);
-    -webkit-backdrop-filter: blur(24px) saturate(1.5);
-    backdrop-filter: blur(24px) saturate(1.5);
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    background: var(--sheet);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-/*
  * A segmented control (Day, Week, Month; Score, List; segmented.tsx): segments on a recessed Rail Paper
  * track, the chosen one under an Ink thumb (the Ink-for-Selection Rule) that slides to a new choice.
  */
@@ -727,27 +709,16 @@
   }
 }
 
-/* The public day and night switch draws the sky in effect: a sun by day, a crescent by night. */
+/*
+ * The public day and night switch draws the sky in effect: a sun by day, a crescent by night. color-scheme
+ * already reads the theme cookie and the device's setting, so light-dark() inks one glyph and leaves the other clear.
+ */
+.day-night-sun {
+  stroke: light-dark(currentColor, transparent);
+}
+
 .day-night-moon {
-  display: none;
-}
-
-:root[data-theme="dark"] .day-night-sun {
-  display: none;
-}
-
-:root[data-theme="dark"] .day-night-moon {
-  display: inline;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .day-night-sun {
-    display: none;
-  }
-
-  :root:not([data-theme="light"]) .day-night-moon {
-    display: inline;
-  }
+  stroke: light-dark(transparent, currentColor);
 }
 
 /* Items morph between Score and List; see ViewTransition share="morph". */

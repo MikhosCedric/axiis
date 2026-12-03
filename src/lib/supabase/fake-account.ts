@@ -180,10 +180,10 @@ function estimatesFixtures(): Item[] {
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests, or one item
  * two days from the real today for the calendar feed tests, whose window is always around now.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "review" | "feed";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "review" | "palette" | "feed";
 
 function createAccount(kind: FakeAccountKind) {
-  const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
+  const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "palette";
   const areas =
     busy
       ? fakeAreasRepo([
