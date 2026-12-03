@@ -101,6 +101,12 @@ describe("what a row can do", () => {
     expect(moreEntries({ ...task, series: "occurrence" })).toEqual(["duplicate", "copy", "make-event", "delete-all", "open"]);
   });
 
+  it("offers a checklist Save as template, and a subtask never", () => {
+    expect(moreEntries({ ...task, type: "checklist" })).toEqual(["duplicate", "copy", "due", "template", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "checklist", subtask: true })).not.toContain("template");
+    expect(moreEntries(task)).not.toContain("template");
+  });
+
   it("keeps a subtask a task", () => {
     expect(moreEntries({ ...task, subtask: true })).not.toContain("make-event");
   });

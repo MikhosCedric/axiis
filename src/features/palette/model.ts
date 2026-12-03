@@ -53,7 +53,7 @@ export type Setting =
   | { name: "reminders"; value: boolean };
 
 /** What a command that is about no item does. */
-export type Run = { do: "set"; setting: Setting } | { do: "rest" };
+export type Run = { do: "set"; setting: Setting } | { do: "rest" } | { do: "template"; id: string; name: string };
 
 export type Command =
   | { kind: "go"; id: string; label: string; href: string; hint?: string; go?: string }
@@ -64,7 +64,7 @@ export type Command =
   | { kind: "act"; id: string; label: string; act: Act }
   | { kind: "run"; id: string; label: string; run: Run };
 
-export type SectionId = "selected" | "recent" | "go" | "areas" | "dates" | "capture" | "find" | "act" | "commands";
+export type SectionId = "selected" | "recent" | "go" | "areas" | "dates" | "capture" | "find" | "act" | "commands" | "templates";
 export type Section = { id: SectionId; label: string; commands: Command[] };
 
 /** Search runs on the server, so its rows arrive later than the typing that asked for them. */
@@ -342,6 +342,24 @@ export function commandSections(input: string, now: DisplayNow): Section[] {
   const close = (o: Switch) => [o.label, ...o.also].filter((t) => (matchTier(text, t) ?? 2) < 2);
   const commands: Command[] = rank(switches, text, close).map((o) => ({ kind: "run", id: `run-${o.id}`, label: o.label, run: o.run }));
   return commands.length ? [{ id: "commands", label: "Commands", commands }] : [];
+}
+
+/**
+ * "New from template: Packing" for each template, once what is typed matches the words "new from template", or
+ * the template's name, as a prefix or a part. With no templates (or none offered) the section is left out.
+ */
+export function templateSection(input: string, templates: readonly { id: string; name: string }[] | null): Section[] {
+  const text = input.trim();
+  if (!text || !templates?.length) return [];
+  const offers = templates.map((t) => ({ t, label: `New from template: ${t.name}`, also: ["new from template", "template", t.name] }));
+  const close = (o: (typeof offers)[number]) => [o.label, ...o.also].filter((w) => (matchTier(text, w) ?? 2) < 2);
+  const commands: Command[] = rank(offers, text, close).map((o) => ({
+    kind: "run",
+    id: `run-template-${o.t.id}`,
+    label: o.label,
+    run: { do: "template", id: o.t.id, name: o.t.name },
+  }));
+  return commands.length ? [{ id: "templates", label: "Templates", commands }] : [];
 }
 
 /** A line for the status area under the list, or null when there is nothing to say. */

@@ -62,6 +62,7 @@ const rows: Record<ExportTable, unknown[]> = {
   links: [{ id: LINK, from_id: NOTE, to_id: ITEM, kind: "reference", created_at: T, updated_at: T }],
   tags: [{ id: TAG, name: "deep", color: "indigo", created_at: T, updated_at: T }],
   item_tags: [{ item_id: ITEM, tag_id: TAG, created_at: T, updated_at: T }],
+  templates: [{ id: LINK, name: "Packing", kind: "checklist", payload: { title: "Packing", type: "checklist", areaId: null, tags: [], lines: [{ title: "Passport" }] }, created_at: T, updated_at: T }],
 };
 
 /** A paged source over fixed rows that, like a capped server, returns at most `cap` rows per call. */
@@ -130,11 +131,12 @@ describe("exportChunks", () => {
       links: [{ id: LINK, fromId: NOTE, toId: ITEM, kind: "reference", createdAt: ISO, updatedAt: ISO }],
       tags: [{ id: TAG, name: "deep", color: "indigo", createdAt: ISO, updatedAt: ISO }],
       itemTags: [{ itemId: ITEM, tagId: TAG, createdAt: ISO, updatedAt: ISO }],
+      templates: [{ id: LINK, name: "Packing", kind: "checklist", payload: rows.templates[0] && (rows.templates[0] as { payload: unknown }).payload, createdAt: ISO, updatedAt: ISO }],
     });
   });
 
   it("writes valid JSON for an account with nothing in it", async () => {
-    const empty = { areas: [], items: [], links: [], tags: [], item_tags: [] };
+    const empty = { areas: [], items: [], links: [], tags: [], item_tags: [], templates: [] };
     const user = { id: USER, email: null, createdAt: null };
     expect(JSON.parse(await text(exportChunks(source(empty).read, { user, exportedAt })))).toEqual({
       version: 1,
@@ -145,6 +147,7 @@ describe("exportChunks", () => {
       links: [],
       tags: [],
       itemTags: [],
+      templates: [],
     });
   });
 

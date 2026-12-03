@@ -75,6 +75,14 @@ How the app uses them (`src/domain/tag.ts`, `src/features/tags/`):
 - Every read of a tag row selects its colour (`TAG_COLUMNS`), so the tag lines a day, the Week and the Inbox already read carry their colours with no further request.
 - Search reads `#name` words as a filter: words narrow the text hits to items carrying every named tag, or an override whose series carries them; tags alone list every item carrying them.
 
+### `templates` (migration 0019, not yet applied)
+A checklist with its lines, or a task with its subtasks, kept to copy again. `id`, `user_id`, `name text` (1 to 80 characters), `kind text` (`task` or `checklist`), `payload jsonb`, `created_at`, `updated_at`. Owner-only RLS for `authenticated`, nothing for `anon`; `created_at` pinned as on the other tables.
+
+- `payload` is the app's own shape, parsed with zod on every read (`templatePayloadSchema` in `src/domain/template.ts`): `{ title, type, areaId, tags: [name], lines: [{ title }] }`. `kind` repeats `payload.type` so a list read never opens the payload. A row whose payload does not parse is refused at insert time with "That template could not be read".
+- Caps: 100 per account (`enforce_user_quota` from 0006), `octet_length(payload::text) <= 16384` (`templates_payload_size`), 50 lines (`TEMPLATE_LINES_MAX`, checked by the save command). Rate: 30 inserts and 120 updates a minute (`enforce_write_rate` from 0014).
+- Saving (`saveTemplate` in `src/features/templates/commands.ts`) copies title, type, area, tags and the lines' titles in order, dropped lines left out. Inserting (`insertTemplate`) makes new items with new ids, open, through the items table, so the items quota and rate limit apply (a template of 50 lines is 51 inserts, under the 120 a minute); if one is refused, what it made so far is soft-deleted. The copy has no day, or the day a Day page shows. An area deleted since is left off.
+- Templates are hard-deleted; what was made from one stays. The export carries them (`templates`, empty when the table is missing).
+- Until the migration is applied, the list read answers `PGRST205` and every template control is hidden (`getTemplates` returns null).
 ## Archive (migration 0020; not yet applied)
 
 `areas.archived_at` and `items.archived_at` (`timestamptz null`): set when the user puts an area or a top-level item away. An archived row is live (`deleted_at` stays null), so the quotas, the purge and the live-name index `areas_user_name_live` treat it as before: an archived area keeps its name, and no new area can take it.

@@ -22,6 +22,7 @@ import { GuideButton, NO_TOPICS } from "@/features/palette/guide";
 import { narrows, NO_FILTER, scopePrefix, type ViewFilter } from "@/features/filter/model";
 import { archiveChecklistAction, captureChecklistAction, unarchiveChecklistAction } from "./actions";
 import { archivable, listsSummary, progressShare, progressShort, progressWords, type ArchivedRow, type ListRow, type ListsData } from "./model";
+import { TemplatePicker } from "@/features/templates/template-picker";
 
 /** Every checklist, open first, with how far along each is. A row opens the detail panel, where its lines live. */
 export function ListsView({
@@ -82,7 +83,12 @@ export function ListsView({
       <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
         <PageHeader
           heading={<h1 className="headline">Lists</h1>}
-          controls={<GuideButton topics={NO_TOPICS} />}
+          controls={
+            <span className="flex items-start gap-2">
+              <TemplatePicker onMade={(id) => select(id)} />
+              <GuideButton topics={NO_TOPICS} />
+            </span>
+          }
           capture={
             <CaptureField
               captureAction={captureAndOpen}

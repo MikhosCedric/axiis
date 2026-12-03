@@ -199,6 +199,8 @@ export type DetailActions = {
   searchNotes?: (query: string) => Promise<SearchRow[]>;
   /** Adds an area by name, so one can be made without leaving the panel. */
   addArea?: (name: string) => Promise<ActionResult>;
+  /** Keeps a checklist, or a task with subtasks, as a template. Offered only where given and the account has templates. */
+  saveTemplate?: (id: string) => Promise<{ ok: true; name: string } | { ok: false; error: string }>;
 };
 
 /**

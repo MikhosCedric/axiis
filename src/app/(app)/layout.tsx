@@ -17,6 +17,8 @@ import { QuickActionsProvider } from "@/features/actions/provider";
 import { PaletteProvider } from "@/features/palette/palette";
 import { AreasProvider } from "@/components/shell/areas-context";
 import { getOutboxOwner } from "@/lib/account";
+import { TemplatesProvider } from "@/features/templates/context";
+import { getTemplates } from "@/features/templates/server";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
@@ -25,7 +27,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const desktop = jar.get(DESKTOP_COOKIE)?.value === "1";
   // Settings can turn reminders off; the shell then simply finds none to speak.
   const remind = desktop && readReminders(jar.get(REMINDERS_COOKIE)?.value);
-  const [today, areas, deletesOn, badges, owner, tray, reminders, hidden] = await Promise.all([
+  const [today, areas, deletesOn, badges, owner, tray, reminders, hidden, templates] = await Promise.all([
     getTodayDate(),
     getRailAreas(),
     getDeletionDay(),
@@ -34,11 +36,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     desktop ? getTrayRows() : Promise.resolve([]),
     remind ? getReminders() : Promise.resolve([]),
     getHiddenAreas(),
+    getTemplates(),
   ]);
 
   return (
     <OutboxProvider owner={owner}>
     <AreasProvider areas={areas}>
+    <TemplatesProvider templates={templates}>
     <PaletteProvider today={today} areas={areas}>
       <QuickActionsProvider today={today} areas={areas}>
       <div
@@ -72,6 +76,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       </div>
       </QuickActionsProvider>
     </PaletteProvider>
+    </TemplatesProvider>
     </AreasProvider>
     </OutboxProvider>
   );

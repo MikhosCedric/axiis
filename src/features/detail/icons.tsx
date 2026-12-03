@@ -33,6 +33,14 @@ export const LiftIcon = () => (
   </Icon>
 );
 
+/** A dashed card with two lines on it, as the row menu draws Save as template. */
+export const TemplateIcon = () => (
+  <Icon>
+    <rect x="3.25" y="2.75" width="11.5" height="12.5" rx="1.5" strokeDasharray="2 1.6" />
+    <path d="M6.25 7h5.5M6.25 10.5h3.5" />
+  </Icon>
+);
+
 export const DeleteIcon = () => (
   <Icon>
     <path d="M3 5h12M7 5V3h4v2M4.5 5l.8 10.5h7.4L13.5 5" />
