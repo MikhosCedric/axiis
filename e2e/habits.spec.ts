@@ -65,9 +65,15 @@ signedIn.describe("habits: Lately", () => {
     await openToday(page);
     // From the keyboard: the tick is a real checkbox under its drawn glyph.
     const tick = details(page).getByRole("checkbox", { name: "Done: Stretch" });
-    await tick.focus();
-    await page.keyboard.press("Space");
-    await expect(tick).toBeChecked();
+    // The panel sits under a streamed boundary that can hydrate after the page's own marker, and a key pressed
+    // before then is lost (docs/e2e-session.md, Waiting for the page). Press again only while it is still unticked.
+    await expect(async () => {
+      if (!(await tick.isChecked())) {
+        await tick.focus();
+        await page.keyboard.press("Space");
+      }
+      await expect(tick).toBeChecked({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     await expect(lately(page)).toContainText("Done 4 times in a row.");
     await expect(lately(page)).toContainText("11 of 20 in the last 30 days.");
     await expect(lately(page).getByRole("listitem").last()).toHaveAttribute("data-state", "done");
