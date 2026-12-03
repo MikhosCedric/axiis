@@ -12,7 +12,7 @@ import { QuickIcon } from "./icons";
 const popup = new Map<QuickAction, readonly string[]>([
   ["plan", ["plan"]],
   ["labels", ["labels"]],
-  ["more", ["more", "context"]],
+  ["more", ["more", "context", "due"]],
 ]);
 
 export const ACTION_LABEL: Record<QuickAction, string> = {

@@ -21,8 +21,9 @@ import type { WeekStart } from "@/features/week/week-of";
 import { moveRows, restNews, type RestItem } from "@/features/day/rest-of-day";
 import { restoreOccurrenceAction, setTypeAction, unplanAction, deleteItemAction } from "@/features/detail/actions";
 import type { DeleteResult } from "@/features/detail/commands";
-import { duplicateItemAction, restoreItemsAction } from "@/features/actions/actions";
-import type { DuplicateResult } from "@/features/actions/commands";
+import { duplicateItemAction, itemsTextAction, restoreItemsAction } from "@/features/actions/actions";
+import type { DuplicateResult, TextResult } from "@/features/actions/commands";
+import { copyAsText } from "@/features/actions/copy";
 import { planAction } from "@/features/inbox/actions";
 import { planDate, type PlanFor } from "@/features/inbox/model";
 import { keepFilterOn } from "@/features/filter/href";
@@ -72,6 +73,8 @@ export type PaletteActions = {
   unplan: (key: string) => Promise<ActionResult>;
   tag: (key: string, name: string) => Promise<ActionResult>;
   duplicate: (key: string) => Promise<DuplicateResult>;
+  /** The items as Markdown text, for Copy as text. */
+  copyText: (keys: string[]) => Promise<TextResult>;
   setType: (key: string, type: "event" | "task") => Promise<ActionResult>;
   remove: (key: string, scope: "one" | "all") => Promise<DeleteResult>;
   /** Undoes a delete: brings back what it took, or the skipped time it names. */
@@ -90,6 +93,7 @@ const serverActions: PaletteActions = {
   unplan: unplanAction,
   tag: addTagAction,
   duplicate: duplicateItemAction,
+  copyText: itemsTextAction,
   setType: setTypeAction,
   remove: deleteItemAction,
   restore: restoreItemsAction,
@@ -292,6 +296,12 @@ export function PaletteBody({
     }
     const item = target;
     if (!item) return;
+    if (a.do === "copy-text") {
+      // Straight from the key or click that asked, so the browser lets the clipboard be written; the palette stays open.
+      setNote("Copying");
+      void copyAsText({ actions: { copyText: actions.copyText }, tell: setNote }, [item.key], `“${item.title}”`);
+      return;
+    }
     setInput("");
     setActive(0);
     setNote("Saving");

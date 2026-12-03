@@ -1,15 +1,18 @@
 "use client";
 
 import { reach } from "@/lib/reach";
-import type { Quick } from "./context";
+import type { Quick, QuickActions } from "./context";
 import { copiedWords } from "./copy-text";
+
+/** What copying needs: the read, and somewhere to say how it went. The quick actions are one; the palette is another. */
+export type CopyTo = { actions: Pick<QuickActions, "copyText">; tell: Quick["tell"] };
 
 /**
  * Reads the items as Markdown from the server and puts it on the clipboard, then says so in the undo note's place.
  * The text is handed to the clipboard as a promise where the browser allows it, so Safari still counts the click
  * that asked for it; elsewhere it is written once it arrives.
  */
-export async function copyAsText(quick: Quick, keys: string[], title?: string): Promise<void> {
+export async function copyAsText(quick: CopyTo, keys: string[], title?: string): Promise<void> {
   const read = quick.actions.copyText;
   if (!read || keys.length === 0) return;
   const result = reach(read(keys));
