@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { planDateSchema } from "@/domain/item";
+import { planDateSchema } from "@/domain/item-schema";
 import { getTimeZone } from "@/features/day/server";
 import type { ActionResult } from "@/features/today/commands";
 import { getItemsRepo } from "@/lib/items";
