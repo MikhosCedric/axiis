@@ -12,6 +12,7 @@ import {
   type NewItem,
   type SpanRange,
 } from "@/domain/item";
+import { missingColumn, silentError } from "@/lib/supabase/missing-column";
 import { sameTag, type Tag, type TagId, type TagName, type TagSummary } from "@/domain/tag";
 import { AREA_COLUMNS, ESTIMATE_COLUMN, ITEM_COLUMNS, LIST_COLUMNS, areaFromRow, itemFromRow, newItemToInsert, patchToUpdate } from "./mappers";
 import {
@@ -85,8 +86,6 @@ const COUNT_PAGE = 1000;
 const UNIQUE_VIOLATION = "23505";
 /** PostgREST's "no such function in the schema cache", and Postgres's "function does not exist". */
 const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
-/** Postgres's "column does not exist" (a read names it) and PostgREST's "column not in the schema cache" (a write names it). */
-const MISSING_COLUMN = new Set(["42703", "PGRST204"]);
 /** How long a missing estimate column is taken as missing before a read asks for it again. */
 const ESTIMATE_RECHECK_MS = 5 * 60_000;
 
@@ -109,21 +108,10 @@ export const estimateColumn = {
 const estimatesOff = () => estimateColumn.missingAt !== null && Date.now() - estimateColumn.missingAt < ESTIMATE_RECHECK_MS;
 
 /** True for the error a read or write naming `estimate_minutes` gets while migration 0018 is not applied. */
-function missingEstimate(error: unknown): boolean {
-  const cause = error instanceof ItemsRepoError ? error.cause : error;
-  if (!cause || typeof cause !== "object") return false;
-  const { code, message } = cause as { code?: unknown; message?: unknown };
-  return MISSING_COLUMN.has(String(code ?? "")) && String(message ?? "").includes(ESTIMATE_COLUMN);
-}
+const missingEstimate = (error: unknown) => missingColumn(error, ESTIMATE_COLUMN);
 
 /** Whether an error says the database has no `archived_at` yet (migration 0020). */
-function noArchive(error: unknown): boolean {
-  for (let e = error, depth = 0; e && typeof e === "object" && depth < 3; e = (e as { cause?: unknown }).cause, depth++) {
-    const { code, message } = e as { code?: unknown; message?: unknown };
-    if (MISSING_COLUMN.has(String(code ?? "")) && typeof message === "string" && message.includes("archived_at")) return true;
-  }
-  return false;
-}
+const noArchive = (error: unknown) => missingColumn(error, "archived_at");
 
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseItemsRepo implements ItemsRepo {
@@ -136,15 +124,30 @@ export class SupabaseItemsRepo implements ItemsRepo {
    */
   private archive = true;
 
-  /** Runs a read that leaves archived rows out, again without the archive when the column is not there yet. */
+  /**
+   * Runs a read that leaves archived rows out, again without the archive when the column is not there yet.
+   * A parallel read may find the column missing first; this one still runs again, since it asked with it.
+   */
   private async tolerant<T>(read: () => Promise<T>): Promise<T> {
+    const withArchive = this.archive;
     try {
       return await read();
     } catch (error) {
-      if (!this.archive || !noArchive(error)) throw error;
+      if (!withArchive || !(await this.archiveMissing(error))) throw error;
       this.archive = false;
       return read();
     }
+  }
+
+  /**
+   * Whether a read failed for want of `archived_at`. A refused count (`head: true`) carries no error body, so for
+   * an error that says nothing a one-row read of the column asks PostgREST why.
+   */
+  private async archiveMissing(error: unknown): Promise<boolean> {
+    if (noArchive(error)) return true;
+    if (!silentError(error)) return false;
+    const probe = await this.db.from("items").select("archived_at").limit(1);
+    return noArchive(probe.error);
   }
 
   /** Live items that are not archived. */
