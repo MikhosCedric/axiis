@@ -62,6 +62,8 @@ Indexes (all partial on `deleted_at is null`): `(user_id, start_at)`, `(user_id,
 ### `links`
 A typed edge between two items, so notes reference tasks and backlinks work. `id`, `from_id`, `to_id`, `kind` (enum `link_kind`: `reference`). Composite FKs to items for both ends, `on delete cascade`. `unique (from_id, to_id, kind)`, `check (from_id <> to_id)`.
 
+"Linked from" (backlinks) reads links by `to_id` through `links_user_to (user_id, to_id)`: at most 100 links, newest first, then their live sources, showing 50. Search-result counts make one read of links to the hits, embedding the source through `links_user_id_from_id_fkey` to drop deleted ones, and show nothing when more than 600 links match. A note's item references (links written by the `[[` autocomplete, href `/notes/<id>` or `/today?item=<id>`) add a link from the note on save; removing the text keeps the link.
+
 ### `tags`, `item_tags`
 `tags`: `id`, `name`, `color text null`, `unique (user_id, lower(name))`. `color` (migration 0011) takes the same palette names as `areas.color` under the check `tags_color_palette`, or null for none, the default for every tag, including one made by capture; `setTagColor` in `src/features/tags/commands.ts` sets and clears it, and the export carries it. `item_tags`: `(item_id, tag_id)` primary key, composite FKs for same-user integrity, `on delete cascade`.
 

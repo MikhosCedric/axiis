@@ -1,17 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { startTransition, useEffect, useId, useOptimistic, useRef, useState } from "react";
+import { startTransition, useId, useOptimistic, useRef, useState } from "react";
 import type { ActionResult } from "@/features/today/commands";
 import { LinkIcon, UnlinkIcon } from "./icons";
-import { TYPE_WORD, type ConnectedRow, type NotesActions, type SearchRow } from "./model";
+import { ItemOption, optionMeta, useActive, useItemSearch } from "./item-search";
+import type { ConnectedRow, NotesActions, SearchRow } from "./model";
 import { reach } from "@/lib/reach";
-
-const SEARCH_DELAY_MS = 200;
-
-function rowMeta(row: { type: ConnectedRow["type"]; done: boolean; backlink?: boolean }) {
-  return [TYPE_WORD[row.type], row.done ? "done" : null, row.backlink ? "links here" : null].filter(Boolean).join(", ");
-}
 
 /** Search-as-you-type list of items to link. Arrow keys move, Enter links, Escape closes. */
 export function LinkPicker({
@@ -26,28 +21,11 @@ export function LinkPicker({
   onClose: () => void;
 }) {
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; rows: SearchRow[] } | null>(null);
-  const [active, setActive] = useState(0);
+  const found = useItemSearch(query, search);
   const id = useId();
 
-  useEffect(() => {
-    const q = query.trim();
-    if (!q) return;
-    let live = true;
-    const timer = setTimeout(async () => {
-      const rows = await search(q).catch(() => []);
-      if (live) {
-        setFound({ query: q, rows });
-        setActive(0);
-      }
-    }, SEARCH_DELAY_MS);
-    return () => {
-      live = false;
-      clearTimeout(timer);
-    };
-  }, [query, search]);
-
   const results = query.trim() && found ? found.rows.filter((r) => !excludeIds.has(r.id)) : [];
+  const [active, setActive] = useActive(found, results.length);
   const open = results.length > 0;
   const optionId = (i: number) => `${id}-option-${i}`;
   const empty = query.trim() !== "" && found?.query === query.trim() && results.length === 0;
@@ -73,10 +51,10 @@ export function LinkPicker({
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" && open) {
             e.preventDefault();
-            setActive((a) => (a + 1) % results.length);
+            setActive(active + 1);
           } else if (e.key === "ArrowUp" && open) {
             e.preventDefault();
-            setActive((a) => (a - 1 + results.length) % results.length);
+            setActive(active - 1);
           } else if (e.key === "Enter" && open) {
             e.preventDefault();
             onPick(results[active]);
@@ -92,19 +70,15 @@ export function LinkPicker({
       />
       <ul id={`${id}-list`} role="listbox" aria-label="Matching items" className={open ? "grid grid-cols-[minmax(0,1fr)] border-t border-rule-soft" : "hidden"}>
         {results.map((r, i) => (
-          <li
+          <ItemOption
             key={r.id}
             id={optionId(i)}
-            role="option"
-            aria-selected={i === active}
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={() => onPick(r)}
-            onMouseEnter={() => setActive(i)}
-            className="cursor-pointer border-b border-rule-soft px-2 py-1.5 aria-selected:bg-accent-wash"
-          >
-            <span className="block truncate">{r.title}</span>
-            <span className="block text-[13px] text-ink-3">{rowMeta(r)}</span>
-          </li>
+            selected={i === active}
+            title={r.title}
+            meta={optionMeta(r)}
+            onPick={() => onPick(r)}
+            onHover={() => setActive(i)}
+          />
         ))}
       </ul>
       {empty && <p className="text-[13px] text-ink-2">Nothing matches that yet.</p>}
@@ -151,7 +125,7 @@ export function Connected({ noteId, rows, actions }: { noteId: string; rows: Con
             <li key={r.linkId} className="flex items-center gap-2 border-b border-rule-soft py-1.5">
               <Link href={r.href} className="min-w-0 flex-1 rounded-md px-1 py-0.5 hover:bg-hover active:bg-press">
                 <span className={`block truncate ${r.done ? "text-ink-3" : ""}`}>{r.title}</span>
-                <span className="block text-[13px] text-ink-3">{rowMeta(r)}</span>
+                <span className="block text-[13px] text-ink-3">{optionMeta(r)}</span>
               </Link>
               <button
                 type="button"

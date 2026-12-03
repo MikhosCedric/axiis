@@ -4,7 +4,13 @@ import type { AreaId, ItemId, ItemType } from "@/domain/item";
 import { sameTag } from "@/domain/tag";
 import { ITEM_COLUMNS, itemFromRow } from "@/lib/items/mappers";
 import { LINK_COLUMNS, NOTE_COLUMNS, NOTE_SUMMARY_COLUMNS, linkFromRow, noteFromRow, noteSummaryFromRow, searchHitFromRow } from "./mappers";
-import { NOTES_LIMIT, SEARCH_LIMIT, type LinkId, type LinkedItem, type Note, type NoteContent, type NoteSummary, type NotesRepo, type SearchHit } from "./repo";
+import {
+  BACKLINK_COUNT_SCAN,
+  BACKLINKS_LIMIT,
+  BACKLINKS_SCAN,
+  NOTES_LIMIT,
+  SEARCH_LIMIT,
+  type LinkId, type LinkedItem, type Note, type NoteContent, type NoteSummary, type NotesRepo, type SearchHit } from "./repo";
 
 type QueryResult = { data: unknown; error: { message: string; code?: string } | null };
 
@@ -21,6 +27,9 @@ const rows = (raw: unknown) => z.array(z.unknown()).parse(raw);
 
 /** PostgREST's code for an RPC it cannot find, and Postgres's for a missing function. */
 const MISSING_FUNCTION = new Set(["PGRST202", "42883"]);
+
+/** Postgres's default name for `links`' `foreign key (user_id, from_id)` in migration 0001. */
+export const LINK_SOURCE_FK = "links_user_id_from_id_fkey";
 
 /** The most reads one "Show more" makes while tags thin out what each read finds. */
 const REST_READS = 10;
@@ -199,6 +208,56 @@ export class SupabaseNotesRepo implements NotesRepo {
       const item = items.get(outgoing ? l.toId : l.fromId);
       return item ? [{ linkId: l.id, direction: outgoing ? "outgoing" : "incoming", item } as const] : [];
     });
+  }
+
+  async backlinksFor(itemId: ItemId, limit: number = BACKLINKS_LIMIT): Promise<LinkedItem[]> {
+    const shown = Math.max(1, Math.min(limit, BACKLINKS_LIMIT));
+    const links = unwrap(
+      "backlinksFor",
+      await this.db
+        .from("links")
+        .select(LINK_COLUMNS)
+        .eq("to_id", itemId)
+        .order("created_at", { ascending: false })
+        .order("id")
+        .limit(BACKLINKS_SCAN),
+      (raw) => rows(raw).map(linkFromRow),
+    );
+    if (links.length === 0) return [];
+    const items = unwrap(
+      "backlinksFor",
+      await this.db.from("items").select(ITEM_COLUMNS).in("id", [...new Set(links.map((l) => l.fromId))]).is("deleted_at", null),
+      (raw) => new Map(rows(raw).map(itemFromRow).map((i) => [i.id, i])),
+    );
+    return links
+      .flatMap((l) => {
+        const item = items.get(l.fromId);
+        return item ? [{ linkId: l.id, direction: "incoming", item } as const] : [];
+      })
+      .slice(0, shown);
+  }
+
+  /**
+   * One read: links to these items whose source is live, through the `(user_id, from_id)` foreign key
+   * (its name is pinned by `tests/db/indexes.test.ts`). Any error, or more links than the scan, gives null.
+   */
+  async backlinkCounts(itemIds: readonly ItemId[]): Promise<Map<ItemId, number> | null> {
+    if (itemIds.length === 0) return new Map();
+    const result = await this.db
+      .from("links")
+      .select(`to_id,source:items!${LINK_SOURCE_FK}!inner(id)`)
+      .in("to_id", [...itemIds])
+      .is("source.deleted_at", null)
+      .limit(BACKLINK_COUNT_SCAN + 1);
+    if (result.error) return null;
+    const parsed = z.array(z.object({ to_id: z.string() })).safeParse(result.data);
+    if (!parsed.success || parsed.data.length > BACKLINK_COUNT_SCAN) return null;
+    const counts = new Map<ItemId, number>(itemIds.map((id) => [id, 0]));
+    for (const { to_id } of parsed.data) {
+      const id = to_id as ItemId;
+      if (counts.has(id)) counts.set(id, counts.get(id)! + 1);
+    }
+    return counts;
   }
 
   async link(fromId: ItemId, toId: ItemId): Promise<void> {

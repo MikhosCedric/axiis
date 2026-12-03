@@ -11,6 +11,7 @@ import { ConfirmDelete } from "./confirm-delete";
 import { usePanelSwitch } from "./detail-aside";
 import { GlyphCheckbox } from "./glyph-checkbox";
 import { BackIcon, CloseIcon, DueIcon, EstimateIcon, LiftIcon, RepeatIcon, RestoreIcon, SkipIcon, StopIcon } from "./icons";
+import { LinkedFrom } from "@/features/notes/linked-from";
 import type { ConnectedRow } from "@/features/notes/model";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import { InlineTitle } from "./inline-title";
@@ -112,11 +113,14 @@ export function DetailSheet({
   view,
   actions,
   linkedNotes = [],
+  backlinks = [],
 }: {
   view: DetailView;
   actions: DetailActions;
-  /** Notes linked to this item either way. Not shown for a note, which opens in its own editor. */
+  /** Notes this item links to. Not shown for a note, which opens in its own editor. */
   linkedNotes?: ConnectedRow[];
+  /** Live notes and items linking to this one: "Linked from". */
+  backlinks?: ConnectedRow[];
 }) {
   const clock = useClock();
   const router = useRouter();
@@ -570,6 +574,7 @@ export function DetailSheet({
         ) : (
           <LinkedNotes itemId={view.notesFor} notes={linkedNotes} actions={actions} />
         )}
+        <LinkedFrom rows={backlinks} look="panel" />
       </div>
 
       <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 ${group}`}>
