@@ -13,6 +13,41 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-03",
+    title: "Templates",
+    body: "Save a checklist, or a task with its subtasks, as a template from its menu or details, then make a fresh copy from the palette, from capture with /t and a name, or from Lists. Settings lists them to rename or delete.",
+  },
+  {
+    date: "2026-12-03",
+    title: "Linked from",
+    body: "An item's details and a note now list the notes and items that link to them. In a note, type [[ and a title to link a task or note, or to start a new note.",
+  },
+  {
+    date: "2026-12-03",
+    title: "Archive",
+    body: "Put an area or a finished checklist away without deleting it. Archived things leave your days, lists and filters, Search still finds them, and Unarchive brings them back.",
+  },
+  {
+    date: "2026-12-03",
+    title: "A weekly review",
+    body: "At /review, or G then R, six short steps go through what you finished, what is left over, the Inbox, what is due soon and the coming week.",
+  },
+  {
+    date: "2026-12-03",
+    title: "A calendar feed",
+    body: "Settings can make a private link that Google Calendar, Apple Calendar or Outlook subscribe to, showing your planned items read-only. Make a new link or turn it off at any time.",
+  },
+  {
+    date: "2026-12-03",
+    title: "Estimates and a day's load",
+    body: "Type ~30m or ~1h when capturing, or set an Estimate in the details. Each day then shows how much is planned and how much time is free, and says so quietly when a day holds more than it can.",
+  },
+  {
+    date: "2026-12-03",
+    title: "Show more in Search, and faster pages",
+    body: "Search lists more than 30 results on request, best matches first. Today, Week, Month and Search load less code, and long titles show whole in Firefox and Safari.",
+  },
+  {
     date: "2026-12-01",
     title: "A time typed on another day's page plans for that day",
     body: "On the page for a day other than today, a line with a time and no day, such as “call Sam 13:30”, goes on the day you are looking at, and the line under the field names it. Today, tomorrow, weekdays and dates still count from today, and a line with no time still waits in the Inbox.",
