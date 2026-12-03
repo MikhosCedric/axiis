@@ -75,6 +75,37 @@ describe("calendar_feed_items", () => {
     expect(feed!.items.find((i) => i.title === "Skipped")).toMatchObject({ status: "dropped", series_id: me.ids.series });
   });
 
+  it("leaves out archived checklists and their lines, archived series and their overrides, and items in an archived area", async () => {
+    const me = await userWithFeed("Arch");
+    await db.asUser(me.userId, async (tx) => {
+      const add = async (sql: string, params: unknown[] = []) => (await tx.query<{ id: string }>(`${sql} returning id`, params)).rows[0].id;
+      const list = await add("insert into items (type, title, scheduled_on) values ('checklist', 'Arch list', current_date + 1)");
+      await add("insert into items (type, title, parent_id, scheduled_on) values ('task', 'Arch line', $1, current_date + 1)", [list]);
+      await tx.query("update items set archived_at = now() where id = $1", [list]);
+      const series = await add("insert into items (type, title, scheduled_on, rrule) values ('checklist', 'Arch weekly', current_date, 'FREQ=WEEKLY')");
+      await add(
+        "insert into items (type, title, scheduled_on, series_id, original_on) values ('checklist', 'Arch moved', current_date + 8, $1, current_date + 7)",
+        [series],
+      );
+      await tx.query("update items set archived_at = now() where id = $1", [series]);
+      const area = await add("insert into areas (name) values ('Arch hidden')");
+      await add("insert into items (type, title, area_id, scheduled_on) values ('task', 'Arch in hidden', $1, current_date + 2)", [area]);
+      await tx.query("update areas set archived_at = now() where id = $1", [area]);
+    });
+    const titles = (await feedAsAnon(me.token))!.items.map((i) => i.title).sort();
+    expect(titles).toEqual(["Arch day", "Arch done", "Arch series", "Arch timed"]);
+  });
+
+  it("limits how fast a user rewrites their link", async () => {
+    const userId = await db.createUser();
+    await db.asUser(userId, (tx) => tx.query("insert into calendar_feeds (token_hash) values ($1)", [hashOf(newToken())]));
+    await expect(
+      db.asUser(userId, async (tx) => {
+        for (let n = 0; n < 31; n++) await tx.query("update calendar_feeds set token_hash = $1", [hashOf(newToken())]);
+      }),
+    ).rejects.toThrow(/rate limited/);
+  });
+
   it("returns null for a wrong, malformed or missing token, and once the link is replaced or turned off", async () => {
     const me = await userWithFeed("Gone");
     expect(await feedAsAnon(newToken())).toBeNull();
