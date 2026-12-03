@@ -47,5 +47,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Only real files skip the proxy: Next's static output and the exact files in public/. A dynamic route whose path ends in
   // .png or .txt (/tags/x.png) still gets the nonce policy and the session refresh. Add a new public/ file here by name.
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$).*)"],
+  // The calendar feed (/feed/<token>.ics) skips it too: a calendar app has no session to refresh, and a text/calendar
+  // answer needs no page policy. Its route answers 404 to anything but a live token.
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$|feed/[^/]+\\.ics$).*)"],
 };

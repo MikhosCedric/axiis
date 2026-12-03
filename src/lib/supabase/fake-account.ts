@@ -3,6 +3,7 @@ import type { ExportTable, PageReader } from "@/features/account/export";
 import { bodyText, type DocNode } from "@/features/notes/doc";
 import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { memoryDeletionPort } from "@/lib/account/fake";
+import { memoryFeed } from "@/lib/feed/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
@@ -30,6 +31,16 @@ function fixtures(): Item[] {
     // Planned for a day long past and still open, for the strip on Today.
     makeItem({ id: id(8), title: "Return the library books", schedule: { kind: "day", on: "2020-02-03" as LocalDate }, createdAt: created }),
     makeItem({ id: id(5), type: "note", title: "Garden through the winter", body: gardenBody, createdAt: created, updatedAt: created }),
+  ];
+}
+
+/** One item two days ahead of the real today, inside the calendar feed's window whenever the tests run, and a note it must leave out. */
+function feedFixtures(now: Date): Item[] {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const day = addDays(toLocalDate(now, zone), 2);
+  return [
+    makeItem({ id: id(401), title: "Feed check, timed", schedule: { kind: "timed", start: instantAt(day, 600, zone), end: instantAt(day, 660, zone) }, createdAt: created }),
+    makeItem({ id: id(402), type: "note", title: "Private note", body: gardenBody, createdAt: created }),
   ];
 }
 
@@ -166,9 +177,10 @@ function estimatesFixtures(): Item[] {
 /**
  * Which in-memory account a request uses: the fixtures, one that has never stored an item, one whose items sit
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
- * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
+ * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests, or one item
+ * two days from the real today for the calendar feed tests, whose window is always around now.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "review" | "palette";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "review" | "palette" | "feed";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "palette";
@@ -183,6 +195,8 @@ function createAccount(kind: FakeAccountKind) {
   const items =
     kind === "fixtures" || kind === "deletion" || kind === "settings"
       ? fixtures()
+      : kind === "feed"
+        ? feedFixtures(new Date())
       : kind === "areas" || kind === "filters"
         ? areaFixtures(areas.rows)
         : busy
@@ -244,6 +258,7 @@ function createAccount(kind: FakeAccountKind) {
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
     deletion: memoryDeletionPort(),
+    feed: memoryFeed({ items: () => items, areas: () => areas.rows.filter((a) => a.deletedAt === null) }),
     readExport,
   };
 }
