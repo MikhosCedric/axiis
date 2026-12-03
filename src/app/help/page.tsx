@@ -106,10 +106,10 @@ export default function HelpPage() {
         </p>
         <p>
           Each area has a colour, which fills its items&rsquo; blocks on the Day and the Week; a new area takes the next
-          colour no other area has. An item&rsquo;s Area chip, in its details, files it, makes a new area with a name and a
-          colour, or changes the colour of the one it is in. Untick an area in the side panel to hide its items on every
-          view; press <Cap>A</Cap> then its number to see that area alone. Each tag has a page of its own. Ctrl K also offers item actions and display settings such as theme
-          and density.
+          colour no other area has. An item&rsquo;s Area chip, in its details, files it; New area… there makes one with a
+          name and a colour, and Change colour recolours the one it is in. Untick an area in the side panel to hide its
+          items on every view; press <Cap>A</Cap> then its number to see that area alone. Each tag has a page of its own.
+          Ctrl K also offers item actions, such as Copy as text, and display settings such as theme and density.
         </p>
         <dl className={grid}>
           {PLACES.map((p) => (

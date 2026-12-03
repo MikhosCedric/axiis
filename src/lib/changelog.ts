@@ -14,6 +14,21 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-03",
+    title: "Pickers in the details, and areas made in place",
+    body: "Type, Area, Estimate and Repeat in an item's details now open small menus that work by keyboard too. From the Area menu, New area… makes an area with the next free colour and files the item in it, and Change colour recolours the area it is in.",
+  },
+  {
+    date: "2026-12-03",
+    title: "A smaller Next up",
+    body: "Next up is a small label over one compact row: the done tick, the title, then the due mark, area and time on the same line.",
+  },
+  {
+    date: "2026-12-03",
+    title: "Lately, for repeating tasks",
+    body: "A repeating task's or checklist's details show its last 14 times as rings and dots, then how many in a row and how many in the last 30 days. A skipped time counts neither way.",
+  },
+  {
+    date: "2026-12-03",
     title: "Templates",
     body: "Save a checklist, or a task with its subtasks, as a template from its menu or details, then make a fresh copy from the palette, from capture with /t and a name, or from Lists. Settings lists them to rename or delete.",
   },

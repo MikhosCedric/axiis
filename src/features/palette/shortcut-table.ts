@@ -22,7 +22,8 @@ export type Handler =
   | "inline-edit"
   | "confirm-delete"
   | "note-editor"
-  | "link-picker";
+  | "link-picker"
+  | "review";
 
 /** `then` makes the shortcut a sequence: press the chord, then this key. */
 export type Shortcut = { chords: Chord[]; then?: Chord; does: string; handler: Handler };
@@ -137,6 +138,13 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { chords: [k("ArrowUp"), k("ArrowDown")], does: "Choose an item to connect", handler: "link-picker" },
       { chords: [k("Enter")], does: "Connect the chosen item", handler: "link-picker" },
       { chords: [k("Escape")], does: "Close the list of items to connect", handler: "link-picker" },
+    ],
+  },
+  {
+    where: "Weekly review",
+    shortcuts: [
+      { chords: [k("[")], does: "The step before", handler: "review" },
+      { chords: [k("]")], does: "The next step", handler: "review" },
     ],
   },
   {

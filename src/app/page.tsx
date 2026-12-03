@@ -66,12 +66,14 @@ const NOW = [
   "Day, Week and Month, each one click away",
   "An Inbox for what is unplanned",
   "Due dates, kept apart",
+  "Estimates like ~30m, and how full each day is",
   "Open items from earlier days",
   "Focus and Next up",
   "Subtasks, in the order you set",
   "Repeating tasks, down to every second Tuesday",
   "Manual order for subtasks, lines and lists",
   "Done, a page of what you finished",
+  "A weekly review in six short steps",
   "Checklists in Lists",
   "Notes linked to tasks, and search",
   "Tags with a page each",
@@ -83,6 +85,7 @@ const NOW = [
   "Capture keeps working offline",
   "A Windows app, with a list in the tray",
   "Installs from the browser as an app",
+  "A private calendar feed for Google, Apple or Outlook",
   "Export it all, or delete with 14 days to change your mind",
 ];
 

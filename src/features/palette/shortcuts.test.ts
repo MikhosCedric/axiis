@@ -71,6 +71,7 @@ const answers: Record<Handler, (chord: Chord) => boolean> = {
   "note-editor": (c) =>
     names("notes/rich-text.tsx", c.key) || (!!c.mod && source("notes/rich-text.tsx").includes(`keys="Control+${c.key.toUpperCase()}"`)),
   "link-picker": (c) => names("notes/connected.tsx", c.key),
+  review: (c) => names("review/review-view.tsx", c.key),
 };
 
 describe("the shortcuts table", () => {
