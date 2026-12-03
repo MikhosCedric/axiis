@@ -82,6 +82,13 @@ const DRAWINGS = {
       <path d="M11 2.5V6h3.5M6.5 9.5h5M6.5 12.5h5" />
     </>
   ),
+  /** A box with its lid: Archive, put away and kept. */
+  archive: (
+    <>
+      <rect x="2.75" y="3.25" width="12.5" height="3.5" rx="1" />
+      <path d="M3.75 6.75v7a1 1 0 0 0 1 1h8.5a1 1 0 0 0 1-1v-7M7.25 9.75h3.5" />
+    </>
+  ),
   /** Stepping over one occurrence, as the detail panel draws Skip this one. */
   skip: (
     <>

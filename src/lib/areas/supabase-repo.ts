@@ -18,16 +18,48 @@ function unwrap<T>(operation: string, { data, error }: QueryResult, parse: (raw:
 
 const areaList = (raw: unknown) => z.array(z.unknown()).parse(raw).map(areaFromRow);
 
+/** Postgres's "column does not exist", about `archived_at`: the database has no archive yet (migration 0020). */
+const noArchive = (error: { code?: string; message: string } | null) => error?.code === "42703" && error.message.includes("archived_at");
+
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseAreasRepo implements AreasRepo {
   constructor(private readonly db: SupabaseClient) {}
 
   async list(): Promise<Area[]> {
-    const result = await this.db.from("areas").select(AREA_COLUMNS).is("deleted_at", null).order("position");
-    return unwrap("list", result, areaList);
+    const live = () => this.db.from("areas").select(AREA_COLUMNS).is("deleted_at", null).order("position");
+    const result = await live().is("archived_at", null);
+    return unwrap("list", noArchive(result.error) ? await live() : result, areaList);
+  }
+
+  async listArchived(): Promise<Area[] | null> {
+    const result = await this.db.from("areas").select(AREA_COLUMNS).is("deleted_at", null).not("archived_at", "is", null).order("position");
+    if (noArchive(result.error)) return null;
+    return unwrap("listArchived", result, areaList);
+  }
+
+  async archive(id: AreaId): Promise<void> {
+    const result = await this.db
+      .from("areas")
+      .update({ archived_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("deleted_at", null)
+      .is("archived_at", null);
+    unwrap("archive", result, () => undefined);
+  }
+
+  async unarchive(id: AreaId): Promise<Area | null> {
+    const result = await this.db
+      .from("areas")
+      .update({ archived_at: null })
+      .eq("id", id)
+      .is("deleted_at", null)
+      .not("archived_at", "is", null)
+      .select(AREA_COLUMNS);
+    return unwrap("unarchive", result, (raw) => areaList(raw)[0] ?? null);
   }
 
   async create(name: string): Promise<Area> {
+    // Archived areas count: one that comes back keeps its place, after which new ones go.
     const last = await this.db
       .from("areas")
       .select("position")

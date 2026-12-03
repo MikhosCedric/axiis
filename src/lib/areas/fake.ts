@@ -2,7 +2,7 @@ import type { AreaColor } from "@/domain/area-color";
 import type { Area, AreaId } from "@/domain/item";
 import type { AreasRepo } from "./repo";
 
-type Stored = Area & { deletedAt: Date | null };
+type Stored = Area & { deletedAt: Date | null; archivedAt?: Date | null };
 
 /** An area to seed: its name, or its name and colour. */
 export type SeedArea = string | { name: string; color: AreaColor | null };
@@ -15,10 +15,11 @@ export function fakeAreasRepo(seed: SeedArea[] = []) {
     const { name, color } = typeof area === "string" ? { name: area, color: null } : area;
     return { id: nextId(), name, position: i + 1, color, deletedAt: null };
   });
-  const live = () => rows.filter((r) => r.deletedAt === null).sort((a, b) => a.position - b.position);
+  const kept = () => rows.filter((r) => r.deletedAt === null).sort((a, b) => a.position - b.position);
+  const live = () => kept().filter((r) => !r.archivedAt);
   const view = ({ id, name, position, color }: Stored): Area => ({ id, name, position, color });
   const find = (id: AreaId) => {
-    const row = rows.find((r) => r.id === id && r.deletedAt === null);
+    const row = rows.find((r) => r.id === id && r.deletedAt === null && !r.archivedAt);
     if (!row) throw new Error(`area ${id} not found`);
     return row;
   };
@@ -27,8 +28,21 @@ export function fakeAreasRepo(seed: SeedArea[] = []) {
     async list() {
       return live().map(view);
     },
+    async listArchived() {
+      return kept().filter((r) => r.archivedAt).map(view);
+    },
+    async archive(id) {
+      const row = rows.find((r) => r.id === id && r.deletedAt === null && !r.archivedAt);
+      if (row) row.archivedAt = new Date();
+    },
+    async unarchive(id) {
+      const row = rows.find((r) => r.id === id && r.deletedAt === null && r.archivedAt);
+      if (!row) return null;
+      row.archivedAt = null;
+      return view(row);
+    },
     async create(name) {
-      const row: Stored = { id: nextId(), name, position: (live().at(-1)?.position ?? 0) + 1, color: null, deletedAt: null };
+      const row: Stored = { id: nextId(), name, position: (kept().at(-1)?.position ?? 0) + 1, color: null, deletedAt: null };
       rows.push(row);
       return view(row);
     },

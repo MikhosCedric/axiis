@@ -20,9 +20,9 @@ import { PageHeader } from "@/components/shell/page-header";
 import { FilterChips } from "@/features/filter/filter-chip";
 import { GuideButton, NO_TOPICS } from "@/features/palette/guide";
 import { narrows, NO_FILTER, scopePrefix, type ViewFilter } from "@/features/filter/model";
-import { captureChecklistAction } from "./actions";
+import { archiveChecklistAction, captureChecklistAction, unarchiveChecklistAction } from "./actions";
+import { archivable, listsSummary, progressShare, progressShort, progressWords, type ArchivedRow, type ListRow, type ListsData } from "./model";
 import { TemplatePicker } from "@/features/templates/template-picker";
-import { listsSummary, progressShare, progressShort, progressWords, type ListRow, type ListsData } from "./model";
 
 /** Every checklist, open first, with how far along each is. A row opens the detail panel, where its lines live. */
 export function ListsView({
@@ -32,6 +32,8 @@ export function ListsView({
   capture = captureChecklistAction,
   setDone = setDoneAction,
   reorder = reorderChecklistsAction,
+  archive = archiveChecklistAction,
+  unarchive = unarchiveChecklistAction,
 }: {
   data: ListsData;
   detail?: ReactNode;
@@ -42,6 +44,9 @@ export function ListsView({
   setDone?: SetDone;
   /** Stores the checklists in the order given; the dev harness passes an in-memory one. */
   reorder?: (ids: string[]) => Promise<ActionResult>;
+  /** Archive and Unarchive for one checklist; the dev harness passes in-memory ones. */
+  archive?: (id: string) => Promise<ActionResult>;
+  unarchive?: (id: string) => Promise<ActionResult>;
 }) {
   const { selectedParam, selectedId, select } = useItemSelection();
   const ticks = useDoneToggles(setDone);
@@ -118,6 +123,7 @@ export function ListsView({
                   onSelect={() => select(row.id)}
                   onToggleDone={() => ticks.toggle(row.id, row.title, !done)}
                   order={movable ? order : null}
+                  archive={data.archived !== null && archivable(row) ? { put: archive, back: unarchive } : null}
                 />
               );
             })}
@@ -132,6 +138,7 @@ export function ListsView({
         {data.full && (
           <p className="mt-3 text-[13px] text-ink-3">Showing the first {data.rows.length}. Older done checklists may not be listed.</p>
         )}
+        {data.archived && data.archived.length > 0 && <ArchivedLists rows={data.archived} unarchive={unarchive} />}
       </div>
 
       {selectedParam && <DetailAside pending={selectedId !== selectedParam}>{detail}</DetailAside>}
@@ -146,6 +153,7 @@ function ListRowView({
   onSelect,
   onToggleDone,
   order,
+  archive,
 }: {
   row: ListRow;
   selected: boolean;
@@ -154,6 +162,8 @@ function ListRowView({
   onToggleDone: () => void;
   /** Set while the rows can be moved by hand. */
   order: ReturnType<typeof useReorder> | null;
+  /** Set when the row can be archived: the writes that put it away and bring it back. */
+  archive: { put: (id: string) => Promise<ActionResult>; back: (id: string) => Promise<ActionResult> } | null;
 }) {
   const metaId = useId();
   const quick = useQuick();
@@ -162,7 +172,15 @@ function ListRowView({
   const qi = { ...row.quick, title };
   const edge = order?.edge(row.id);
   const moves = order && edge ? { up: edge.first ? undefined : () => order.move(row.id, -1), down: edge.last ? undefined : () => order.move(row.id, 1) } : undefined;
-  const hooks = { onOpen: onSelect, onToggleDone: row.repeats ? undefined : onToggleDone, doneBox: !row.repeats, inlineRename: "lists", swipe: true, moves };
+  // Archive leaves at once and says where it went, with Undo, as Delete does.
+  const shelve =
+    archive && quick
+      ? () =>
+          quick.save(qi, { hidden: true }, () => archive.put(row.id), `Archived ${title}. It is under Archived, at the foot of Lists.`, () =>
+            quick.save(qi, {}, () => archive.back(row.id), `${title} is back in Lists.`),
+          )
+      : undefined;
+  const hooks = { onOpen: onSelect, onToggleDone: row.repeats ? undefined : onToggleDone, doneBox: !row.repeats, inlineRename: "lists", swipe: true, moves, archive: shelve };
   // The quietest ink is too faint to read on the accent wash of a selected row.
   const quiet = selected ? "text-ink-2" : "text-ink-3";
   if (patch?.hidden) return null;
@@ -223,5 +241,64 @@ function ListRowView({
       </div>
       <RowActions item={qi} hooks={hooks} className="quick-over" />
     </li>
+  );
+}
+
+/**
+ * Checklists put away: folded shut at the foot of the page, since they are finished with. Each can come
+ * back, lines and all. They are not in any view, but Search still finds them.
+ */
+function ArchivedLists({ rows, unarchive }: { rows: ArchivedRow[]; unarchive: (id: string) => Promise<ActionResult> }) {
+  const headingId = useId();
+  const [status, setStatus] = useState<string | null>(null);
+  const [gone, setGone] = useOptimistic<string[], string>([], (ids, id) => [...ids, id]);
+
+  function bringBack(row: ArchivedRow) {
+    setStatus(null);
+    startTransition(async () => {
+      setGone(row.id);
+      const result = await reach(unarchive(row.id));
+      setStatus(result.ok ? `${row.title} is back in Lists.` : result.error);
+    });
+  }
+
+  const shown = rows.filter((r) => !gone.includes(r.id));
+  return (
+    <section aria-labelledby={headingId} className="mt-8">
+      <details className="group/archived">
+        <summary className="flex w-fit cursor-pointer list-none items-center gap-2 rounded-md py-1 pr-2 text-[13px] font-medium text-ink-2 hover:text-ink pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+          <svg aria-hidden="true" viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="transition-transform motion-reduce:transition-none group-open/archived:rotate-90">
+            <path d="M6 4l4 4-4 4" />
+          </svg>
+          <span id={headingId}>
+            Archived <span className="tabular text-ink-3">{shown.length}</span>
+          </span>
+        </summary>
+        <p className="mt-1 max-w-[60ch] text-[13px] text-ink-2">Put away, not deleted. Search still finds them.</p>
+        {shown.length > 0 && (
+          <ul className="surface mt-2 overflow-hidden px-3 py-1 [&_li:last-child]:border-b-0">
+            {shown.map((row) => (
+              <li key={row.id} className="flex items-center gap-3 border-b border-rule-soft py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-ink-2">{row.title}</p>
+                  <p className="mt-0.5 text-xs text-ink-3">{progressWords(row.progress)}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => bringBack(row)}
+                  aria-label={`Unarchive ${row.title}`}
+                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                >
+                  Unarchive
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </details>
+      <p role="status" className="mt-2 text-[13px] text-ink-2 empty:hidden">
+        {status}
+      </p>
+    </section>
   );
 }

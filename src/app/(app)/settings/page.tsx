@@ -18,6 +18,7 @@ import {
 import { getRequestClock } from "@/components/shell/request-clock";
 import {
   addAreaAction,
+  archiveAreaAction,
   deleteAccountAction,
   moveAreaAction,
   removeAreaAction,
@@ -25,6 +26,7 @@ import {
   restoreAreaAction,
   scheduleDeletionAction,
   setAreaColorAction,
+  unarchiveAreaAction,
   undoDeletionAction,
 } from "@/features/account/actions";
 import { getDeletionDay } from "@/features/account/deletion-day";
@@ -74,20 +76,21 @@ async function signedInEmail(): Promise<string | null> {
 export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
-  const [email, areas, tags, deletesOn, deleted, templates, feedStatus] =
-    await Promise.all([
-      signedInEmail(),
-      getAreasRepo().then((repo) => repo.list()),
-      loadTagIndex(items),
-      getDeletionDay(),
-      // Only a count for the Recently deleted line; a failed read leaves the line without it.
-      items.listDeleted().then(
-        (rows) => rows.length,
-        () => null,
-      ),
-      getTemplates(),
-      getFeedStatus(),
-    ]);
+  const areasRepo = await getAreasRepo();
+  const [email, areas, archivedAreas, tags, deletesOn, deleted, templates, feedStatus] = await Promise.all([
+    signedInEmail(),
+    areasRepo.list(),
+    areasRepo.listArchived(),
+    loadTagIndex(items),
+    getDeletionDay(),
+    // Only a count for the Recently deleted line; a failed read leaves the line without it.
+    items.listDeleted().then(
+      (rows) => rows.length,
+      () => null,
+    ),
+    getTemplates(),
+    getFeedStatus(),
+  ]);
   const zone = resolveTimeZone(saved.get(TZ_COOKIE)?.value);
   const feed =
     feedStatus === null
@@ -108,6 +111,7 @@ export default async function SettingsPage() {
     <SettingsView
       email={email}
       areas={areas}
+      archivedAreas={archivedAreas}
       areaActions={{
         add: addAreaAction,
         rename: renameAreaAction,
@@ -115,6 +119,8 @@ export default async function SettingsPage() {
         restore: restoreAreaAction,
         move: moveAreaAction,
         color: setAreaColorAction,
+        archive: archiveAreaAction,
+        unarchive: unarchiveAreaAction,
       }}
       tags={tags}
       tagActions={{

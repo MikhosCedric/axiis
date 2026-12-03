@@ -52,6 +52,10 @@ export const WORDS: [string, string][] = [
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   [
+    "Archived",
+    "Put away, not deleted, on every device. A checklist is archived from its More menu on Lists and waits under Archived at the foot of the page; an area is archived in Settings, and its items leave your views. Search still finds both. Hiding an area with its tick in the side panel is for this device only.",
+  ],
+  [
     "Calendar feed",
     "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
   ],

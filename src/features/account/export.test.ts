@@ -13,7 +13,7 @@ const ISO = "2026-10-06T08:00:00.123Z";
 const OWNER: ExportUser = { id: USER, email: "ana@example.com", createdAt: "2026-01-02T03:04:05.000Z" };
 
 const rows: Record<ExportTable, unknown[]> = {
-  areas: [{ id: AREA, name: "Work", position: 1, color: "moss", created_at: T, updated_at: T, deleted_at: "2026-10-07T01:00:00+08:00" }],
+  areas: [{ id: AREA, name: "Work", position: 1, color: "moss", created_at: T, updated_at: T, deleted_at: "2026-10-07T01:00:00+08:00", archived_at: "2026-10-07T02:00:00+08:00" }],
   items: [
     {
       id: ITEM,
@@ -100,7 +100,7 @@ describe("exportChunks", () => {
       version: 1,
       exportedAt: "2026-10-06T12:00:00.000Z",
       user: OWNER,
-      areas: [{ id: AREA, name: "Work", position: 1, color: "moss", createdAt: ISO, updatedAt: ISO, deletedAt: "2026-10-06T17:00:00.000Z" }],
+      areas: [{ id: AREA, name: "Work", position: 1, color: "moss", createdAt: ISO, updatedAt: ISO, deletedAt: "2026-10-06T17:00:00.000Z", archivedAt: "2026-10-06T18:00:00.000Z" }],
       items: [
         {
           id: ITEM,
@@ -123,6 +123,8 @@ describe("exportChunks", () => {
           createdAt: ISO,
           updatedAt: ISO,
           deletedAt: null,
+          // The rows carry no archived_at, as before migration 0020: nothing is archived.
+          archivedAt: null,
         },
         expect.objectContaining({ id: NOTE, body: { type: "doc", content: [] }, startAt: null, seriesId: ITEM, originalOn: "2026-10-13", estimateMinutes: null }),
       ],

@@ -219,7 +219,9 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
         ]
       : []),
   ].map((e, i) => ({ ...e, rule: i === 0 }));
-  const entries = [...first, ...rest, ...move, ...select];
+  const archive = hooks.archive;
+  const shelve: Entry[] = archive ? [{ id: "archive", label: "Archive", icon: "archive", rule: true, run: () => { quick.close(true); archive(); } }] : [];
+  const entries = [...first, ...rest, ...move, ...shelve, ...select];
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     if (e.key === "Tab") {

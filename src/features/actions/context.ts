@@ -66,6 +66,8 @@ export type RowHooks = {
   swipe?: boolean;
   /** Where the view lets a row move by hand: a function is offered as Move up or Move down in its menu. */
   moves?: { up?: () => void; down?: () => void };
+  /** Where the view can put the row away (a checklist on Lists): offered as Archive in its menu. */
+  archive?: () => void;
 };
 
 export type LayerKind = "more" | "context" | "plan" | "due" | "labels" | "delete" | "delete-all" | "rename";

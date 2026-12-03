@@ -24,6 +24,8 @@ import {
   RANGE_LIMIT,
   TAGGED_LIMIT,
   WAITING_LIMIT,
+  ARCHIVED_LIMIT,
+  type AreaSets,
   type ChildCount,
   type DeletedItem,
   type ItemsRepo,
@@ -69,6 +71,7 @@ async function readAll<T>(
 
 const rowList = z.array(z.unknown());
 const itemList = (raw: unknown) => rowList.parse(raw).map(itemFromRow);
+const archivedRow = z.object({ archived_at: z.string().nullable() });
 const childRow = z.object({ parent_id: z.uuid(), status: z.enum(ITEM_STATUSES) });
 
 /** `color` needs migration 0011; deploy after it is applied, or every tag read fails. */
@@ -113,19 +116,52 @@ function missingEstimate(error: unknown): boolean {
   return MISSING_COLUMN.has(String(code ?? "")) && String(message ?? "").includes(ESTIMATE_COLUMN);
 }
 
+/** Whether an error says the database has no `archived_at` yet (migration 0020). */
+function noArchive(error: unknown): boolean {
+  for (let e = error, depth = 0; e && typeof e === "object" && depth < 3; e = (e as { cause?: unknown }).cause, depth++) {
+    const { code, message } = e as { code?: unknown; message?: unknown };
+    if (MISSING_COLUMN.has(String(code ?? "")) && typeof message === "string" && message.includes("archived_at")) return true;
+  }
+  return false;
+}
+
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseItemsRepo implements ItemsRepo {
   constructor(private readonly db: SupabaseClient) {}
 
+  /**
+   * Whether the database has `archived_at` (migration 0020). Assumed until a read is refused for
+   * the missing column; that read then runs again without it, and so does every later one.
+   * Independent of the estimate column: each read tolerates either missing.
+   */
+  private archive = true;
+
+  /** Runs a read that leaves archived rows out, again without the archive when the column is not there yet. */
+  private async tolerant<T>(read: () => Promise<T>): Promise<T> {
+    try {
+      return await read();
+    } catch (error) {
+      if (!this.archive || !noArchive(error)) throw error;
+      this.archive = false;
+      return read();
+    }
+  }
+
+  /** Live items that are not archived. */
   private items(columns: string = LIST_COLUMNS) {
-    return this.db.from("items").select(columns).is("deleted_at", null);
+    const query = this.db.from("items").select(columns).is("deleted_at", null);
+    return this.archive ? query.is("archived_at", null) : query;
   }
 
   /**
    * Runs a read or write with the estimate column (`est` is ",estimate_minutes", to add to a column list), and
    * again without it (`est` is "") when the database does not have it yet.
    */
-  private async withEstimate<T>(run: (est: string) => Promise<T>): Promise<T> {
+  private withEstimate<T>(run: (est: string) => Promise<T>): Promise<T> {
+    return this.tolerant(() => this.withEstimateOnce(run));
+  }
+
+  private async withEstimateOnce<T>(run: (est: string) => Promise<T>): Promise<T> {
     if (estimatesOff()) return run("");
     try {
       const value = await run(`,${ESTIMATE_COLUMN}`);
@@ -151,12 +187,72 @@ export class SupabaseItemsRepo implements ItemsRepo {
   }
 
   async listAreas(): Promise<Area[]> {
+    return (await this.listAreaSets()).active;
+  }
+
+  async listAreaSets(): Promise<AreaSets> {
+    const read = (columns: string) => this.db.from("areas").select(columns).is("deleted_at", null).order("position");
+    const result = this.archive ? await read(`${AREA_COLUMNS},archived_at`) : null;
+    if (result && !noArchive(result.error)) {
+      const rows = unwrap("listAreas", result, (raw) =>
+        rowList.parse(raw).map((row) => ({ area: areaFromRow(row), archived: archivedRow.parse(row).archived_at !== null })),
+      );
+      return { active: rows.filter((r) => !r.archived).map((r) => r.area), archived: rows.filter((r) => r.archived).map((r) => r.area) };
+    }
+    this.archive = false;
+    const active = unwrap("listAreas", await read(AREA_COLUMNS), (raw) => rowList.parse(raw).map(areaFromRow));
+    return { active, archived: null };
+  }
+
+  async listArchivedChecklists(): Promise<Item[] | null> {
+    if (!this.archive) return null;
+    try {
+      return await this.withEstimateOnce(async (est) => {
+        const result = await this.db
+          .from("items")
+          .select(LIST_COLUMNS + est)
+          .is("deleted_at", null)
+          .not("archived_at", "is", null)
+          .eq("type", "checklist")
+          .is("parent_id", null)
+          .order("archived_at", { ascending: false })
+          .limit(ARCHIVED_LIMIT);
+        return unwrap("listArchivedChecklists", result, itemList);
+      });
+    } catch (error) {
+      if (!noArchive(error)) throw error;
+      this.archive = false;
+      return null;
+    }
+  }
+
+  listInAreas(areaIds: readonly string[]): Promise<Item[]> {
+    if (areaIds.length === 0) return Promise.resolve([]);
+    return this.withEstimateOnce(async (est) => {
+      const result = await this.db
+        .from("items")
+        .select(LIST_COLUMNS + est)
+        .is("deleted_at", null)
+        .in("area_id", [...areaIds])
+        .is("parent_id", null)
+        .is("series_id", null)
+        .neq("status", "dropped")
+        // The status enum is declared open, done, dropped, so this puts open first.
+        .order("status")
+        .order("created_at", { ascending: false })
+        .limit(ARCHIVED_LIMIT);
+      return unwrap("listInAreas", result, itemList);
+    });
+  }
+
+  async setArchived(id: ItemId, archived: boolean): Promise<void> {
     const result = await this.db
-      .from("areas")
-      .select(AREA_COLUMNS)
+      .from("items")
+      .update({ archived_at: archived ? new Date().toISOString() : null })
+      .eq("id", id)
       .is("deleted_at", null)
-      .order("position");
-    return unwrap("listAreas", result, (raw) => rowList.parse(raw).map(areaFromRow));
+      .is("parent_id", null);
+    unwrap("setArchived", result, () => undefined);
   }
 
   async hasAnyItem(): Promise<boolean> {
@@ -165,8 +261,10 @@ export class SupabaseItemsRepo implements ItemsRepo {
   }
 
   /** Live non-series items, read as a count only: no rows come back. */
-  private countOf() {
-    return this.db.from("items").select("id", { count: "exact", head: true }).is("deleted_at", null).is("rrule", null);
+  private countOf(exceptAreas: readonly string[] = []) {
+    const query = this.db.from("items").select("id", { count: "exact", head: true }).is("deleted_at", null).is("rrule", null);
+    const live = this.archive ? query.is("archived_at", null) : query;
+    return exceptAreas.length > 0 ? live.or(`area_id.is.null,area_id.not.in.(${exceptAreas.join(",")})`) : live;
   }
 
   /** Items that are not series. A series is drawn through its expanded occurrences instead. */
@@ -276,8 +374,12 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrap("listInbox", result, itemList);
   }
 
-  async countInbox(): Promise<number> {
-    const result = await this.countOf()
+  async countInbox(exceptAreas?: readonly string[]): Promise<number> {
+    return this.tolerant(() => this.countInboxOnce(exceptAreas));
+  }
+
+  private async countInboxOnce(exceptAreas?: readonly string[]): Promise<number> {
+    const result = await this.countOf(exceptAreas)
       .is("start_at", null)
       .is("scheduled_on", null)
       .is("parent_id", null)
@@ -287,8 +389,12 @@ export class SupabaseItemsRepo implements ItemsRepo {
     return unwrapCount("countInbox", result);
   }
 
-  async countDueByToday(today: LocalDate): Promise<number> {
-    const result = await this.countOf()
+  async countDueByToday(today: LocalDate, exceptAreas?: readonly string[]): Promise<number> {
+    return this.tolerant(() => this.countDueOnce(today, exceptAreas));
+  }
+
+  private async countDueOnce(today: LocalDate, exceptAreas?: readonly string[]): Promise<number> {
+    const result = await this.countOf(exceptAreas)
       .is("series_id", null)
       .is("parent_id", null)
       .lte("due_on", today)
@@ -432,7 +538,8 @@ export class SupabaseItemsRepo implements ItemsRepo {
 
   get(id: ItemId): Promise<Item | null> {
     return this.withEstimate(async (est) => {
-      const result = await this.items(ITEM_COLUMNS + est).eq("id", id).maybeSingle();
+      // Archived items too: the detail panel opens them from Search and the Archived lists.
+      const result = await this.db.from("items").select(ITEM_COLUMNS + est).is("deleted_at", null).eq("id", id).maybeSingle();
       return unwrap("get", result, (raw) => (raw === null ? null : itemFromRow(raw)));
     });
   }

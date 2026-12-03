@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { Area } from "@/domain/item";
 import type { TagSummary } from "@/domain/tag";
 import type { AreaActions } from "@/features/account/areas-section";
-import { addArea, deleteAccount, moveArea, removeArea, renameArea, restoreArea, setAreaColor } from "@/features/account/commands";
+import { addArea, archiveArea, deleteAccount, moveArea, removeArea, renameArea, restoreArea, setAreaColor, unarchiveArea } from "@/features/account/commands";
 import { SettingsView } from "@/features/account/settings-view";
 import { deleteTag, loadTagIndex, mergeTags, previewMerge, renameTag, setTagColor } from "@/features/tags/commands";
 import type { TagActions } from "@/features/tags/tags-section";
@@ -22,6 +22,7 @@ export function SettingsHarness() {
     return { repo: fake.repo, initial: fake.rows.map(({ id, name, position, color }): Area => ({ id, name, position, color })) };
   });
   const [areas, setAreas] = useState(initial);
+  const [archived, setArchived] = useState<Area[]>([]);
   const [failing, setFailing] = useState(false);
   const [log, setLog] = useState<string[]>([]);
 
@@ -30,7 +31,10 @@ export function SettingsHarness() {
       await pause();
       if (failing) return { ok: false, error: "That change did not save. Try again." };
       const result = await command(repo, ...args);
-      if (result.ok) setAreas(await repo.list());
+      if (result.ok) {
+        setAreas(await repo.list());
+        setArchived((await repo.listArchived()) ?? []);
+      }
       return result;
     };
   }
@@ -42,6 +46,8 @@ export function SettingsHarness() {
     restore: fake(restoreArea),
     move: fake(moveArea),
     color: fake(setAreaColor),
+    archive: fake(archiveArea),
+    unarchive: fake(unarchiveArea),
   };
 
   const [tags, setTags] = useState<TagSummary[]>([]);
@@ -109,6 +115,7 @@ export function SettingsHarness() {
       <SettingsView
         email="sam@example.com"
         areas={areas}
+        archivedAreas={archived}
         areaActions={areaActions}
         tags={tags}
         tagActions={tagActions}
