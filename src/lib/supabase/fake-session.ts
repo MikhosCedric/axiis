@@ -41,6 +41,8 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * `areas` holds a few items in areas, for the area colour tests; `filters` the same with `#errands` on two of them, for the filter tests; `busy` a full week around today, for the
  * orientation tests; `deletion` and `settings` are the fixtures again, kept apart for the account deletion and settings tests;
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `habits` a daily habit for e2e/habits.spec.ts.
+ * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `actions` and `palette` the busy week again, one each for
+ * e2e/quick-actions.spec.ts and e2e/palette-actions.spec.ts, so their resets never meet across workers.
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
@@ -62,6 +64,7 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
       kind === "flows" ||
       kind === "estimates" ||
       kind === "review" ||
+      kind === "palette" ||
       kind === "habits"
         ? kind
         : "fixtures";

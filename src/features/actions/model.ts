@@ -35,13 +35,14 @@ export function canDo(item: QuickItem, action: QuickAction): boolean {
 }
 
 /** The More menu's entries, in order. */
-export type MoreEntry = "duplicate" | "copy" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
+export type MoreEntry = "duplicate" | "copy" | "due" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
 
 export function moreEntries(item: QuickItem): MoreEntry[] {
   const retypable = item.type !== "note" && !item.subtask;
   return [
     "duplicate",
     "copy",
+    ...(takesDueDate(item) ? (["due"] as const) : []),
     ...(retypable && item.type !== "event" ? (["make-event"] as const) : []),
     ...(retypable && item.type === "event" ? (["make-task"] as const) : []),
     ...(item.type !== "note" && item.series === "none" && item.day !== null ? (["inbox"] as const) : []),
@@ -148,6 +149,11 @@ export function dueNews(saved: number, skipped: number, day: string | null): str
   const said = saved === 0 ? "" : day === null ? (saved === 1 ? "1 has no due date now." : `${saved} have no due date now.`) : `${bulkWords(saved, `due ${day}`)}.`;
   const left = skipped === 0 ? "" : skipped === 1 ? "1 cannot have a due date." : `${skipped} cannot have a due date.`;
   return [said, left].filter(Boolean).join(" ") || "That did not save. Try again.";
+}
+
+/** The news after one row's due date changes: "Rent is due tomorrow." or "Rent has no due date now." */
+export function rowDueNews(title: string, day: string | null): string {
+  return day === null ? `${title} has no due date now.` : `${title} is due ${day}.`;
 }
 
 /** The one-tap due dates, the same as the detail panel's Due by: Today, Tomorrow and a week from today. */

@@ -1,10 +1,9 @@
 "use client";
 
-import { startTransition, useOptimistic, useRef, useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import type { ActionResult } from "@/features/today/commands";
 import { TITLE_MAX } from "@/features/today/model";
 import { reach } from "@/lib/reach";
-import { useFitHeight } from "@/lib/use-fit-height";
 
 /**
  * A title that reads as text and edits in place. Enter or leaving the field
@@ -26,8 +25,6 @@ export function InlineTitle({
 }) {
   const [shown, setShown] = useOptimistic(value);
   const [draft, setDraft] = useState<string | null>(null);
-  const field = useRef<HTMLTextAreaElement>(null);
-  useFitHeight(field, draft ?? shown);
 
   function commit(text: string) {
     const next = text.trim();
@@ -50,7 +47,6 @@ export function InlineTitle({
 
   return (
     <textarea
-      ref={field}
       rows={1}
       value={draft ?? shown}
       aria-label={label}

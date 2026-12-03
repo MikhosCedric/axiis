@@ -1,11 +1,30 @@
+import Link from "next/link";
 import { QUERY_MAX } from "./commands";
 import { BackLink } from "@/components/back-link";
+import { splitTagTerms } from "@/features/tags/model";
 import { SearchIcon } from "./icons";
-import { type SearchRow } from "./model";
+import { SEARCH_PAGE_PARAM, searchCountLine, type SearchRow } from "./model";
 import { SearchResult } from "./search-result";
 
-/** Results across every item type. A plain GET form, so it works before any script loads. */
-export function SearchView({ query, rows, basePath = "/search" }: { query: string; rows: SearchRow[]; basePath?: string }) {
+/**
+ * Results across every item type. A plain GET form, so it works before any script loads; "Show more" is a link to
+ * the same search with one more page, so it works without script too.
+ */
+export function SearchView({
+  query,
+  rows,
+  more = false,
+  pages = 1,
+  basePath = "/search",
+}: {
+  query: string;
+  rows: SearchRow[];
+  /** More matches are left past these rows. */
+  more?: boolean;
+  /** How many pages of results the rows are. */
+  pages?: number;
+  basePath?: string;
+}) {
   return (
     <div className="mx-auto max-w-[880px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8">
       <BackLink />
@@ -45,13 +64,24 @@ export function SearchView({ query, rows, basePath = "/search" }: { query: strin
       ) : (
         <>
           <p className="mt-6 text-[13px] text-ink-3">
-            {rows.length === 1 ? "One result" : `${rows.length} results`}, most recently edited first
+            {searchCountLine(rows.length, more, splitTagTerms(query).text !== "")}
           </p>
           <ul className="surface mt-2 grid grid-cols-[minmax(0,1fr)] overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0">
             {rows.map((r) => (
               <SearchResult key={r.id} row={r} />
             ))}
           </ul>
+          {more && (
+            <p className="mt-5 print:hidden">
+              <Link
+                href={`${basePath}?${new URLSearchParams({ q: query, [SEARCH_PAGE_PARAM]: String(pages + 1) }).toString()}`}
+                scroll={false}
+                className="pill h-9 px-3"
+              >
+                Show more
+              </Link>
+            </p>
+          )}
         </>
       )}
     </div>
