@@ -1,8 +1,21 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/shell/icons";
 
-/** The quiet full-page message behind not-found and error boundaries. Never shows error details. */
-export function Fault({ title, children, actions }: { title: string; children: ReactNode; actions: ReactNode }) {
+/**
+ * The quiet full-page message behind not-found and error boundaries. Never shows error details: only `reference`,
+ * the digest Next gives a server error, which matches the "axiis-error" line in the server logs (src/instrumentation.ts).
+ */
+export function Fault({
+  title,
+  children,
+  actions,
+  reference,
+}: {
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+  reference?: string;
+}) {
   return (
     <main id="main" className="flex min-h-dvh w-full flex-col px-(--gutter) py-6">
       <div className="flex items-center gap-2.5 text-ink">
@@ -16,6 +29,11 @@ export function Fault({ title, children, actions }: { title: string; children: R
           </h1>
           <div className="mt-4 text-base leading-relaxed text-ink-2">{children}</div>
           <div className="mt-8 flex flex-wrap items-center gap-3">{actions}</div>
+          {reference ? (
+            <p className="mt-8 text-sm text-ink-3">
+              Error reference <span className="font-mono tabular-nums select-all">{reference}</span>
+            </p>
+          ) : null}
         </div>
       </div>
     </main>

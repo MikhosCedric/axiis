@@ -17,6 +17,8 @@ const PUBLIC_PATHS: ReadonlySet<string> = new Set([
   // Generated images: link previews and the home-screen icon are fetched before anyone signs in.
   "/opengraph-image",
   "/apple-icon",
+  // The uptime monitor's check. The proxy matcher skips it already; this keeps it open if the matcher changes.
+  "/api/health",
 ]);
 
 /** Paths that must stay reachable without a session. Static assets and Next internals are excluded by the proxy matcher instead. */
