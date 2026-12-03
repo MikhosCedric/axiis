@@ -32,6 +32,7 @@ export function makeItem(over: Partial<Item> = {}): Item {
     schedule: { kind: "unscheduled" },
     dueOn: null,
     recurrence: { kind: "none" },
+    estimateMinutes: null,
     completedAt: null,
     createdAt: t,
     updatedAt: t,
@@ -57,9 +58,14 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
     listTags: 0,
     purgeDeleted: 0,
   };
+  /** Whether the database has migration 0018; a test sets it false to see the estimate UI hide. */
+  const schema = { estimates: true };
   const repo: ItemsRepo = {
     async listAreas() {
       return areas;
+    },
+    async estimatesReady() {
+      return schema.estimates;
     },
     async hasAnyItem() {
       return items.length > 0 || deleted > 0;
@@ -220,7 +226,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
       }
       const again = input.id ? items.find((i) => i.id === input.id) : undefined;
       if (again) return again;
-      const item = makeItem({ ...input, schedule: input.schedule ?? { kind: "unscheduled" } } as Partial<Item>);
+      const item = makeItem({ ...input, schedule: input.schedule ?? { kind: "unscheduled" }, estimateMinutes: input.estimateMinutes ?? null } as Partial<Item>);
       items.push(item);
       return item;
     },
@@ -333,6 +339,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
   return {
     repo,
     calls,
+    schema,
     items,
     tags,
     itemTags,

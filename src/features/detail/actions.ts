@@ -13,6 +13,7 @@ import {
   renameItem,
   restoreOccurrence,
   setDue,
+  setEstimate,
   setFirstDay,
   setItemArea,
   setRepeat,
@@ -49,6 +50,10 @@ export async function unplanAction(id: string): Promise<ActionResult> {
 
 export async function setDueAction(id: string, on: unknown): Promise<ActionResult> {
   return refreshed(await setDue(await getItemsRepo(), id, on));
+}
+
+export async function setEstimateAction(id: string, minutes: unknown, scope?: unknown): Promise<ActionResult> {
+  return refreshed(await setEstimate(await getItemsRepo(), id, minutes, await getTimeZone(), scope));
 }
 
 export async function setTypeAction(id: string, type: unknown): Promise<ActionResult> {
