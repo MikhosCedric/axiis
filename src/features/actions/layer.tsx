@@ -1,11 +1,23 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { AreaMark } from "@/components/area-mark";
 import { Floating } from "@/components/floating";
 import { useClock } from "@/components/shell/clock-context";
 import type { TagColors, TagName } from "@/domain/tag";
-import { dayWords, planDate, quickPlans, type PlanFor } from "@/features/inbox/model";
+import {
+  dayWords,
+  planDate,
+  quickPlans,
+  type PlanFor,
+} from "@/features/inbox/model";
 import { DEFAULT_MINUTES } from "@/features/score/drop";
 import { TagField } from "@/features/tags/tag-field";
 import { TITLE_MAX } from "@/features/today/model";
@@ -14,8 +26,27 @@ import { reach } from "@/lib/reach";
 import { FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { QuickIcon } from "./icons";
 import type { QuickIconName } from "./icon-sprite";
-import { canDo, CLUSTER_ORDER, deleteKind, menuStep, moreEntries, type MoreEntry, type QuickAction, type QuickItem } from "./model";
-import { focusTarget, rowEntries, useQuick, type OpenLayer, type Quick, type RowEntry } from "./context";
+import type { LocalDate } from "@/domain/item";
+import {
+  canDo,
+  CLUSTER_ORDER,
+  deleteKind,
+  dueChoices,
+  menuStep,
+  moreEntries,
+  rowDueNews,
+  type MoreEntry,
+  type QuickAction,
+  type QuickItem,
+} from "./model";
+import {
+  focusTarget,
+  rowEntries,
+  useQuick,
+  type OpenLayer,
+  type Quick,
+  type RowEntry,
+} from "./context";
 import { ACTION_KEY, ACTION_LABEL } from "./cluster";
 import { backNews, deletedNews } from "./delete-news";
 import { copyAsText } from "./copy";
@@ -31,6 +62,8 @@ export default function Layer({ layer }: { layer: OpenLayer }) {
       return <ActionMenu quick={quick} layer={layer} onClosed={onClosed} />;
     case "plan":
       return <PlanPanel quick={quick} layer={layer} onClosed={onClosed} />;
+    case "due":
+      return <DuePanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "labels":
       return <LabelsPanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "delete":
@@ -41,11 +74,16 @@ export default function Layer({ layer }: { layer: OpenLayer }) {
   }
 }
 
-type PanelProps = { quick: Quick; layer: OpenLayer; onClosed: (refocus: boolean) => void };
+type PanelProps = {
+  quick: Quick;
+  layer: OpenLayer;
+  onClosed: (refocus: boolean) => void;
+};
 
 const MORE_LABEL: Record<MoreEntry, string> = {
   duplicate: "Duplicate",
   copy: "Copy as text",
+  due: "Due…",
   template: "Save as template",
   "make-event": "Make it an event",
   "make-task": "Make it a task",
@@ -58,6 +96,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
 const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   duplicate: "duplicate",
   copy: "copy",
+  due: "due",
   template: "template",
   "make-event": "event",
   "make-task": "task",
@@ -67,7 +106,14 @@ const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   open: "open",
 };
 
-type Entry = { id: string; label: string; key?: string; icon: QuickIconName; run: () => void; rule?: boolean };
+type Entry = {
+  id: string;
+  label: string;
+  key?: string;
+  icon: QuickIconName;
+  run: () => void;
+  rule?: boolean;
+};
 
 /** The More menu, or on a right-click every action then More's entries. */
 function ActionMenu({ quick, layer, onClosed }: PanelProps) {
@@ -78,36 +124,53 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   // Null until the account has the templates table (and in a harness), so Save as template stays hidden.
   const templates = useTemplates();
 
-  const swap = (kind: OpenLayer["kind"]) => quick.open(kind, item, hooks, layer.at, row);
+  const swap = (kind: OpenLayer["kind"]) =>
+    quick.open(kind, item, hooks, layer.at, row);
   const act = (action: QuickAction) => {
     if (action === "plan" || action === "labels") return swap(action);
-    if (action === "delete" && deleteKind(item) !== "now") return swap("delete");
+    if (action === "delete" && deleteKind(item) !== "now")
+      return swap("delete");
     quick.close(true);
     if (row) quick.run(action, item, hooks, row);
   };
   const more = (entry: MoreEntry) => {
     if (entry === "delete-all") return swap("delete-all");
+    if (entry === "due") return swap("due");
     quick.close(true);
     runMore(quick, item, entry, hooks.onOpen);
   };
 
   const first: Entry[] =
     layer.kind === "context"
-      ? CLUSTER_ORDER.filter((a) => a !== "more" && canDo(item, a)).map((a) => ({
-          id: a,
-          label: a === "done" && done ? "Open again" : a === "plan" || a === "labels" ? `${ACTION_LABEL[a]}…` : ACTION_LABEL[a],
-          key: ACTION_KEY[a],
-          icon: a,
-          run: () => act(a),
-        }))
+      ? CLUSTER_ORDER.filter((a) => a !== "more" && canDo(item, a)).map(
+          (a) => ({
+            id: a,
+            label:
+              a === "done" && done
+                ? "Open again"
+                : a === "plan" || a === "labels"
+                  ? `${ACTION_LABEL[a]}…`
+                  : ACTION_LABEL[a],
+            key: ACTION_KEY[a],
+            icon: a,
+            run: () => act(a),
+          }),
+        )
       : [];
-  const rest: Entry[] = moreEntries(item).filter((m) => (m !== "note" || quick.actions.addNote) && (m !== "copy" || quick.actions.copyText) && (m !== "template" || (templates !== null && quick.actions.saveTemplate))).map((m, i) => ({
-    id: m,
-    label: m === "delete-all" ? `${MORE_LABEL[m]}…` : MORE_LABEL[m],
-    icon: MORE_ICON[m],
-    run: () => more(m),
-    rule: i === 0 && first.length > 0,
-  }));
+  const offered = (m: MoreEntry) =>
+    (m !== "note" || quick.actions.addNote) &&
+    (m !== "copy" || quick.actions.copyText) &&
+    (m !== "due" || quick.actions.setDues) &&
+    (m !== "template" || (templates !== null && !!quick.actions.saveTemplate));
+  const rest: Entry[] = moreEntries(item)
+    .filter(offered)
+    .map((m, i) => ({
+      id: m,
+      label: m === "delete-all" ? `${MORE_LABEL[m]}…` : MORE_LABEL[m],
+      icon: MORE_ICON[m],
+      run: () => more(m),
+      rule: i === 0 && first.length > 0,
+    }));
   // Choosing rows for a change to many: on a touch screen this is how Select mode starts.
   const select: Entry[] =
     layer.kind === "context" && row
@@ -129,8 +192,32 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   // Where a view orders its rows by hand, the menu is a way to move one without dragging.
   const moves = hooks.moves;
   const move: Entry[] = [
-    ...(moves?.up ? [{ id: "move-up", label: "Move up", icon: "up" as const, run: () => { quick.close(true); moves.up?.(); } }] : []),
-    ...(moves?.down ? [{ id: "move-down", label: "Move down", icon: "down" as const, run: () => { quick.close(true); moves.down?.(); } }] : []),
+    ...(moves?.up
+      ? [
+          {
+            id: "move-up",
+            label: "Move up",
+            icon: "up" as const,
+            run: () => {
+              quick.close(true);
+              moves.up?.();
+            },
+          },
+        ]
+      : []),
+    ...(moves?.down
+      ? [
+          {
+            id: "move-down",
+            label: "Move down",
+            icon: "down" as const,
+            run: () => {
+              quick.close(true);
+              moves.down?.();
+            },
+          },
+        ]
+      : []),
   ].map((e, i) => ({ ...e, rule: i === 0 }));
   const entries = [...first, ...rest, ...move, ...select];
 
@@ -141,7 +228,11 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
       return;
     }
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const to = menuStep(e.key, active, entries.map((x) => x.label));
+    const to = menuStep(
+      e.key,
+      active,
+      entries.map((x) => x.label),
+    );
     if (to === null) return;
     e.preventDefault();
     setActive(to);
@@ -149,11 +240,22 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   }
 
   return (
-    <Floating at={layer.at} label={`Actions for ${item.title}`} role="menu" onClosed={onClosed} className="w-max min-w-[200px] max-w-[280px] p-1">
+    <Floating
+      at={layer.at}
+      label={`Actions for ${item.title}`}
+      role="menu"
+      onClosed={onClosed}
+      className="w-max min-w-[200px] max-w-[280px] p-1"
+    >
       <div onKeyDown={onKeyDown}>
         {entries.map((entry, i) => (
           <div key={entry.id}>
-            {entry.rule && <div role="separator" className="mx-1 my-1 border-t border-rule-soft" />}
+            {entry.rule && (
+              <div
+                role="separator"
+                className="mx-1 my-1 border-t border-rule-soft"
+              />
+            )}
             <button
               ref={(el) => {
                 refs.current[i] = el;
@@ -170,7 +272,10 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
               </span>
               <span className="min-w-0 flex-1 truncate">{entry.label}</span>
               {entry.key && (
-                <kbd aria-hidden="true" className="ml-4 font-sans text-xs text-ink-3 pointer-coarse:hidden">
+                <kbd
+                  aria-hidden="true"
+                  className="ml-4 font-sans text-xs text-ink-3 pointer-coarse:hidden"
+                >
                   {entry.key}
                 </kbd>
               )}
@@ -182,19 +287,43 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   );
 }
 
-function runMore(quick: Quick, item: QuickItem, entry: MoreEntry, onOpen: () => void) {
+function runMore(
+  quick: Quick,
+  item: QuickItem,
+  entry: MoreEntry,
+  onOpen: () => void,
+) {
   const { actions } = quick;
   switch (entry) {
     case "duplicate":
-      return quick.save(item, {}, () => actions.duplicate(item.key), `${item.title} is copied.`);
+      return quick.save(
+        item,
+        {},
+        () => actions.duplicate(item.key),
+        `${item.title} is copied.`,
+      );
     case "copy":
       return void copyAsText(quick, [item.key], item.title);
     case "template":
-      return void reach(actions.saveTemplate!(item.key)).then((made) => quick.tell(made.ok ? `“${made.name}” is saved as a template.` : made.error));
+      return void reach(actions.saveTemplate!(item.key)).then((made) =>
+        quick.tell(
+          made.ok ? `“${made.name}” is saved as a template.` : made.error,
+        ),
+      );
     case "make-event":
-      return quick.save(item, {}, () => actions.setType(item.key, "event"), `${item.title} is an event now.`);
+      return quick.save(
+        item,
+        {},
+        () => actions.setType(item.key, "event"),
+        `${item.title} is an event now.`,
+      );
     case "make-task":
-      return quick.save(item, {}, () => actions.setType(item.key, "task"), `${item.title} is a task now.`);
+      return quick.save(
+        item,
+        {},
+        () => actions.setType(item.key, "task"),
+        `${item.title} is a task now.`,
+      );
     case "inbox": {
       const day = item.day;
       return quick.save(
@@ -202,7 +331,15 @@ function runMore(quick: Quick, item: QuickItem, entry: MoreEntry, onOpen: () => 
         {},
         () => actions.unplan(item.key),
         `${item.title} is in the Inbox.`,
-        day ? () => quick.save(item, {}, () => actions.plan(item.key, day), `${item.title} is back on its day.`) : undefined,
+        day
+          ? () =>
+              quick.save(
+                item,
+                {},
+                () => actions.plan(item.key, day),
+                `${item.title} is back on its day.`,
+              )
+          : undefined,
       );
     }
     case "note":
@@ -215,8 +352,7 @@ function runMore(quick: Quick, item: QuickItem, entry: MoreEntry, onOpen: () => 
   }
 }
 
-const choice =
-  "pill h-9 px-3.5";
+const choice = "pill h-9 px-3.5";
 const head = "text-xs font-medium text-ink-3";
 
 /** Today, Tomorrow, Next week or a date, and a time once it has a day. */
@@ -226,7 +362,9 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
   const dateId = useId();
   const timeId = useId();
   const [picked, setPicked] = useState("");
-  const [time, setTime] = useState(item.time ? formatMinutes(item.time.start, clock) : "");
+  const [time, setTime] = useState(
+    item.time ? formatMinutes(item.time.start, clock) : "",
+  );
   const [error, setError] = useState<string | null>(null);
   const today = quick.today;
 
@@ -241,7 +379,16 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
       () => quick.actions.plan(item.key, when),
       `${item.title} is planned for ${dayWords(on, today)}.`,
       item.series === "none"
-        ? () => quick.save(item, {}, () => (back ? quick.actions.plan(item.key, back) : quick.actions.unplan(item.key)), `${item.title} is back where it was.`)
+        ? () =>
+            quick.save(
+              item,
+              {},
+              () =>
+                back
+                  ? quick.actions.plan(item.key, back)
+                  : quick.actions.unplan(item.key),
+              `${item.title} is back where it was.`,
+            )
         : undefined,
     );
   }
@@ -261,15 +408,31 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
     }
     quick.close(true);
     const length = item.time?.length ?? DEFAULT_MINUTES;
-    quick.save(item, {}, () => quick.actions.setTime(item.key, { start, length }), `${item.title} is at ${formatMinutes(start, clock)} now.`);
+    quick.save(
+      item,
+      {},
+      () => quick.actions.setTime(item.key, { start, length }),
+      `${item.title} is at ${formatMinutes(start, clock)} now.`,
+    );
   }
 
   return (
-    <Floating at={layer.at} label={`Plan ${item.title}`} onClosed={onClosed} className="w-[min(320px,calc(100vw-32px))] p-3">
+    <Floating
+      at={layer.at}
+      label={`Plan ${item.title}`}
+      onClosed={onClosed}
+      className="w-[min(320px,calc(100vw-32px))] p-3"
+    >
       <p className={head}>Plan for</p>
       <div data-roving className="mt-2 flex flex-wrap gap-2">
         {quickPlans(today).map((q) => (
-          <button key={q.key} type="button" className={choice} aria-pressed={planDate(q.when, today) === item.day} onClick={() => plan(q.when)}>
+          <button
+            key={q.key}
+            type="button"
+            className={choice}
+            aria-pressed={planDate(q.when, today) === item.day}
+            onClick={() => plan(q.when)}
+          >
             {q.label}
           </button>
         ))}
@@ -293,7 +456,10 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
         </button>
       </form>
       {item.day !== null && (
-        <form onSubmit={submitTime} className="mt-3 border-t border-rule-soft pt-3">
+        <form
+          onSubmit={submitTime}
+          className="mt-3 border-t border-rule-soft pt-3"
+        >
           <div className="flex items-center gap-2">
             <label htmlFor={timeId} className="text-[13px] text-ink-2">
               At
@@ -322,7 +488,12 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
                 className={choice}
                 onClick={() => {
                   quick.close(true);
-                  quick.save(item, {}, () => quick.actions.clearTime(item.key), `${item.title} is at any time of day now.`);
+                  quick.save(
+                    item,
+                    {},
+                    () => quick.actions.clearTime(item.key),
+                    `${item.title} is at any time of day now.`,
+                  );
                 }}
               >
                 Any time
@@ -340,12 +511,99 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
   );
 }
 
+/** Today, Tomorrow, Next week or a picked day as the deadline, or none; the same choices the bar for many rows offers. */
+function DuePanel({ quick, layer, onClosed }: PanelProps) {
+  const { item } = layer;
+  const dateId = useId();
+  const [picked, setPicked] = useState("");
+  const today = quick.today;
+
+  function due(on: LocalDate | null) {
+    quick.close(true);
+    const set = quick.actions.setDues;
+    if (!set) return;
+    quick.batch([], async () => {
+      const result = await reach(set([{ id: item.key, on }]));
+      if (!result.ok) return { news: result.error };
+      const before = result.before;
+      if (before.length === 0)
+        return { news: `${item.title} cannot have a due date.` };
+      return {
+        news: rowDueNews(item.title, on === null ? null : dayWords(on, today)),
+        undo: () =>
+          quick.batch([], async () => {
+            const back = await reach(set(before));
+            return {
+              news: back.ok ? `${item.title} is back as it was.` : back.error,
+            };
+          }),
+      };
+    });
+  }
+
+  function submitDate(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const on = parseLocalDate(picked);
+    if (on) due(on);
+  }
+
+  return (
+    <Floating
+      at={layer.at}
+      label={`Due date for ${item.title}`}
+      onClosed={onClosed}
+      className="w-[min(320px,calc(100vw-32px))] p-3"
+    >
+      <p className={head}>Due by</p>
+      <div data-roving className="mt-2 flex flex-wrap gap-2">
+        {dueChoices(today).map((q) => (
+          <button
+            key={q.label}
+            type="button"
+            className={choice}
+            onClick={() => due(q.on)}
+          >
+            {q.label}
+          </button>
+        ))}
+        <button type="button" className={choice} onClick={() => due(null)}>
+          No due date
+        </button>
+      </div>
+      <form
+        onSubmit={submitDate}
+        className="mt-3 flex items-center gap-2 border-t border-rule-soft pt-3"
+      >
+        <label htmlFor={dateId} className="text-[13px] text-ink-2">
+          Pick a day
+        </label>
+        <input
+          id={dateId}
+          type="date"
+          required
+          min={FIRST_DATE}
+          max={LAST_DATE}
+          value={picked}
+          onChange={(e) => setPicked(e.currentTarget.value)}
+          className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-2 text-ink tabular"
+        />
+        <button type="submit" className={choice} disabled={!picked}>
+          Set
+        </button>
+      </form>
+    </Floating>
+  );
+}
+
 /** The area, as swatches, and the tags, as chips with a field, as in the detail panel. */
 function LabelsPanel({ quick, layer, onClosed }: PanelProps) {
   const { item } = layer;
   const [area, setArea] = useState(item.areaId);
   const [tags, setTags] = useState<TagName[]>([]);
-  const [choices, setChoices] = useState<{ known: TagName[]; colors: TagColors } | null>(null);
+  const [choices, setChoices] = useState<{
+    known: TagName[];
+    colors: TagColors;
+  } | null>(null);
   const headId = useId();
 
   useEffect(() => {
@@ -367,22 +625,41 @@ function LabelsPanel({ quick, layer, onClosed }: PanelProps) {
     if (id === area) return;
     const was = area;
     setArea(id);
-    const name = id === null ? "no area" : (quick.areas.find((a) => a.id === id)?.name ?? "that area");
-    quick.save(item, {}, async () => {
-      const result = await quick.actions.setArea(item.key, id);
-      if (!result.ok) setArea(was);
-      return result;
-    }, id === null ? `${item.title} has no area now.` : `${item.title} is in ${name} now.`);
+    const name =
+      id === null
+        ? "no area"
+        : (quick.areas.find((a) => a.id === id)?.name ?? "that area");
+    quick.save(
+      item,
+      {},
+      async () => {
+        const result = await quick.actions.setArea(item.key, id);
+        if (!result.ok) setArea(was);
+        return result;
+      },
+      id === null
+        ? `${item.title} has no area now.`
+        : `${item.title} is in ${name} now.`,
+    );
   }
 
   const options = [{ id: null, name: "None", color: null }, ...quick.areas];
 
   return (
-    <Floating at={layer.at} label={`Area and tags for ${item.title}`} onClosed={onClosed} className="w-[min(320px,calc(100vw-32px))] p-3">
+    <Floating
+      at={layer.at}
+      label={`Area and tags for ${item.title}`}
+      onClosed={onClosed}
+      className="w-[min(320px,calc(100vw-32px))] p-3"
+    >
       <p id={headId} className={head}>
         Area
       </p>
-      <div role="radiogroup" aria-labelledby={headId} className="mt-2 flex flex-wrap gap-1.5">
+      <div
+        role="radiogroup"
+        aria-labelledby={headId}
+        className="mt-2 flex flex-wrap gap-1.5"
+      >
         {options.map((a, i) => (
           <button
             key={a.id ?? "none"}
@@ -393,12 +670,22 @@ function LabelsPanel({ quick, layer, onClosed }: PanelProps) {
             tabIndex={area === a.id || (area === null && i === 0) ? 0 : -1}
             onClick={() => pickArea(a.id)}
             onKeyDown={(e) => {
-              const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+              const step =
+                e.key === "ArrowRight" || e.key === "ArrowDown"
+                  ? 1
+                  : e.key === "ArrowLeft" || e.key === "ArrowUp"
+                    ? -1
+                    : 0;
               if (!step) return;
               e.preventDefault();
-              const next = options[(i + step + options.length) % options.length];
+              const next =
+                options[(i + step + options.length) % options.length];
               pickArea(next.id);
-              (e.currentTarget.parentElement?.children[(i + step + options.length) % options.length] as HTMLElement | undefined)?.focus();
+              (
+                e.currentTarget.parentElement?.children[
+                  (i + step + options.length) % options.length
+                ] as HTMLElement | undefined
+              )?.focus();
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-full border border-rule px-2.5 text-[13px] font-medium text-ink hover:bg-hover active:bg-press aria-checked:border-ink aria-checked:ring-1 aria-checked:ring-ink pointer-coarse:h-11"
           >
@@ -417,12 +704,20 @@ function LabelsPanel({ quick, layer, onClosed }: PanelProps) {
             series={item.series !== "none"}
             add={async (id, name) => {
               const result = await quick.actions.addTag(id, name);
-              if (result.ok) setTags((t) => (t.some((x) => x.toLowerCase() === name.toLowerCase()) ? t : [...t, name as TagName]));
+              if (result.ok)
+                setTags((t) =>
+                  t.some((x) => x.toLowerCase() === name.toLowerCase())
+                    ? t
+                    : [...t, name as TagName],
+                );
               return result;
             }}
             remove={async (id, name) => {
               const result = await quick.actions.removeTag(id, name);
-              if (result.ok) setTags((t) => t.filter((x) => x.toLowerCase() !== name.toLowerCase()));
+              if (result.ok)
+                setTags((t) =>
+                  t.filter((x) => x.toLowerCase() !== name.toLowerCase()),
+                );
               return result;
             }}
           />
@@ -439,8 +734,13 @@ function LabelsPanel({ quick, layer, onClosed }: PanelProps) {
 /** Skip this day or delete every time, for an occurrence; delete every time, for a series' own row. */
 function DeleteAsk({ quick, layer, onClosed }: PanelProps) {
   const { item, row } = layer;
-  const [all, setAll] = useState(layer.kind === "delete-all" || deleteKind(item) === "ask-series");
-  const prompt = deleteKind(item) === "ask-series" ? "Delete it and every time it repeats?" : "Delete every time it repeats?";
+  const [all, setAll] = useState(
+    layer.kind === "delete-all" || deleteKind(item) === "ask-series",
+  );
+  const prompt =
+    deleteKind(item) === "ask-series"
+      ? "Delete it and every time it repeats?"
+      : "Delete every time it repeats?";
 
   function go(scope: "one" | "all") {
     quick.close(true);
@@ -448,16 +748,30 @@ function DeleteAsk({ quick, layer, onClosed }: PanelProps) {
   }
 
   return (
-    <Floating at={layer.at} label={all ? prompt : `Delete ${item.title}`} onClosed={onClosed} className="w-max max-w-[min(320px,calc(100vw-32px))] p-3">
+    <Floating
+      at={layer.at}
+      label={all ? prompt : `Delete ${item.title}`}
+      onClosed={onClosed}
+      className="w-max max-w-[min(320px,calc(100vw-32px))] p-3"
+    >
       {all ? (
         <>
           <p className="text-[13px] text-ink-2">{prompt}</p>
           <div data-roving className="mt-2.5 flex flex-wrap gap-2">
-            <button type="button" className={`${choice} inline-flex items-center gap-2`} onClick={() => go("all")}>
+            <button
+              type="button"
+              className={`${choice} inline-flex items-center gap-2`}
+              onClick={() => go("all")}
+            >
               <QuickIcon name="delete" />
               Delete every time
             </button>
-            <button type="button" data-autofocus="" className={choice} onClick={() => quick.close(true)}>
+            <button
+              type="button"
+              data-autofocus=""
+              className={choice}
+              onClick={() => quick.close(true)}
+            >
               Keep it
             </button>
           </div>
@@ -466,11 +780,19 @@ function DeleteAsk({ quick, layer, onClosed }: PanelProps) {
         <>
           <p className="text-[13px] text-ink-2">It repeats.</p>
           <div data-roving className="mt-2.5 flex flex-wrap gap-2">
-            <button type="button" className={`${choice} inline-flex items-center gap-2`} onClick={() => go("one")}>
+            <button
+              type="button"
+              className={`${choice} inline-flex items-center gap-2`}
+              onClick={() => go("one")}
+            >
               <QuickIcon name="skip" />
               Skip this day
             </button>
-            <button type="button" className={`${choice} inline-flex items-center gap-2`} onClick={() => setAll(true)}>
+            <button
+              type="button"
+              className={`${choice} inline-flex items-center gap-2`}
+              onClick={() => setAll(true)}
+            >
               <QuickIcon name="delete" />
               Delete every time…
             </button>
@@ -497,7 +819,12 @@ function RenamePanel({ quick, layer, onClosed }: PanelProps) {
   }
 
   return (
-    <Floating at={layer.at} label={`Rename ${item.title}`} onClosed={onClosed} className="w-[min(360px,calc(100vw-32px))] p-3">
+    <Floating
+      at={layer.at}
+      label={`Rename ${item.title}`}
+      onClosed={onClosed}
+      className="w-[min(360px,calc(100vw-32px))] p-3"
+    >
       <form onSubmit={submit} className="flex items-center gap-2">
         <label htmlFor={id} className="sr-only">
           Title
@@ -518,7 +845,6 @@ function RenamePanel({ quick, layer, onClosed }: PanelProps) {
   );
 }
 
-
 /**
  * Puts focus on the row for `key` once it is drawn again (after an undo brings it back), for up to a
  * second, in the section it was in: one item can be drawn twice on a page (Next up and the List).
@@ -526,8 +852,15 @@ function RenamePanel({ quick, layer, onClosed }: PanelProps) {
 function focusWhenBack(key: string, section: string | null) {
   let tries = 0;
   const look = () => {
-    const within = (section && document.querySelector(`section[aria-labelledby="${CSS.escape(section)}"]`)) || document;
-    const row = within.querySelector<HTMLElement>(`[data-quick="${CSS.escape(key)}"]`);
+    const within =
+      (section &&
+        document.querySelector(
+          `section[aria-labelledby="${CSS.escape(section)}"]`,
+        )) ||
+      document;
+    const row = within.querySelector<HTMLElement>(
+      `[data-quick="${CSS.escape(key)}"]`,
+    );
     const target = row && focusTarget(row);
     if (target) target.focus();
     else if (++tries < 40) setTimeout(look, 25);
@@ -536,18 +869,30 @@ function focusWhenBack(key: string, section: string | null) {
 }
 
 /** Deletes an item (or skips one time a series happens), and says what it did with an Undo that brings it back. */
-export async function removeItem(quick: Quick, item: QuickItem, scope: "one" | "all", section: string | null) {
+export async function removeItem(
+  quick: Quick,
+  item: QuickItem,
+  scope: "one" | "all",
+  section: string | null,
+) {
   const { actions } = quick;
   const result = await reach(actions.remove(item.key, scope));
   if (!result.ok) return { news: result.error };
   const undo = () =>
     quick.batch([], async () => {
-      const undone = await reach(result.skipped ? actions.unskip(result.skipped) : actions.restore(result.deleted));
+      const undone = await reach(
+        result.skipped
+          ? actions.unskip(result.skipped)
+          : actions.restore(result.deleted),
+      );
       if (!undone.ok) return { news: undone.error };
       focusWhenBack(item.key, section);
       return { news: backNews(item.title, result.skipped !== null) };
     });
-  return { news: deletedNews(item.title, result.skipped !== null, scope === "all"), undo };
+  return {
+    news: deletedNews(item.title, result.skipped !== null, scope === "all"),
+    undo,
+  };
 }
 
 /**
@@ -563,7 +908,10 @@ export function picking(
   const rows = [...document.querySelectorAll<HTMLElement>("[data-quick]")];
   const from = how === "range" && last ? rows.indexOf(last) : -1;
   const to = rows.indexOf(row);
-  const span = from === -1 || to === -1 ? [row] : rows.slice(Math.min(from, to), Math.max(from, to) + 1);
+  const span =
+    from === -1 || to === -1
+      ? [row]
+      : rows.slice(Math.min(from, to), Math.max(from, to) + 1);
   const next = new Map(now);
   const adding = how === "range" || !next.has(row.dataset.quick ?? "");
   for (const el of span) {
@@ -589,7 +937,12 @@ export function listen(self: { current: Quick | null }): () => void {
   }
   function onKey(e: globalThis.KeyboardEvent) {
     const quick = self.current;
-    if (e.key !== "Escape" || !quick || !(quick.picked.size > 0 || quick.selecting)) return;
+    if (
+      e.key !== "Escape" ||
+      !quick ||
+      !(quick.picked.size > 0 || quick.selecting)
+    )
+      return;
     if (e.defaultPrevented || document.querySelector(":popover-open")) return;
     e.preventDefault();
     quick.clearPicked();

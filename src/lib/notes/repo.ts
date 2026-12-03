@@ -42,6 +42,17 @@ export interface NotesRepo {
    * items carrying every one of them, by name in any case; an override carries its series' tags.
    */
   search(query: string, options?: { type?: ItemType; tags?: readonly string[] }): Promise<SearchHit[]>;
+  /**
+   * The matches after the first page `search` gave (`shown`), at most `count`, and whether more are left: best
+   * match first where the database pages `search_items` (migration 0021); where it still has the 0016 function,
+   * which stops at 30, every other match, most recently edited first.
+   */
+  searchRest(
+    query: string,
+    options: { type?: ItemType; tags?: readonly string[] },
+    shown: readonly ItemId[],
+    count: number,
+  ): Promise<{ hits: SearchHit[]; more: boolean }>;
   linksFor(itemId: ItemId): Promise<LinkedItem[]>;
   /** Creates a reference link from one item to another. Linking twice leaves one link. */
   link(fromId: ItemId, toId: ItemId): Promise<void>;
@@ -49,6 +60,12 @@ export interface NotesRepo {
 }
 
 export const SEARCH_LIMIT = 30;
+
+/**
+ * How many pages of search results "Show more" reaches: 330 results, as far as `search_items` pages (an offset of
+ * at most 300, 60 rows a call). One address never asks for an unbounded read.
+ */
+export const SEARCH_MAX_PAGES = 11;
 
 /** The most notes one list read returns; the notes page asks for more a page at a time. */
 export const NOTES_LIMIT = 200;

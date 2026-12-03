@@ -117,6 +117,7 @@ signedIn.describe("quick actions on a row", () => {
       /^Delete/,
       "Duplicate",
       "Copy as text",
+      "Due…",
       "Make it an event",
       "Move to the Inbox",
       "Add a note",
@@ -154,6 +155,41 @@ signedIn.describe("quick actions on a row", () => {
     // Windows hands plain text back with CRLF line ends.
     expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n")).toBe("- [ ] Groceries\n  - [x] Milk\n  - [ ] Eggs\n  - [ ] Coffee");
     await expect(title).toBeFocused();
+  });
+
+  signedIn("More sets a due date, with Undo, a picked day and No due date", async ({ page }) => {
+    await openList(page);
+    const title = list(page).getByRole("button", { name: /^Call the plumber/ });
+    await title.focus();
+    await page.keyboard.press(".");
+    await page.getByRole("menu", { name: "Actions for Call the plumber" }).getByRole("menuitem", { name: "Due…" }).click();
+    const due = page.getByRole("dialog", { name: "Due date for Call the plumber" });
+    await expect(due.getByRole("button", { name: "Today" })).toBeFocused();
+    expect((await new AxeBuilder({ page }).include("[role=dialog]").analyze()).violations).toEqual([]);
+    await due.getByRole("button", { name: "Tomorrow" }).click();
+    await expect(due).toBeHidden();
+    await expect(note(page)).toHaveText("Call the plumber is due tomorrow.");
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(note(page)).toHaveText("Call the plumber is back as it was.");
+
+    // The right-click menu offers the same panel; a picked day is a date the field takes.
+    await list(page).getByRole("button", { name: /^Call the plumber/ }).click({ button: "right" });
+    await page.getByRole("menu", { name: "Actions for Call the plumber" }).getByRole("menuitem", { name: "Due…" }).click();
+    await due.getByLabel("Pick a day").fill("2030-03-14");
+    await due.getByRole("button", { name: "Set" }).click();
+    await expect(note(page)).toHaveText(/^Call the plumber is due .*14 March 2030\.$/);
+    await page.goto("/due");
+    await expect(page.getByRole("button", { name: /^Call the plumber/ })).toBeVisible();
+
+    await page.goto("/today?view=list");
+    await hydrated(page);
+    await list(page).getByRole("button", { name: /^Call the plumber/ }).click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Due…" }).click();
+    await due.getByRole("button", { name: "No due date" }).click();
+    await expect(note(page)).toHaveText("Call the plumber has no due date now.");
+    await page.goto("/due");
+    await expect(page.getByRole("heading", { level: 1, name: "Due" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Call the plumber/ })).toHaveCount(0);
   });
 
   signedIn("plan from the cluster, with Undo", async ({ page }) => {

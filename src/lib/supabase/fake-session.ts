@@ -15,7 +15,11 @@ import type { FakeAccount } from "./fake-account";
 export function isFakeSession(cookieValue: string | undefined): boolean {
   if (process.env.AXIIS_E2E_BUILD === "1") {
     const secret = process.env.E2E_FAKE_SESSION_SECRET ?? "";
-    if (process.env.E2E_FAKE_SESSION !== "1" || process.env.VERCEL !== undefined) return false;
+    if (
+      process.env.E2E_FAKE_SESSION !== "1" ||
+      process.env.VERCEL !== undefined
+    )
+      return false;
     if (secret.length < 32 || cookieValue === undefined) return false;
     const given = Buffer.from(cookieValue);
     const expected = Buffer.from(secret);
@@ -26,7 +30,8 @@ export function isFakeSession(cookieValue: string | undefined): boolean {
 
 /** For the proxy, which reads cookies off the request. */
 export function requestHasFakeSession(request: NextRequest): boolean {
-  if (process.env.AXIIS_E2E_BUILD === "1") return isFakeSession(request.cookies.get("axiis-e2e-session")?.value);
+  if (process.env.AXIIS_E2E_BUILD === "1")
+    return isFakeSession(request.cookies.get("axiis-e2e-session")?.value);
   return false;
 }
 
@@ -36,6 +41,8 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * `areas` holds a few items in areas, for the area colour tests; `filters` the same with `#errands` on two of them, for the filter tests; `busy` a full week around today, for the
  * orientation tests; `deletion` and `settings` are the fixtures again, kept apart for the account deletion and settings tests;
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `templates` the fixtures again, for e2e/templates.spec.ts.
+ * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `actions` and `palette` the busy week again, one each for
+ * e2e/quick-actions.spec.ts and e2e/palette-actions.spec.ts, so their resets never meet across workers.
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
@@ -44,7 +51,23 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
     const kind = jar.get("axiis-e2e-account")?.value;
     const picked =
-      kind === "empty" || kind === "areas" || kind === "filters" || kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions" || kind === "deletion" || kind === "settings" || kind === "flows" || kind === "estimates" || kind === "review" || kind === "templates" ? kind : "fixtures";
+      kind === "empty" ||
+      kind === "areas" ||
+      kind === "filters" ||
+      kind === "busy" ||
+      kind === "navigation" ||
+      kind === "gestures" ||
+      kind === "polish" ||
+      kind === "actions" ||
+      kind === "deletion" ||
+      kind === "settings" ||
+      kind === "flows" ||
+      kind === "estimates" ||
+      kind === "review" ||
+      kind === "palette" ||
+      kind === "templates"
+        ? kind
+        : "fixtures";
     return (await import("./fake-account")).fakeAccount(picked);
   }
   return null;
@@ -59,7 +82,9 @@ export async function getFakePinnedMinutes(): Promise<number | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
     const jar = await cookies();
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
-    const m = /^(?:\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):([0-5]\d)$/.exec(jar.get("axiis-e2e-at")?.value ?? "");
+    const m = /^(?:\d{4}-\d{2}-\d{2}T)?([01]\d|2[0-3]):([0-5]\d)$/.exec(
+      jar.get("axiis-e2e-at")?.value ?? "",
+    );
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
   }
   return null;
@@ -73,7 +98,9 @@ export async function getFakePinnedDate(): Promise<string | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
     const jar = await cookies();
     if (!isFakeSession(jar.get("axiis-e2e-session")?.value)) return null;
-    const m = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/.exec(jar.get("axiis-e2e-at")?.value ?? "");
+    const m = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d$/.exec(
+      jar.get("axiis-e2e-at")?.value ?? "",
+    );
     return m ? m[1] : null;
   }
   return null;
@@ -81,5 +108,6 @@ export async function getFakePinnedDate(): Promise<string | null> {
 
 /** Server only. Clears the browser-test session cookie, as signing out clears Supabase's. */
 export async function endFakeSession(): Promise<void> {
-  if (process.env.AXIIS_E2E_BUILD === "1") (await cookies()).delete("axiis-e2e-session");
+  if (process.env.AXIIS_E2E_BUILD === "1")
+    (await cookies()).delete("axiis-e2e-session");
 }

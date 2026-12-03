@@ -41,7 +41,9 @@ export type Act =
   | { do: "type"; type: "event" | "task" }
   | { do: "delete"; scope: "one" | "all" }
   | { do: "tag"; name: TagName }
-  | { do: "ask-tag" };
+  | { do: "ask-tag" }
+  /** Puts the item on the clipboard as Markdown, as the row's Copy as text does. */
+  | { do: "copy-text" };
 
 /** A display switch, as Settings makes it: kept in a cookie on this device. */
 export type Setting =
@@ -254,6 +256,7 @@ export function actSections(input: string, target: Target): Section[] {
             : { label: "Duplicate", act: { do: "duplicate", tomorrow: false } as Act, also: ["copy", "clone"] },
         ]
       : []),
+    ...(entries.includes("copy") ? [{ label: "Copy as text", act: { do: "copy-text" } as Act, also: ["clipboard", "markdown", "paste"] }] : []),
     ...(entries.includes("make-event") ? [{ label: "Make event", act: { do: "type", type: "event" } as Act, also: ["convert", "type"] }] : []),
     ...(entries.includes("make-task") ? [{ label: "Make task", act: { do: "type", type: "task" } as Act, also: ["convert", "type"] }] : []),
     { label: "Add a tag", act: { do: "ask-tag" }, also: ["label", "#"] },
@@ -279,7 +282,7 @@ function deleteOffers(target: Target): Offer[] {
 }
 
 /** What the status line says once an action on `title` has saved. */
-export function actedLine(act: Exclude<Act, { do: "open" } | { do: "ask-tag" }>, title: string): string {
+export function actedLine(act: Exclude<Act, { do: "open" } | { do: "ask-tag" } | { do: "copy-text" }>, title: string): string {
   switch (act.do) {
     case "done":
       return act.done ? `“${title}” is done.` : `“${title}” is open again.`;

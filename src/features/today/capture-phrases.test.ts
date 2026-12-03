@@ -98,8 +98,34 @@ describe("a day after a preposition", () => {
     ["report by thursday", "report", "2026-11-19"],
     ["send invoice by tomorrow", "send invoice", "2026-11-19"],
     ["Groceries for Sunday 9", "Groceries", "2026-11-22"],
+    ["groceries for sunday", "groceries", "2026-11-22"],
+    ["GROCERIES FOR SUNDAY", "GROCERIES", "2026-11-22"],
+    ["Groceries on Sunday", "Groceries", "2026-11-22"],
+    ["Groceries by Sunday", "Groceries", "2026-11-22"],
+    ["Waiting for Sunday", "Waiting", "2026-11-22"],
+    ["Cake for Saturday", "Cake", "2026-11-21"],
+    ["Pack for monday", "Pack", "2026-11-23"],
+    ["Pack for next monday", "Pack", "2026-11-23"],
+    ["Call the bank on Wednesday", "Call the bank", "2026-11-18"],
+    ["Flowers for tomorrow", "Flowers", "2026-11-19"],
+    ["Slides for today", "Slides", "2026-11-18"],
+    ["Pay rent by friday", "Pay rent", "2026-11-20"],
+    ["Book table for this weekend", "Book table", "2026-11-21"],
+    ["Bake for 20 dec", "Bake", "2026-12-20"],
+    ["Bake for dec 20", "Bake", "2026-12-20"],
+    ["Visa forms by 2027-01-15", "Visa forms", "2027-01-15"],
+    ["Plan the party for the end of the month", "Plan the party", "2026-11-30"],
+    ["Groceries for sunday #home", "Groceries", "2026-11-22"],
+    ["#home Groceries for sunday", "Groceries", "2026-11-22"],
+    ["Groceries for Sunday at 10am", "Groceries", "2026-11-22"],
+    ["Dinner for Friday 7pm", "Dinner", "2026-11-20"],
   ])("%j plans the day and drops the preposition", (text, title, on) => {
     expect(landsOn(text, WED)).toMatchObject({ title, on });
+  });
+
+  it("keeps the time after a day read with its preposition", () => {
+    expect(landsOn("Groceries for Sunday at 10am", WED)).toMatchObject({ start: 10 * 60 });
+    expect(landsOn("Dinner for Friday 7pm", WED)).toMatchObject({ start: 19 * 60 });
   });
 
   it.each([
@@ -110,10 +136,62 @@ describe("a day after a preposition", () => {
     "Party until friday",
     "Groceries for every Tuesday",
     "Read the book for Monday club",
+    "Waiting for Godot",
+    "Mass on Sunday morning",
+    "Shopping for Sunday best",
+    "Tickets for Friday the musical",
+    "Notes on Monday's call",
+    "Waiting for the weekend to end",
+    "Rehearsal for Saturday Night Fever",
+    "Lunch with Friday",
+    "Talk about tomorrow's plan",
+    "Book for tomorrowland",
   ])("never eats the real title %j", (text) => {
     const c = parseCapture(text);
     expect(c.title).toBe(text);
     expect(c.day).toBeNull();
+  });
+
+  it("drops only the day reference at the end, keeping a preposition earlier in the title", () => {
+    expect(landsOn("Waiting for Godot on Sunday", WED)).toMatchObject({ title: "Waiting for Godot", on: "2026-11-22" });
+    expect(landsOn("Gift for mum for Sunday", WED)).toMatchObject({ title: "Gift for mum", on: "2026-11-22" });
+    expect(landsOn("Plan for Monday's meeting by Friday", WED)).toMatchObject({ title: "Plan for Monday's meeting", on: "2026-11-20" });
+  });
+
+  it("reads the day once: a second day phrase stays in the title", () => {
+    expect(landsOn("Groceries for Sunday tomorrow", WED)).toMatchObject({ title: "Groceries for Sunday", on: "2026-11-19" });
+    expect(landsOn("Groceries for Sunday on Monday", WED)).toMatchObject({ title: "Groceries for Sunday", on: "2026-11-23" });
+  });
+
+  it("an escaped day word stays in the title", () => {
+    expect(landsOn("Groceries for \\Sunday", WED)).toMatchObject({ title: "Groceries for Sunday", on: null });
+  });
+
+  it("a line that is only a day after a preposition keeps every word", () => {
+    expect(parseCapture("For Sunday")).toMatchObject({ title: "For Sunday", day: null });
+    expect(parseCapture("On Friday")).toMatchObject({ title: "On Friday", day: null });
+  });
+});
+
+describe("due after by", () => {
+  const sunday = { kind: "weekday", weekday: 0, next: false };
+  const friday = { kind: "weekday", weekday: 5, next: false };
+  it("keeps due by as a deadline, apart from the planned day", () => {
+    expect(parseCapture("Rent due by Friday")).toMatchObject({ title: "Rent", day: null, due: friday });
+    expect(parseCapture("Rent due friday")).toMatchObject({ title: "Rent", day: null, due: friday });
+    expect(parseCapture("Rent due by Friday for Sunday")).toMatchObject({ title: "Rent", day: sunday, due: friday });
+    expect(parseCapture("Report for Sunday due by Friday")).toMatchObject({ title: "Report", day: sunday, due: friday });
+  });
+
+  it("keeps a line that is only a deadline as its title", () => {
+    expect(parseCapture("Due by Friday")).toMatchObject({ title: "Due by Friday", day: null });
+    expect(parseCapture("Due by Friday").due).toBeUndefined();
+  });
+
+  it("plans by a day without due, which is no deadline", () => {
+    const c = parseCapture("Essay by Friday");
+    expect(c).toMatchObject({ title: "Essay", day: friday });
+    expect(c.due).toBeUndefined();
   });
 });
 

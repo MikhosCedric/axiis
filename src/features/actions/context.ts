@@ -68,7 +68,7 @@ export type RowHooks = {
   moves?: { up?: () => void; down?: () => void };
 };
 
-export type LayerKind = "more" | "context" | "plan" | "labels" | "delete" | "delete-all" | "rename";
+export type LayerKind = "more" | "context" | "plan" | "due" | "labels" | "delete" | "delete-all" | "rename";
 
 /** A row as the actions know it: what it shows and how its view answers. */
 export type RowEntry = { item: QuickItem; hooks: RowHooks };

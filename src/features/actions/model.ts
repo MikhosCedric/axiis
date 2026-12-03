@@ -23,31 +23,58 @@ export type QuickItem = {
 };
 
 /** The buttons a cluster holds, in the order drawn. */
-export type QuickAction = "done" | "rename" | "plan" | "labels" | "delete" | "more";
+export type QuickAction =
+  "done" | "rename" | "plan" | "labels" | "delete" | "more";
 
-export const CLUSTER_ORDER: readonly QuickAction[] = ["done", "rename", "plan", "labels", "delete", "more"];
+export const CLUSTER_ORDER: readonly QuickAction[] = [
+  "done",
+  "rename",
+  "plan",
+  "labels",
+  "delete",
+  "more",
+];
 
 /** What can be done to this item from its row. A note has no day and no done box; a series' own row moves by its first day, in the panel. */
 export function canDo(item: QuickItem, action: QuickAction): boolean {
-  if (action === "done") return item.type !== "note" && item.series !== "series";
-  if (action === "plan") return item.type !== "note" && item.series !== "series";
+  if (action === "done")
+    return item.type !== "note" && item.series !== "series";
+  if (action === "plan")
+    return item.type !== "note" && item.series !== "series";
   return true;
 }
 
 /** The More menu's entries, in order. */
-export type MoreEntry = "duplicate" | "copy" | "template" | "make-event" | "make-task" | "inbox" | "note" | "delete-all" | "open";
+export type MoreEntry =
+  | "duplicate"
+  | "copy"
+  | "due"
+  | "template"
+  | "make-event"
+  | "make-task"
+  | "inbox"
+  | "note"
+  | "delete-all"
+  | "open";
 
 export function moreEntries(item: QuickItem): MoreEntry[] {
   const retypable = item.type !== "note" && !item.subtask;
   return [
     "duplicate",
     "copy",
+    ...(takesDueDate(item) ? (["due"] as const) : []),
     // A row does not know whether a task holds subtasks, so only a checklist offers it here; the detail panel offers a task with subtasks.
-    ...(item.type === "checklist" && !item.subtask ? (["template"] as const) : []),
+    ...(item.type === "checklist" && !item.subtask
+      ? (["template"] as const)
+      : []),
     ...(retypable && item.type !== "event" ? (["make-event"] as const) : []),
     ...(retypable && item.type === "event" ? (["make-task"] as const) : []),
-    ...(item.type !== "note" && item.series === "none" && item.day !== null ? (["inbox"] as const) : []),
-    ...(item.type !== "note" && item.series === "none" ? (["note"] as const) : []),
+    ...(item.type !== "note" && item.series === "none" && item.day !== null
+      ? (["inbox"] as const)
+      : []),
+    ...(item.type !== "note" && item.series === "none"
+      ? (["note"] as const)
+      : []),
     ...(item.series === "occurrence" ? (["delete-all"] as const) : []),
     "open",
   ];
@@ -58,7 +85,9 @@ export function moreEntries(item: QuickItem): MoreEntry[] {
  * happens asks whether to skip that day or delete every time; a series' own
  * row asks before it takes every time with it.
  */
-export function deleteKind(item: QuickItem): "now" | "ask-occurrence" | "ask-series" {
+export function deleteKind(
+  item: QuickItem,
+): "now" | "ask-occurrence" | "ask-series" {
   if (item.series === "occurrence") return "ask-occurrence";
   if (item.series === "series") return "ask-series";
   return "now";
@@ -83,9 +112,21 @@ export type RowPress = {
  * F10), X chooses it for a change to many. `deletes` is false where those keys already mean something else (the
  * Score and the Week send an item back to the Inbox with them).
  */
-export function rowKeyAction(press: RowPress, deletes = true): QuickAction | "pick" | null {
-  if (press.typing || press.defaultPrevented || press.sequence || press.altKey || press.ctrlKey || press.metaKey) return null;
-  if (press.key === "ContextMenu" || (press.shiftKey && press.key === "F10")) return "more";
+export function rowKeyAction(
+  press: RowPress,
+  deletes = true,
+): QuickAction | "pick" | null {
+  if (
+    press.typing ||
+    press.defaultPrevented ||
+    press.sequence ||
+    press.altKey ||
+    press.ctrlKey ||
+    press.metaKey
+  )
+    return null;
+  if (press.key === "ContextMenu" || (press.shiftKey && press.key === "F10"))
+    return "more";
   if (press.shiftKey) return null;
   switch (press.key.toLowerCase()) {
     case "e":
@@ -111,7 +152,11 @@ export function rowKeyAction(press: RowPress, deletes = true): QuickAction | "pi
  * the key is not the menu's: arrows wrap, Home and End go to the ends, and a
  * letter goes to the next entry starting with it.
  */
-export function menuStep(key: string, at: number, labels: readonly string[]): number | null {
+export function menuStep(
+  key: string,
+  at: number,
+  labels: readonly string[],
+): number | null {
   const n = labels.length;
   if (n === 0) return null;
   if (key === "ArrowDown") return (at + 1) % n;
@@ -142,18 +187,48 @@ export function chosenWords(count: number): string {
 
 /** Whether a row can carry a due date, as the detail panel's Due allows: a task or checklist that does not repeat. */
 export function takesDueDate(item: QuickItem): boolean {
-  return (item.type === "task" || item.type === "checklist") && item.series === "none";
+  return (
+    (item.type === "task" || item.type === "checklist") &&
+    item.series === "none"
+  );
 }
 
 /** The news after due dates change on many rows: "2 are due tomorrow.", with how many could not hold one. */
-export function dueNews(saved: number, skipped: number, day: string | null): string {
-  const said = saved === 0 ? "" : day === null ? (saved === 1 ? "1 has no due date now." : `${saved} have no due date now.`) : `${bulkWords(saved, `due ${day}`)}.`;
-  const left = skipped === 0 ? "" : skipped === 1 ? "1 cannot have a due date." : `${skipped} cannot have a due date.`;
-  return [said, left].filter(Boolean).join(" ") || "That did not save. Try again.";
+export function dueNews(
+  saved: number,
+  skipped: number,
+  day: string | null,
+): string {
+  const said =
+    saved === 0
+      ? ""
+      : day === null
+        ? saved === 1
+          ? "1 has no due date now."
+          : `${saved} have no due date now.`
+        : `${bulkWords(saved, `due ${day}`)}.`;
+  const left =
+    skipped === 0
+      ? ""
+      : skipped === 1
+        ? "1 cannot have a due date."
+        : `${skipped} cannot have a due date.`;
+  return (
+    [said, left].filter(Boolean).join(" ") || "That did not save. Try again."
+  );
+}
+
+/** The news after one row's due date changes: "Rent is due tomorrow." or "Rent has no due date now." */
+export function rowDueNews(title: string, day: string | null): string {
+  return day === null
+    ? `${title} has no due date now.`
+    : `${title} is due ${day}.`;
 }
 
 /** The one-tap due dates, the same as the detail panel's Due by: Today, Tomorrow and a week from today. */
-export function dueChoices(today: LocalDate): { label: string; on: LocalDate }[] {
+export function dueChoices(
+  today: LocalDate,
+): { label: string; on: LocalDate }[] {
   return [
     { label: "Today", on: today },
     { label: "Tomorrow", on: addDays(today, 1) },

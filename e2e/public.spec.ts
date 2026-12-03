@@ -194,6 +194,31 @@ test("every page carries a nonce policy, and the page runs under it without a vi
   expect(violations).toEqual([]);
 });
 
+test("the day and night switch draws the sun by day and the crescent by night, for the device and for a chosen theme", async ({ page }) => {
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Switch between light and dark" });
+  await expect(button).toBeVisible();
+  const inked = () =>
+    button.evaluate((b) => {
+      const ink = (sel: string) => getComputedStyle(b.querySelector(sel)!).stroke !== "rgba(0, 0, 0, 0)";
+      return { sun: ink(".day-night-sun"), moon: ink(".day-night-moon") };
+    });
+  const theme = (value: "light" | "dark" | null) =>
+    page.evaluate((v) => (v ? (document.documentElement.dataset.theme = v) : delete document.documentElement.dataset.theme), value);
+  const day = { sun: true, moon: false };
+  const night = { sun: false, moon: true };
+  for (const [device, chosen, want] of [
+    ["light", null, day],
+    ["dark", null, night],
+    ["dark", "light", day],
+    ["light", "dark", night],
+  ] as const) {
+    await page.emulateMedia({ colorScheme: device });
+    await theme(chosen);
+    await expect.poll(inked, { message: `${device} device, ${chosen ?? "system"} theme` }).toEqual(want);
+  }
+});
+
 test("Help is public and covers capture words, keys, offline, the desktop app and export", async ({ page }) => {
   await page.goto("/help");
   await expect(page).toHaveURL("/help");

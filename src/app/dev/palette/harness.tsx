@@ -5,7 +5,7 @@ import { NavRail } from "@/components/shell/nav-rail";
 import type { LocalDate } from "@/domain/item";
 import { isTypingTarget, shortcutAction } from "@/features/day/nav";
 import { PaletteProvider, type PaletteActions } from "@/features/palette/palette";
-import { duplicateItem, restoreItems } from "@/features/actions/commands";
+import { duplicateItem, itemsText, restoreItems } from "@/features/actions/commands";
 import { deleteItem, restoreOccurrence, setType } from "@/features/detail/commands";
 import { planItem } from "@/features/inbox/commands";
 import { describeItem, restOfToday } from "@/features/palette/commands";
@@ -36,6 +36,7 @@ const actions: PaletteActions = {
   unplan: (key) => write(() => moveItem(store.items, key, "tray", ZONE)),
   tag: (key, name) => write(() => addTag(store.items, key, name, ZONE)),
   duplicate: (key) => writeAny(() => duplicateItem(store.items, key, ZONE)),
+  copyText: (keys) => itemsText(store.items, keys, ZONE),
   setType: (key, type) => write(() => setType(store.items, key, type, ZONE)),
   remove: (key, scope) => writeAny(() => deleteItem(store.items, key, ZONE, scope)),
   restore: (ids) => write(() => restoreItems(store.items, ids)),
