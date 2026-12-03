@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { AreaColor } from "@/domain/area-color";
 import type { Area, AreaId } from "@/domain/item";
 import { AREA_COLUMNS, areaFromRow } from "@/lib/items/mappers";
+import { missingColumn } from "@/lib/supabase/missing-column";
 import type { AreasRepo } from "./repo";
 
 type QueryResult = { data: unknown; error: { message: string; code?: string } | null };
@@ -18,22 +19,32 @@ function unwrap<T>(operation: string, { data, error }: QueryResult, parse: (raw:
 
 const areaList = (raw: unknown) => z.array(z.unknown()).parse(raw).map(areaFromRow);
 
-/** Postgres's "column does not exist", about `archived_at`: the database has no archive yet (migration 0020). */
-const noArchive = (error: { code?: string; message: string } | null) => error?.code === "42703" && error.message.includes("archived_at");
+/** PostgREST refusing a select, filter or order that names `archived_at`: the database has no archive yet (migration 0020). */
+const noArchive = (error: unknown) => missingColumn(error, "archived_at");
 
 /** Row Level Security scopes every query to the client's signed-in user, and `user_id` defaults to `auth.uid()` on insert. */
 export class SupabaseAreasRepo implements AreasRepo {
   constructor(private readonly db: SupabaseClient) {}
 
+  /** Whether the database has `archived_at`. Assumed until a read is refused for the missing column. */
+  private hasArchive = true;
+
   async list(): Promise<Area[]> {
     const live = () => this.db.from("areas").select(AREA_COLUMNS).is("deleted_at", null).order("position");
+    if (!this.hasArchive) return unwrap("list", await live(), areaList);
     const result = await live().is("archived_at", null);
-    return unwrap("list", noArchive(result.error) ? await live() : result, areaList);
+    if (!noArchive(result.error)) return unwrap("list", result, areaList);
+    this.hasArchive = false;
+    return unwrap("list", await live(), areaList);
   }
 
   async listArchived(): Promise<Area[] | null> {
+    if (!this.hasArchive) return null;
     const result = await this.db.from("areas").select(AREA_COLUMNS).is("deleted_at", null).not("archived_at", "is", null).order("position");
-    if (noArchive(result.error)) return null;
+    if (noArchive(result.error)) {
+      this.hasArchive = false;
+      return null;
+    }
     return unwrap("listArchived", result, areaList);
   }
 
