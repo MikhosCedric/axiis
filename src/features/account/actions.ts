@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/features/today/commands";
 import {
   addArea,
+  type AddAreaResult,
   archiveArea,
   deleteAccount,
   moveArea,
@@ -29,8 +30,11 @@ function refreshed(result: ActionResult): ActionResult {
   return result;
 }
 
-export async function addAreaAction(name: string): Promise<ActionResult> {
-  return refreshed(await addArea(await getAreasRepo(), name));
+/** Adds an area; with no colour given it takes the next unused one. Returns the new area's id. */
+export async function addAreaAction(name: string, color?: string | null): Promise<AddAreaResult> {
+  const result = await addArea(await getAreasRepo(), name, color);
+  if (result.ok) refresh();
+  return result;
 }
 
 export async function renameAreaAction(id: string, name: string): Promise<ActionResult> {

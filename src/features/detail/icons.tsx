@@ -137,3 +137,26 @@ export const MoveDownIcon = () => (
     <path d="M4 6.5l5 5 5-5" />
   </Icon>
 );
+
+export const PlusIcon = () => (
+  <Icon>
+    <path d="M9 4v10M4 9h10" />
+  </Icon>
+);
+
+/** A drop of ink, for changing a colour. */
+export const InkIcon = () => (
+  <Icon>
+    <path d="M9 3c2.6 3 4 5.2 4 7.2a4 4 0 0 1-8 0C5 8.2 6.4 6 9 3z" />
+  </Icon>
+);
+
+/** Three sliders, for the page where something is managed. */
+export const ManageIcon = () => (
+  <Icon>
+    <path d="M3.5 5.5h11M3.5 9h11M3.5 12.5h11" />
+    <circle cx="7" cy="5.5" r="1.4" fill="var(--sheet)" />
+    <circle cx="11.5" cy="9" r="1.4" fill="var(--sheet)" />
+    <circle cx="6" cy="12.5" r="1.4" fill="var(--sheet)" />
+  </Icon>
+);

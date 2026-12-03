@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { pick } from "./pick";
 import { hydrated, pinClock, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 // Estimates and the day's load line on an in-memory account kept for this file (`axiis-e2e-account=estimates`):
@@ -35,9 +36,7 @@ signedIn.describe("estimates and the load line", () => {
     // 1h and 1h 30m timed, inside 07:00 to 22:00.
     await expect(loadLine(page)).toHaveText("2h 30m planned · 12h 30m free");
 
-    const estimate = page.getByRole("combobox", { name: /Estimate/ });
-    await estimate.focus();
-    await estimate.selectOption({ label: "1h" });
+    await pick(page, "Estimate", "1h");
     await expect(page.getByText("About 1h.")).toBeVisible();
     await expect(loadLine(page)).toHaveText("3h 30m planned · 12h 30m free");
 

@@ -6,6 +6,7 @@ import { MAX_COUNT, MAX_INTERVAL, WEEKDAYS, sortWeekdays, type RuleEnd, type Wee
 import { FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import type { RepeatView } from "./model";
 import { RepeatIcon } from "./icons";
+import { Picker } from "@/components/picker";
 import { Row, editorField, rowButton } from "./rows";
 import {
   DAY_NAME,
@@ -58,7 +59,7 @@ export function RepeatRows({
   // The editor stays open once asked for, even while its fields happen to spell a choice the menu names.
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState(false);
-  const selectRef = useRef<HTMLSelectElement>(null);
+  const selectRef = useRef<HTMLButtonElement>(null);
   const asked = useRef(false);
   const editorId = useId();
   const [every, setEvery] = useState(String(custom.interval));
@@ -174,17 +175,15 @@ export function RepeatRows({
       {open && (
         <div id={editorId} className="grid gap-2 pt-1 pb-2 pl-7">
           <div className={line}>
-            <label htmlFor={repeatId} className="sr-only">
-              Repeat
-            </label>
-            <select ref={selectRef} id={repeatId} value={shown} onChange={(e) => choose(e.target.value as Menu)} className={field}>
-              {REPEAT_PRESETS.map((p) => (
-                <option key={p} value={p}>
-                  {PRESET_LABEL[p]}
-                </option>
-              ))}
-              <option value="custom">Custom…</option>
-            </select>
+            <Picker
+              ref={selectRef}
+              id={repeatId}
+              look="field"
+              label="How often"
+              value={shown}
+              options={[...REPEAT_PRESETS.map((p) => ({ value: p, label: PRESET_LABEL[p] })), { value: "custom", label: "Custom…" }]}
+              onChange={(v) => choose(v as Menu)}
+            />
           </div>
 
           {repeating && shown === "custom" && (
@@ -207,18 +206,13 @@ export function RepeatRows({
                   }}
                   className={`${field} w-[5.5ch] tabular`}
                 />
-                <select
-                  aria-label="Days, weeks, months or years"
+                <Picker
+                  look="field"
+                  label="Days, weeks, months or years"
                   value={custom.freq}
-                  onChange={(e) => change({ ...custom, freq: e.target.value as CustomRepeat["freq"], onThe: null })}
-                  className={field}
-                >
-                  {REPEAT_FREQS.map((f) => (
-                    <option key={f} value={f}>
-                      {many ? `${UNIT[f]}s` : UNIT[f]}
-                    </option>
-                  ))}
-                </select>
+                  options={REPEAT_FREQS.map((f) => ({ value: f, label: many ? `${UNIT[f]}s` : UNIT[f] }))}
+                  onChange={(v) => change({ ...custom, freq: v as CustomRepeat["freq"], onThe: null })}
+                />
               </div>
 
               {custom.freq === "weekly" && (
@@ -249,21 +243,17 @@ export function RepeatRows({
 
               {custom.freq === "monthly" && (
                 <div className={line}>
-                  <label htmlFor={onId} className={label}>
+                  <span aria-hidden="true" className={label}>
                     On
-                  </label>
-                  <select
+                  </span>
+                  <Picker
                     id={onId}
+                    look="field"
+                    label="On"
                     value={monthlyValue}
-                    onChange={(e) => change({ ...custom, onThe: monthly.find((m) => m.value === e.target.value)?.onThe ?? null })}
-                    className={field}
-                  >
-                    {monthly.map((m) => (
-                      <option key={m.value} value={m.value}>
-                        {m.label}
-                      </option>
-                    ))}
-                  </select>
+                    options={monthly.map((m) => ({ value: m.value, label: m.label }))}
+                    onChange={(v) => change({ ...custom, onThe: monthly.find((m) => m.value === v)?.onThe ?? null })}
+                  />
                 </div>
               )}
             </>
@@ -271,16 +261,17 @@ export function RepeatRows({
 
           {repeating && (
             <div className={line}>
-              <label htmlFor={endId} className={label}>
+              <span aria-hidden="true" className={label}>
                 Ends
-              </label>
-              <select id={endId} value={end.kind} onChange={(e) => endKind(e.target.value as RuleEnd["kind"])} className={field}>
-                {(Object.keys(END_LABEL) as RuleEnd["kind"][]).map((k) => (
-                  <option key={k} value={k}>
-                    {END_LABEL[k]}
-                  </option>
-                ))}
-              </select>
+              </span>
+              <Picker
+                id={endId}
+                look="field"
+                label="Ends"
+                value={end.kind}
+                options={(Object.keys(END_LABEL) as RuleEnd["kind"][]).map((k) => ({ value: k, label: END_LABEL[k] }))}
+                onChange={(v) => endKind(v as RuleEnd["kind"])}
+              />
               {end.kind === "until" && (
                 <input
                   type="date"

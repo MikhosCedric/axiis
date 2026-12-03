@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AREA_COLORS, areaColorLabel, isAreaColor, wantsColorNudge } from "./area-color";
+import { AREA_COLORS, areaColorLabel, isAreaColor, nextAreaColor, wantsColorNudge } from "./area-color";
 
 const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
 const migration = readFileSync(join(__dirname, "../../supabase/migrations/0011_colors.sql"), "utf8");
@@ -138,5 +138,24 @@ describe("isAreaColor and areaColorLabel", () => {
   it("names None and each colour in sentence case", () => {
     expect(areaColorLabel(null)).toBe("None");
     expect(areaColorLabel("moss")).toBe("Moss");
+  });
+});
+
+describe("nextAreaColor", () => {
+  it("starts with the first colour in picker order", () => {
+    expect(nextAreaColor([])).toBe("clay");
+    expect(nextAreaColor([null, null])).toBe("clay");
+  });
+
+  it("picks the first colour no area wears yet, skipping gaps", () => {
+    expect(nextAreaColor(["clay"])).toBe("terracotta");
+    expect(nextAreaColor(["clay", null, "ochre"])).toBe("terracotta");
+    expect(nextAreaColor(["terracotta", "clay", "mustard"])).toBe("ochre");
+  });
+
+  it("once all twelve are worn, picks the one fewest wear, the earliest on a tie", () => {
+    expect(nextAreaColor([...AREA_COLORS])).toBe("clay");
+    expect(nextAreaColor([...AREA_COLORS, "clay", "terracotta"])).toBe("ochre");
+    expect(nextAreaColor([...AREA_COLORS, ...AREA_COLORS.slice(0, 11)])).toBe("stone");
   });
 });

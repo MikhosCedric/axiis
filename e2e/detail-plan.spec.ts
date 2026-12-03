@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { pick, picker } from "./pick";
 import { hydrated } from "./session";
 
 const WAITING_TASK = "/dev/detail?item=00000000-0000-4000-8000-000000000050";
@@ -103,24 +104,24 @@ test("detail: a failed plan says so and leaves it waiting", async ({ page }) => 
 test("detail: making a waiting task an event points at When, and a parent cannot be one", async ({ page }) => {
   await page.goto(WAITING_TASK);
   await hydrated(page);
-  const type = details(page).getByLabel("Type");
-  await type.selectOption("event");
+  const type = picker(details(page), "Type");
+  await pick(details(page), "Type", "Event");
   await expect(status(page, "An event needs a day and a time. Plan it under When.")).toBeVisible();
   await expect(planned(page)).toBeFocused();
-  await expect(type).toHaveValue("event");
+  await expect(type).toHaveAttribute("data-value", "event");
 
   await planned(page).click();
   await details(page).getByRole("button", { name: "Today" }).click();
-  await type.selectOption("checklist");
-  await type.selectOption("event");
+  await pick(details(page), "Type", "Checklist");
+  await pick(details(page), "Type", "Event");
   await expect(status(page, "An event needs a time. Add one under Time.")).toBeVisible();
   await expect(timeGroup(page).getByLabel("Starts at")).toBeFocused();
 
   await page.getByRole("link", { name: "Task with subtasks, some done" }).click();
   await expect(details(page).getByRole("textbox", { name: "Title" })).toHaveValue("Plan the Lisbon trip");
-  await details(page).getByLabel("Type").selectOption("event");
+  await pick(details(page), "Type", "Event");
   await expect(status(page, "Something with subtasks cannot be an event.")).toBeVisible();
-  await expect(details(page).getByLabel("Type")).toHaveValue("task");
+  await expect(picker(details(page), "Type")).toHaveAttribute("data-value", "task");
 });
 
 test("detail: a note and a subtask keep their type", async ({ page }) => {
@@ -128,7 +129,7 @@ test("detail: a note and a subtask keep their type", async ({ page }) => {
     await page.goto(`/dev/detail?item=00000000-0000-4000-8000-0000000000${id.padStart(2, "0")}`);
     await hydrated(page);
     await expect(details(page).getByText("Type: ")).toBeAttached();
-    await expect(details(page).getByLabel("Type")).toHaveCount(0);
+    await expect(picker(details(page), "Type")).toHaveCount(0);
   }
 });
 
@@ -159,8 +160,8 @@ test("detail: turning on Repeat for a waiting task says it starts today, and who
   await page.goto(WAITING_TASK);
   await hydrated(page);
   await openRepeat(page);
-  await expect(details(page).getByLabel("Repeat", { exact: true })).toBeFocused();
-  await details(page).getByLabel("Repeat", { exact: true }).selectOption("daily");
+  await expect(picker(details(page), "How often")).toBeFocused();
+  await pick(details(page), "How often", "Every day");
   await expect(status(page, "Repeats every day from today.")).toBeVisible();
   await expect(details(page).getByLabel("First day")).toBeVisible();
   await expect(repeatRow(page)).toHaveText("Every day");
@@ -190,11 +191,11 @@ test("detail: a captured rule the menu cannot name opens in the editor and is ed
   await page.goto(BINS);
   await hydrated(page);
   await openRepeat(page);
-  await expect(details(page).getByLabel("Repeat", { exact: true })).toHaveValue("custom");
+  await expect(picker(details(page), "How often")).toHaveAttribute("data-value", "custom");
   await expect(summary(page)).toHaveText("Every 3 weeks on Mon, Wed, Fri");
   const every = details(page).getByLabel("Every", { exact: true });
   await expect(every).toHaveValue("3");
-  await expect(details(page).getByLabel("Days, weeks, months or years")).toHaveValue("weekly");
+  await expect(picker(details(page), "Days, weeks, months or years")).toHaveAttribute("data-value", "weekly");
   const days = details(page).getByRole("group", { name: "On" });
   await expect(days.getByRole("button", { pressed: true }).locator("span[aria-hidden]")).toHaveText(["Mon", "Wed", "Fri"]);
 
@@ -213,7 +214,7 @@ test("detail: a captured rule the menu cannot name opens in the editor and is ed
   await every.blur();
   await expect(every).toHaveValue("2");
 
-  await details(page).getByLabel("Ends", { exact: true }).selectOption("count");
+  await pick(details(page), "Ends", "After a number of times");
   await expect(summary(page)).toHaveText("Every 2 weeks on Mon, Thu, Fri, 10 times");
   await expect(details(page).getByLabel("First day")).toHaveValue("2026-10-05");
 
@@ -224,36 +225,36 @@ test("detail: a captured rule the menu cannot name opens in the editor and is ed
   await expect(days.getByRole("button", { name: "Monday" })).toHaveAttribute("aria-disabled", "true");
   await days.getByRole("button", { name: "Monday" }).click({ force: true });
   await expect(days.getByRole("button", { pressed: true }).locator("span[aria-hidden]")).toHaveText(["Mon"]);
-  await expect(details(page).getByLabel("Repeat", { exact: true })).toHaveValue("custom");
+  await expect(picker(details(page), "How often")).toHaveAttribute("data-value", "custom");
 });
 
 test("detail: Custom opens the editor on a monthly repeat, which can fall on a weekday by its place", async ({ page }) => {
   await page.goto(BOOK_CLUB);
   await hydrated(page);
   await openRepeat(page);
-  const repeat = details(page).getByLabel("Repeat", { exact: true });
-  await expect(repeat).toHaveValue("monthly");
+  await expect(picker(details(page), "How often")).toHaveAttribute("data-value", "monthly");
   await expect(details(page).getByLabel("Every", { exact: true })).toHaveCount(0);
 
-  await repeat.selectOption("custom");
+  await pick(details(page), "How often", "Custom…");
   await expect(details(page).getByLabel("Every", { exact: true })).toHaveValue("1");
-  const on = details(page).getByLabel("On", { exact: true });
-  await expect(on.locator("option")).toHaveText(["On day 13", "On the second Tuesday"]);
-  await on.selectOption({ label: "On the second Tuesday" });
+  await picker(details(page), "On").click();
+  await expect(details(page).getByRole("menu", { name: "On" }).getByRole("menuitemradio")).toHaveText(["On day 13", "On the second Tuesday"]);
+  await details(page).getByRole("menuitemradio", { name: "On the second Tuesday" }).click();
   await expect(summary(page)).toHaveText("Every second Tuesday of the month");
 
   await details(page).getByLabel("Every", { exact: true }).fill("3");
   await details(page).getByLabel("Every", { exact: true }).press("Enter");
   await expect(summary(page)).toHaveText("Every 3 months on the second Tuesday");
-  await expect(details(page).getByLabel("Days, weeks, months or years").locator("option")).toHaveText(["days", "weeks", "months", "years"]);
+  await picker(details(page), "Days, weeks, months or years").click();
+  await expect(details(page).getByRole("menu", { name: "Days, weeks, months or years" }).getByRole("menuitemradio")).toHaveText(["days", "weeks", "months", "years"]);
 
   // Weeks start on its own weekday.
-  await details(page).getByLabel("Days, weeks, months or years").selectOption("weekly");
+  await details(page).getByRole("menuitemradio", { name: "weeks", exact: true }).click();
   await expect(details(page).getByRole("group", { name: "On" }).getByRole("button", { pressed: true }).locator("span[aria-hidden]")).toHaveText(["Tue"]);
   await expect(summary(page)).toHaveText("Every 3 weeks on Tuesday");
 
   // A menu choice closes the editor again.
-  await repeat.selectOption("yearly");
+  await pick(details(page), "How often", "Every year");
   await expect(summary(page)).toHaveText("Every year");
   await expect(details(page).getByLabel("Every", { exact: true })).toHaveCount(0);
 });
@@ -263,10 +264,11 @@ test("detail: a stored last Friday of the month reads back in the editor", async
   await hydrated(page);
   await openRepeat(page);
   await expect(summary(page)).toHaveText("Every last Friday of the month");
-  const on = details(page).getByLabel("On", { exact: true });
-  await expect(on.locator("option")).toHaveText(["On day 30", "On the last Friday"]);
-  await expect(on).toHaveValue("-1FR");
-  await on.selectOption("day");
+  const on = picker(details(page), "On");
+  await expect(on).toHaveAttribute("data-value", "-1FR");
+  await on.click();
+  await expect(details(page).getByRole("menu", { name: "On" }).getByRole("menuitemradio")).toHaveText(["On day 30", "On the last Friday"]);
+  await details(page).getByRole("menuitemradio", { name: "On day 30" }).click();
   await expect(summary(page)).toHaveText("Every month. Months with no 30th are skipped.");
 });
 
@@ -274,10 +276,10 @@ test("detail: Custom on a waiting task starts it repeating every week from today
   await page.goto(WAITING_TASK);
   await hydrated(page);
   await openRepeat(page);
-  await details(page).getByLabel("Repeat", { exact: true }).selectOption("custom");
+  await pick(details(page), "How often", "Custom…");
   await expect(status(page, /^Repeats every week on \w+ from today\.$/)).toBeVisible();
   await expect(details(page).getByRole("group", { name: "On" }).getByRole("button", { pressed: true })).toHaveCount(1);
-  await expect(details(page).getByLabel("Repeat", { exact: true })).toHaveValue("custom");
+  await expect(picker(details(page), "How often")).toHaveAttribute("data-value", "custom");
 });
 
 for (const variant of [

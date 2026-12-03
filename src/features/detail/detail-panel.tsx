@@ -1,4 +1,4 @@
-import { addAreaAction } from "@/features/account/actions";
+import { addAreaAction, setAreaColorAction } from "@/features/account/actions";
 import { restoreItemsAction } from "@/features/actions/actions";
 import { createLinkedNoteAction, linkItemsAction, searchItemsAction, unlinkItemsAction } from "@/features/notes/actions";
 import { linkedNotes, loadBacklinks } from "@/features/notes/commands";
@@ -59,6 +59,7 @@ const actions: DetailActions = {
   unlinkNote: unlinkItemsAction,
   searchNotes: searchItemsAction,
   addArea: addAreaAction,
+  setAreaColor: setAreaColorAction,
   saveTemplate: saveTemplateAction,
 };
 

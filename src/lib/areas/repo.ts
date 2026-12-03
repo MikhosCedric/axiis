@@ -14,8 +14,8 @@ export interface AreasRepo {
   archive(id: AreaId): Promise<void>;
   /** Clears `archived_at`. Null when there is no archived live area with that id. */
   unarchive(id: AreaId): Promise<Area | null>;
-  /** Appends a live area after the last one. */
-  create(name: string): Promise<Area>;
+  /** Appends a live area after the last one, with a colour or None. */
+  create(name: string, color?: AreaColor | null): Promise<Area>;
   rename(id: AreaId, name: string): Promise<Area>;
   /** Null clears it back to None. */
   setColor(id: AreaId, color: AreaColor | null): Promise<Area>;

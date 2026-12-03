@@ -1,4 +1,5 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { pick, picker } from "./pick";
 import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 // The navigation account is a busy week of its own (docs/e2e-session.md), seeded around the server's real today in
@@ -210,12 +211,14 @@ signedIn.describe("managing from the details", () => {
     await open(page, "/inbox");
     await title(page, "Read the lease").click();
     await expect(details(page)).toBeVisible();
-    // New area and Manage areas are the last entries of the Area menu.
-    await details(page).getByRole("combobox", { name: "Area" }).selectOption({ label: "New area…" });
-    await details(page).getByRole("textbox", { name: "New area name" }).fill("Studio");
+    // New area and Manage areas are the last entries of the Area menu. The new area takes the first colour no area
+    // wears, and the item is filed in it at once.
+    await pick(details(page), "Area", "New area…");
+    await details(page).getByRole("textbox", { name: "New area" }).fill("Studio");
     await page.keyboard.press("Enter");
-    await expect(details(page).getByText("Studio added.")).toBeVisible();
-    await expect(details(page).getByRole("combobox", { name: "Area" }).getByRole("option", { name: "Studio" })).toBeAttached();
+    await expect(details(page).getByText("Studio added, and this is in it.")).toBeVisible();
+    await expect(picker(details(page), "Area")).toHaveAccessibleName("Area: Studio");
+    await expect(picker(details(page), "Area").locator("[data-area-color]")).toHaveAttribute("data-area-color", "clay");
   });
 
   signedIn("a deleted item is listed under Recently deleted and can be restored", async ({ page }) => {

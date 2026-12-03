@@ -20,8 +20,27 @@ const names = async (repo: ReturnType<typeof fakeAreasRepo>["repo"]) => (await r
 describe("addArea", () => {
   it("trims the name and appends it after the last area", async () => {
     const { repo } = fakeAreasRepo(["Work", "Home"]);
-    expect(await addArea(repo, "  Garden  ")).toEqual({ ok: true });
+    expect(await addArea(repo, "  Garden  ")).toMatchObject({ ok: true });
     expect(await names(repo)).toEqual(["Work", "Home", "Garden"]);
+  });
+
+  it("gives back the new area's id and the next colour no live area wears", async () => {
+    const { repo } = fakeAreasRepo(["Work", "Home"]);
+    const [work] = await repo.list();
+    await repo.setColor(work.id, "clay");
+    const added = await addArea(repo, "Garden");
+    const garden = (await repo.list()).find((a) => a.name === "Garden")!;
+    expect(added).toEqual({ ok: true, id: garden.id });
+    expect(garden.color).toBe("terracotta");
+  });
+
+  it("takes the colour it is given, None included, and refuses one outside the palette", async () => {
+    const { repo } = fakeAreasRepo();
+    await addArea(repo, "Studio", "indigo");
+    await addArea(repo, "Plain", null);
+    expect((await repo.list()).map((a) => a.color)).toEqual(["indigo", null]);
+    expect(await addArea(repo, "Loud", "red")).toEqual({ ok: false, error: "That colour is not one Axiis offers." });
+    expect(await names(repo)).toEqual(["Studio", "Plain"]);
   });
 
   it("refuses a name that is not 1 to 40 characters", async () => {
@@ -34,7 +53,7 @@ describe("addArea", () => {
 
   it("accepts exactly 40 characters", async () => {
     const { repo } = fakeAreasRepo();
-    expect(await addArea(repo, "x".repeat(40))).toEqual({ ok: true });
+    expect(await addArea(repo, "x".repeat(40))).toMatchObject({ ok: true });
   });
 
   it("refuses a name another live area already has, whatever the case", async () => {
@@ -46,7 +65,7 @@ describe("addArea", () => {
   it("allows the name of a deleted area", async () => {
     const { repo } = fakeAreasRepo(["Work"]);
     await removeArea(repo, (await repo.list())[0].id);
-    expect(await addArea(repo, "Work")).toEqual({ ok: true });
+    expect(await addArea(repo, "Work")).toMatchObject({ ok: true });
     expect(await names(repo)).toEqual(["Work"]);
   });
 
@@ -57,7 +76,7 @@ describe("addArea", () => {
       error: "Axiis keeps up to 12 areas. Remove or archive one to make room.",
     });
     await removeArea(repo, (await repo.list())[0].id);
-    expect(await addArea(repo, "One more")).toEqual({ ok: true });
+    expect(await addArea(repo, "One more")).toMatchObject({ ok: true });
     expect(await repo.list()).toHaveLength(AREA_LIMIT);
   });
 

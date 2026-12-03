@@ -145,8 +145,10 @@ function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
             <AreaMark color="slate" size={10} />
           </span>
           <span>
-            <span className="font-medium text-ink">A dot.</span> The area or tag it belongs to, in the colour you gave it in
-            Settings. On the Day and the Week a block is tinted with its area&rsquo;s colour. Untick an area in the side panel to hide it, or press A then its number to see only that area.
+            <span className="font-medium text-ink">A dot.</span> The area or tag it belongs to, in its colour. On the Day and
+            the Week a block is filled with its area&rsquo;s colour. A new area takes the next colour no other area has. To
+            file an item, or make a new area and pick its colour, use the Area chip in its details; Change colour there, or
+            Settings, recolours an area. Untick an area in the side panel to hide it, or press A then its number to see only that area.
           </span>
         </li>
         <li className={row}>
