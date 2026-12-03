@@ -92,4 +92,44 @@ describe("getFakePinnedMinutes", () => {
     arrange();
     expect(await pinned()).toBeNull();
   });
+
+  it("reads the time of day from a pin that names the date too", async () => {
+    jar.set("axiis-e2e-at", "2030-06-09T17:05");
+    expect(await pinned()).toBe(17 * 60 + 5);
+  });
+});
+
+describe("getFakePinnedDate", () => {
+  const jar = new Map<string, string>();
+  const pinnedDate = async () => {
+    vi.resetModules();
+    vi.doMock("next/headers", () => ({ cookies: async () => ({ get: (name: string) => (jar.has(name) ? { value: jar.get(name) } : undefined) }) }));
+    return (await import("./fake-session")).getFakePinnedDate();
+  };
+
+  beforeEach(() => {
+    jar.clear();
+    jar.set("axiis-e2e-session", SECRET);
+    jar.set("axiis-e2e-at", "2030-06-09T17:00");
+  });
+  afterEach(() => {
+    vi.doUnmock("next/headers");
+  });
+
+  it("reads the pinned date when every condition holds", async () => {
+    expect(await pinnedDate()).toBe("2030-06-09");
+  });
+
+  it.each([
+    ["the build is not the browser-test build", () => vi.stubEnv("AXIIS_E2E_BUILD", "")],
+    ["E2E_FAKE_SESSION is unset", () => vi.stubEnv("E2E_FAKE_SESSION", undefined)],
+    ["VERCEL is set", () => vi.stubEnv("VERCEL", "1")],
+    ["the session cookie is wrong", () => jar.set("axiis-e2e-session", "nope")],
+    ["the pin is a time of day only", () => jar.set("axiis-e2e-at", "17:00")],
+    ["the pin has no time", () => jar.set("axiis-e2e-at", "2030-06-09")],
+    ["the pin is absent", () => jar.delete("axiis-e2e-at")],
+  ])("is null when %s", async (_, arrange) => {
+    arrange();
+    expect(await pinnedDate()).toBeNull();
+  });
 });

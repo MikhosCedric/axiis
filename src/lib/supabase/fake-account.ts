@@ -122,6 +122,34 @@ function flowsFixtures(): Item[] {
 }
 
 /**
+ * A fixed week far from any real today (Monday 3 to Sunday 9 June 2030, times in UTC), for e2e/weekly-review.spec.ts,
+ * which pins today to Sunday 9 June: things done this week and one the week before, two left over, two in the Inbox,
+ * two due soon and one due later, and a few planned for the coming week.
+ */
+function reviewFixtures(areas: Area[]): Item[] {
+  const [work, home] = areas;
+  const make = (n: number, over: Partial<Item>) => makeItem({ id: id(400 + n), createdAt: created, updatedAt: created, ...over });
+  const done = (at: string) => ({ status: "done" as const, completedAt: new Date(at) });
+  const day = (on: string) => ({ kind: "day", on: on as LocalDate }) as const;
+  return [
+    make(1, { title: "Send the invoice", areaId: work.id, schedule: day("2030-06-04"), ...done("2030-06-04T15:00:00Z") }),
+    make(2, { title: "Book the dentist", areaId: home.id, ...done("2030-06-06T10:00:00Z") }),
+    make(3, { title: "Draft the report", areaId: work.id, ...done("2030-06-07T16:00:00Z") }),
+    make(4, { title: "Last week's errand", ...done("2030-05-31T12:00:00Z") }),
+    make(5, { title: "Fix the gate", areaId: home.id, schedule: day("2030-06-05") }),
+    make(6, { title: "Reply to Sam", schedule: day("2030-06-07") }),
+    make(7, { title: "Sort the photos", createdAt: new Date("2030-06-01T09:00:00Z") }),
+    make(8, { title: "Look into bike repair", createdAt: new Date("2030-06-02T09:00:00Z") }),
+    make(9, { title: "Renew the insurance", schedule: day("2030-06-20"), dueOn: "2030-06-12" as LocalDate }),
+    make(10, { title: "Pay the council tax", dueOn: "2030-06-18" as LocalDate, schedule: day("2030-06-25") }),
+    make(11, { title: "Plan the autumn trip", dueOn: "2030-08-01" as LocalDate, schedule: day("2030-07-20") }),
+    make(12, { title: "Team planning", areaId: work.id, schedule: { kind: "timed", start: new Date("2030-06-10T09:00:00Z"), end: new Date("2030-06-10T10:00:00Z") } }),
+    make(13, { title: "Call the plumber", schedule: day("2030-06-10") }),
+    make(14, { title: "Swim", areaId: home.id, schedule: day("2030-06-13") }),
+  ];
+}
+
+/**
  * A fixed day far from any real today (Wednesday 12 June 2030, times in UTC), for e2e/estimates.spec.ts: two timed
  * blocks (9:00 to 10:00 and 14:00 to 15:30) and a task planned for the day with no time and no estimate yet.
  */
@@ -140,7 +168,7 @@ function estimatesFixtures(): Item[] {
  * in areas, the same again with a tag for the filter tests, a busy week, a second busy week for the navigation tests
  * to change, a copy of the fixtures for the account deletion tests, or another for the settings tests.
  */
-export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "archive";
+export type FakeAccountKind = "fixtures" | "empty" | "areas" | "filters" | "busy" | "navigation" | "gestures" | "polish" | "actions" | "deletion" | "settings" | "flows" | "estimates" | "review" | "archive";
 
 function createAccount(kind: FakeAccountKind) {
   const busy = kind === "busy" || kind === "navigation" || kind === "gestures" || kind === "polish" || kind === "actions";
@@ -167,9 +195,11 @@ function createAccount(kind: FakeAccountKind) {
           ? busyFixtures(areas.rows, new Date())
           : kind === "flows"
             ? flowsFixtures()
-            : kind === "estimates"
-              ? estimatesFixtures()
-              : [];
+            : kind === "review"
+              ? reviewFixtures(areas.rows)
+              : kind === "estimates"
+                ? estimatesFixtures()
+                : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   fake.repo.listAreaSets = async () => ({ active: await areas.repo.list(), archived: await areas.repo.listArchived() });
