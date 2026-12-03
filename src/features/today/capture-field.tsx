@@ -360,8 +360,9 @@ export function CaptureField({
           {preview && !pasted && (
             <p id="capture-preview" className="text-ink-2">
               <span className="sr-only">Understood: </span>
-              <span className="inline-flex items-center gap-1.5 rounded border border-rule px-1.5 py-px">
-                {previewColor && <AreaMark color={previewColor} />}
+              <span className="rounded border border-rule px-1.5 py-px">
+                {/* Inline, in the line's own box, so the preview keeps its height with or without a dot. */}
+                {previewColor && <AreaMark color={previewColor} className="mr-1.5 align-baseline" />}
                 {preview}
               </span>
             </p>
