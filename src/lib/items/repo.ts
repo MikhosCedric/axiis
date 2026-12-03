@@ -46,6 +46,11 @@ export interface ItemsRepo {
    */
   hasAnyItem(): Promise<boolean>;
   /**
+   * Whether items can carry an estimate: false until migration 0018 is applied, and then the estimate UI hides
+   * itself. Reads and writes work either way; before 0018 every item reads as having no estimate.
+   */
+  estimatesReady(): Promise<boolean>;
+  /**
    * Items on a day (timed in range, or day-only on the date) plus the waiting
    * ones: top-level items with no schedule, notes excepted, that are open or
    * were done inside the range. Waiting ones come newest first, at most
