@@ -50,7 +50,11 @@ signedIn("@smoke a long title shows whole in the panel", async ({ page, browserN
   await hydrated(page);
   const field = page.getByLabel("Capture anything");
   await field.fill(title);
+  // The field empties before the save has answered. Leaving then cuts the request off, and the outbox sends the line
+  // again on the next page, whose refresh can land on top of the click that opens the panel.
+  const saved = page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers());
   await field.press("Enter");
+  await (await saved).finished();
   await expect(field).toHaveValue("");
   await page.goto("/inbox");
   await hydrated(page);
