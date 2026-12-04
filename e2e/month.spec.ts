@@ -144,7 +144,7 @@ signedIn.describe("the Month", () => {
     await expect(page).toHaveURL("/day/2099-06-03");
   });
 
-  signedIn("a mark's popup says when, moves it and opens from the keyboard with Space", async ({ page }) => {
+  signedIn("a mark's popup says when, opens from the keyboard with Space and returns focus", async ({ page }) => {
     await page.goto("/month/2099-05");
     await hydrated(page);
     await expect(page.locator('[role="grid"][data-hydrated]')).toBeVisible();
@@ -158,11 +158,7 @@ signedIn.describe("the Month", () => {
     await expect(mark).toBeFocused();
 
     await mark.click();
-    const date = peek.getByLabel("Date", { exact: true });
-    await date.fill("2099-05-21");
-    await date.press("Enter");
-    await expect(cell(page, /^Thursday 21 May/).getByRole("button", { name: /^Renew the lease/ })).toBeVisible();
-    await expect(peek.locator("[data-peek-when]")).toContainText("Thursday 21 May");
+    await expect(peek.getByRole("button", { name: "Mark done" })).toBeFocused();
   });
 
   signedIn("a click opens a day, and an item opens in the detail panel", async ({ page }) => {

@@ -189,6 +189,28 @@ signedIn.describe("colours and filters", () => {
     await expect(areas.getByRole("button", { name: "More for Studio" })).toBeFocused();
   });
 
+  signedIn("a Month mark's popup moves it to another day and gives it another area", async ({ page }) => {
+    await page.goto("/month/2099-05");
+    await hydrated(page);
+    await page.locator('[role="grid"][data-hydrated]').waitFor();
+    const on = (day: RegExp) => page.getByRole("gridcell", { name: day }).getByRole("button", { name: /^10:00, Draft the budget/ });
+    await on(/^Wednesday 20 May/).click();
+    const peek = page.getByRole("dialog", { name: "Draft the budget" });
+    await expect(peek.locator("[data-peek-when]")).toContainText("Wednesday 20 May, 10:00");
+    const date = peek.getByLabel("Date", { exact: true });
+    await date.fill("2099-05-21");
+    await date.press("Enter");
+    await expect(on(/^Thursday 21 May/)).toBeVisible();
+    await expect(peek.locator("[data-peek-when]")).toContainText("Thursday 21 May");
+    await peek.getByRole("button", { name: "Area: Work" }).click();
+    await page.getByRole("menuitem", { name: "New area…" }).click();
+    const form = page.getByRole("dialog", { name: "New area" });
+    await form.getByRole("textbox").fill("Studio");
+    await form.getByRole("button", { name: "Add area" }).click();
+    await expect(peek.getByRole("button", { name: "Area: Studio" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+  });
+
   signedIn("[ ] T and the span keys work with a block of the grid focused", async ({ page }) => {
     await page.goto("/week/2099-05-18");
     await hydrated(page);
