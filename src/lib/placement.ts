@@ -34,3 +34,21 @@ export function rovingStep(key: string, at: number, count: number): number | nul
   if (key === "End") return count - 1;
   return null;
 }
+
+/**
+ * Beside `anchor` rather than under it: to its right, else to its left, tops lined up and held inside the
+ * window. A layer that tall would otherwise be clamped over what opened it. Where neither side has room, as `placeNear`.
+ */
+export function placeBeside(
+  anchor: Box,
+  size: { width: number; height: number },
+  view: { width: number; height: number },
+  gap = 4,
+  margin = 16,
+): { left: number; top: number } {
+  const right = anchor.left + anchor.width + gap;
+  const before = anchor.left - gap - size.width;
+  const left = right + size.width <= view.width - margin ? right : before >= margin ? before : null;
+  if (left === null) return placeNear(anchor, size, view, gap, margin);
+  return { left, top: Math.max(margin, Math.min(anchor.top, view.height - margin - size.height)) };
+}

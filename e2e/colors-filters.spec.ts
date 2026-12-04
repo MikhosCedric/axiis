@@ -121,23 +121,94 @@ signedIn.describe("colours and filters", () => {
     expect(await axe(page)).toEqual([]);
   });
 
-  signedIn("a page says how many areas are hidden and Show all brings them back, on the Day, Week, Month, Inbox and Due", async ({ page }) => {
+  signedIn("a page says nothing about hidden areas, and the side panel's tick brings them back", async ({ page }) => {
     await page.goto(DAY);
     await hydrated(page);
-    const note = page.locator("[data-hidden-areas]");
-    await expect(note).toHaveCount(0);
     await areaRow(page, "Home").click();
-    await expect(note).toHaveText("1 area hidden·Show all");
-    for (const path of ["/week/2099-05-18", "/month/2099-05", "/inbox", "/due"]) {
-      await page.goto(path);
-      await expect(note).toHaveText("1 area hidden·Show all");
-    }
-    await page.goto(DAY);
     await expect(ferns(page)).toHaveCount(0);
-    await note.getByRole("button", { name: "Show all" }).click();
-    await expect(note).toHaveCount(0);
+    for (const path of ["/week/2099-05-18", "/month/2099-05", "/inbox", "/due", DAY]) {
+      await page.goto(path);
+      await expect(areaTick(page, "Home")).not.toBeChecked();
+      await expect(page.getByText(/areas? hidden/)).toHaveCount(0);
+    }
+    await hydrated(page);
+    await areaRow(page, "Home").click();
     await expect(ferns(page)).toBeVisible();
+  });
+
+  signedIn("an area's menu recolours it at once, by mouse, right-click and keyboard", async ({ page }) => {
+    await page.goto("/week/2099-05-18");
+    await hydrated(page);
+    const areas = rail(page).getByRole("region", { name: "Areas" });
+    const swatch = areaRow(page, "Work").locator("[data-area-color], span[aria-hidden]").first();
+    const block = page.locator("[data-calendar-grid] [data-item]").filter({ hasText: "Draft the budget" });
+    const tint = () => block.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--tint"));
+
+    await areaRow(page, "Work").hover();
+    await areas.getByRole("button", { name: "More for Work" }).click();
+    const menu = page.getByRole("dialog", { name: "Options for Work" });
+    await menu.locator("label[title='Plum']").click();
+    await expect(menu.getByRole("status")).toHaveText("Work is Plum now.");
+    await expect(swatch).toHaveAttribute("data-area-color", "plum");
+    await expect.poll(tint).toBe("var(--area-plum)");
+    expect(await axe(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(areas.getByRole("button", { name: "More for Work" })).toBeFocused();
+
+    // From the keyboard: Enter opens it on the chosen swatch, and an arrow picks the next.
+    await page.keyboard.press("Enter");
+    await expect(menu.getByRole("radio", { name: "Plum" })).toBeFocused();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(tint).not.toBe("var(--area-plum)");
+    await page.keyboard.press("Escape");
+
+    await areaRow(page, "Home").click({ button: "right" });
+    await expect(page.getByRole("dialog", { name: "Options for Home" })).toBeVisible();
+  });
+
+  signedIn("an area's menu renames it in its row and shows only it", async ({ page }) => {
+    await page.goto(DAY);
+    await hydrated(page);
+    const areas = rail(page).getByRole("region", { name: "Areas" });
+    await areas.getByRole("button", { name: "More for Work" }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog", { name: "Options for Work" }).getByRole("button", { name: "Show only this" }).click();
+    await expect(areaTick(page, "Home")).not.toBeChecked();
+    await expect(ferns(page)).toHaveCount(0);
+    await areas.getByRole("button", { name: "More for Work" }).click();
+    await page.getByRole("dialog", { name: "Options for Work" }).getByRole("button", { name: "Show all areas" }).click();
     await expect(areaTick(page, "Home")).toBeChecked();
+
+    await areas.getByRole("button", { name: "More for Work" }).click();
+    await page.getByRole("dialog", { name: "Options for Work" }).getByRole("button", { name: "Rename" }).click();
+    const field = areas.getByRole("textbox", { name: "New name for Work" });
+    await field.fill("Studio");
+    await field.press("Enter");
+    await expect(areaTick(page, "Studio")).toBeVisible();
+    await expect(areas.getByRole("button", { name: "More for Studio" })).toBeFocused();
+  });
+
+  signedIn("a Month mark's popup moves it to another day and gives it another area", async ({ page }) => {
+    await page.goto("/month/2099-05");
+    await hydrated(page);
+    await page.locator('[role="grid"][data-hydrated]').waitFor();
+    const on = (day: RegExp) => page.getByRole("gridcell", { name: day }).getByRole("button", { name: /^10:00, Draft the budget/ });
+    await on(/^Wednesday 20 May/).click();
+    const peek = page.getByRole("dialog", { name: "Draft the budget" });
+    await expect(peek.locator("[data-peek-when]")).toContainText("Wednesday 20 May, 10:00");
+    const date = peek.getByLabel("Date", { exact: true });
+    await date.fill("2099-05-21");
+    await date.press("Enter");
+    await expect(on(/^Thursday 21 May/)).toBeVisible();
+    await expect(peek.locator("[data-peek-when]")).toContainText("Thursday 21 May");
+    await peek.getByRole("button", { name: "Area: Work" }).click();
+    await page.getByRole("menuitem", { name: "New area…" }).click();
+    const form = page.getByRole("dialog", { name: "New area" });
+    await form.getByRole("textbox").fill("Studio");
+    await form.getByRole("button", { name: "Add area" }).click();
+    await expect(peek.getByRole("button", { name: "Area: Studio" })).toBeVisible();
+    expect(await axe(page)).toEqual([]);
   });
 
   signedIn("[ ] T and the span keys work with a block of the grid focused", async ({ page }) => {
@@ -325,6 +396,27 @@ signedIn.describe("colours and filters on a phone", () => {
     expect((await reset(request)).status()).toBe(204);
     await context.addCookies([{ name: "axiis-e2e-account", value: "filters", url: baseURL }]);
   });
+
+  for (const scheme of ["light", "dark"] as const) {
+    signedIn(`an area's menu in the More sheet is a thumb tall and passes axe in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(DAY);
+      await hydrated(page);
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      const sheet = page.getByRole("dialog", { name: "More" });
+      const more = sheet.getByRole("button", { name: "More for Work" });
+      await expect(more).toHaveCSS("opacity", "1");
+      expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await more.click();
+      const menu = page.getByRole("dialog", { name: "Options for Work" });
+      await expect(menu).toBeVisible();
+      await page.waitForTimeout(300);
+      expect(await axe(page)).toEqual([]);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+      await expect(sheet).toBeVisible();
+    });
+  }
 
   signedIn("More holds the areas as ticks a thumb tall, and unticking one hides it", async ({ page }) => {
     await page.goto(DAY);

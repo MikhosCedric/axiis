@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { placeNear, rovingStep, type Box } from "@/lib/placement";
+import { placeBeside, placeNear, rovingStep, type Box } from "@/lib/placement";
 
-const FOCUSABLE = "button:not(:disabled), input:not(:disabled), a[href], [tabindex='0']";
+const FOCUSABLE = "button:not(:disabled), input:not(:disabled), textarea:not(:disabled), a[href], [tabindex='0']";
 
 /**
  * A floating layer over the page (a popover or a menu), as DESIGN.md's
@@ -24,6 +24,8 @@ export function Floating({
   role = "dialog",
   className = "",
   onClosed,
+  beside = false,
+  pinned = false,
   children,
 }: {
   at: Box | (() => Box);
@@ -31,6 +33,10 @@ export function Floating({
   role?: "dialog" | "menu" | "group";
   className?: string;
   onClosed: (refocus: boolean) => void;
+  /** Placed to the side of `at` where there is room, so a tall layer does not cover what opened it. */
+  beside?: boolean;
+  /** Stays open when the page scrolls under it: a layer edited in, which a save's redraw may scroll beneath. */
+  pinned?: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -48,7 +54,7 @@ export function Floating({
     const anchor = typeof at === "function" ? at() : at;
     const place = () => {
       const { offsetWidth: width, offsetHeight: height } = el;
-      const { left, top } = placeNear(anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight });
+      const { left, top } = (beside ? placeBeside : placeNear)(anchor, { width, height }, { width: window.innerWidth, height: window.innerHeight });
       el.style.left = `${left}px`;
       el.style.top = `${top}px`;
     };
@@ -62,7 +68,9 @@ export function Floating({
     const away = () => el.hidePopover();
     const openedAt = performance.now();
     // The page settling in the moment after it opens (a sheet re-measuring) is not the reader scrolling away.
-    const scrolled = () => {
+    const scrolled = (e: Event) => {
+      // Its own content scrolling (or a menu inside it) is not the page moving.
+      if (pinned || (e.target instanceof Node && el.contains(e.target))) return;
       if (performance.now() - openedAt > 250) away();
     };
     // A phone's address bar sliding in or out resizes the window in height only, and a layer opened by a long press
@@ -88,7 +96,7 @@ export function Floating({
       window.removeEventListener("scroll", scrolled, true);
       if (el.matches(":popover-open")) el.hidePopover();
     };
-  }, [at]);
+  }, [at, beside, pinned]);
 
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
     // Escape belongs to this layer: the browser closes it, and nothing behind it should also act.
@@ -97,6 +105,8 @@ export function Floating({
       return;
     }
     const target = e.target as HTMLElement;
+    // A menu or form opened inside this layer answers its own keys.
+    if (target.closest("[popover]") !== e.currentTarget) return;
     if (e.key === "Tab") {
       // Tab past the last control, or Shift Tab before the first, closes it and goes back to what opened it,
       // rather than on to whatever follows the layer at the end of the page.

@@ -5,7 +5,7 @@ import { startTransition, useState } from "react";
 import { Segmented } from "@/components/segmented";
 import type { Area, Item, LocalDate } from "@/domain/item";
 import { selectedIn } from "@/domain/item-key";
-import { duplicateItem, restoreItems, tagChoices } from "@/features/actions/commands";
+import { duplicateItem, itemsText, restoreItems, tagChoices } from "@/features/actions/commands";
 import type { QuickActions } from "@/features/actions/context";
 import { QuickActionsProvider } from "@/features/actions/provider";
 import { CalendarView, type CalendarActions, type CalendarData } from "@/features/calendar/calendar-view";
@@ -87,12 +87,12 @@ export function CalendarHarness({
   // The row actions (rename, plan, delete with Undo and the rest) through the same commands the app runs.
   const quick: QuickActions = {
     setDone: actions.setDone,
-    rename: (key, title) => run((repo) => renameItem(repo, key, title, tz)),
+    rename: (key, title, scope) => run((repo) => renameItem(repo, key, title, tz, scope)),
     plan: (key, when) => run((repo) => planItem(repo, key, when, now(), tz)),
     unplan: (key) => run((repo) => moveItem(repo, key, "tray", tz)),
-    setTime: (key, time) => run((repo) => setTime(repo, key, time, tz)),
-    clearTime: (key) => run((repo) => clearTime(repo, key, tz)),
-    setArea: (key, area) => run((repo) => setItemArea(repo, key, area, tz)),
+    setTime: (key, time, scope) => run((repo) => setTime(repo, key, time, tz, scope)),
+    clearTime: (key, scope) => run((repo) => clearTime(repo, key, tz, scope)),
+    setArea: (key, area, scope) => run((repo) => setItemArea(repo, key, area, tz, scope)),
     addTag: (key, name) => run((repo) => addTag(repo, key, name, tz)),
     removeTag: (key, name) => run((repo) => removeTag(repo, key, name, tz)),
     remove: (key, scope) => run((repo) => deleteItem(repo, key, tz, scope)),
@@ -101,6 +101,7 @@ export function CalendarHarness({
     duplicate: (key) => run((repo) => duplicateItem(repo, key, tz)),
     setType: (key, type) => run((repo) => setType(repo, key, type, tz)),
     tagChoices: (key) => tagChoices(fake.repo, key, tz),
+    copyText: (keys) => itemsText(fake.repo, keys, tz),
   };
 
   // The Inbox tray's items open in the panel too.

@@ -3,8 +3,9 @@
 import { createContext, useContext, type KeyboardEvent, type MouseEvent } from "react";
 import type { AreaColor } from "@/domain/area-color";
 import type { LocalDate } from "@/domain/item";
+import type { AddAreaResult } from "@/features/account/commands";
 import type { DeleteResult } from "@/features/detail/commands";
-import type { TimeOfDay, TypeChoice } from "@/features/detail/model";
+import type { Scope, TimeOfDay, TypeChoice } from "@/features/detail/model";
 import type { PlanFor } from "@/features/inbox/model";
 import type { ActionResult } from "@/features/today/commands";
 import type { DuesResult, DuplicateResult, TagChoices, TextResult } from "./commands";
@@ -17,12 +18,14 @@ import type { Box, QuickAction, QuickItem } from "./model";
 /** The writes behind the quick actions. The app passes server actions; a dev harness passes in-memory ones. */
 export type QuickActions = {
   setDone: (key: string, done: boolean) => Promise<ActionResult>;
-  rename: (key: string, title: string) => Promise<ActionResult>;
+  rename: (key: string, title: string, scope?: Scope) => Promise<ActionResult>;
   plan: (key: string, when: PlanFor) => Promise<ActionResult>;
   unplan: (key: string) => Promise<ActionResult>;
-  setTime: (key: string, time: TimeOfDay) => Promise<ActionResult>;
-  clearTime: (key: string) => Promise<ActionResult>;
-  setArea: (key: string, areaId: string | null) => Promise<ActionResult>;
+  setTime: (key: string, time: TimeOfDay, scope?: Scope) => Promise<ActionResult>;
+  clearTime: (key: string, scope?: Scope) => Promise<ActionResult>;
+  setArea: (key: string, areaId: string | null, scope?: Scope) => Promise<ActionResult>;
+  /** Makes an area from the popup's Area menu. Without it, "New area…" is not offered. */
+  addArea?: (name: string, color: string | null) => Promise<AddAreaResult>;
   addTag: (key: string, name: string) => Promise<ActionResult>;
   removeTag: (key: string, name: string) => Promise<ActionResult>;
   remove: (key: string, scope?: "one" | "all") => Promise<DeleteResult>;

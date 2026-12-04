@@ -99,6 +99,11 @@ describe("weekWords", () => {
 describe("monthMarkName", () => {
   const mark = (over: Partial<MonthMark>): MonthMark => ({
     key: "k",
+    areaId: null,
+    on: null,
+    wall: null,
+    subtask: false,
+    dueOn: null,
     occurrence: null,
     title: "Standup",
     type: "task",

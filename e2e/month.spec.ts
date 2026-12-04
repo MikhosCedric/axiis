@@ -144,9 +144,27 @@ signedIn.describe("the Month", () => {
     await expect(page).toHaveURL("/day/2099-06-03");
   });
 
+  signedIn("a mark's popup says when, opens from the keyboard with Space and returns focus", async ({ page }) => {
+    await page.goto("/month/2099-05");
+    await hydrated(page);
+    await expect(page.locator('[role="grid"][data-hydrated]')).toBeVisible();
+    const mark = cell(page, /^Wednesday 20 May/).getByRole("button", { name: /^Renew the lease/ });
+    await mark.focus();
+    await page.keyboard.press("Space");
+    const peek = page.getByRole("dialog", { name: "Renew the lease" });
+    await expect(peek.locator("[data-peek-when]")).toContainText("Wednesday 20 May");
+    await page.keyboard.press("Escape");
+    await expect(peek).toHaveCount(0);
+    await expect(mark).toBeFocused();
+
+    await mark.click();
+    await expect(peek.getByRole("button", { name: "Mark done" })).toBeFocused();
+  });
+
   signedIn("a click opens a day, and an item opens in the detail panel", async ({ page }) => {
     await page.goto("/month/2099-05");
     await cell(page, /^Wednesday 20 May/).getByRole("button", { name: /^Renew the lease/ }).click();
+    await page.getByRole("dialog", { name: "Renew the lease" }).getByRole("button", { name: "Open details" }).click();
     await expect(page).toHaveURL(/\/month\/2099-05\?item=/);
     await expect(page.getByRole("complementary", { name: "Details" })).toBeVisible();
     await expect(page).toHaveURL(/\/month\/2099-05/);
@@ -194,6 +212,7 @@ signedIn.describe("the Month", () => {
       await page.goto("/month/2099-05");
       expect(await axe(page)).toEqual([]);
       await cell(page, /^Wednesday 20 May/).getByRole("button", { name: /^Renew the lease/ }).click();
+    await page.getByRole("dialog", { name: "Renew the lease" }).getByRole("button", { name: "Open details" }).click();
       await expect(page.getByRole("complementary", { name: "Details" })).toBeVisible();
       // The panel shows before the ?item= navigation has put the page's title back, a few hundred ms without one.
       await expect(page).toHaveTitle("May 2099 · Axiis");

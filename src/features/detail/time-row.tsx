@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FocusEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FocusEvent, type ReactNode, type RefObject } from "react";
 import type { LocalDate } from "@/domain/item";
 import { DATE_RANGE_ERROR, FIRST_DATE, LAST_DATE, outOfRange, parseLocalDate } from "@/lib/dates";
 import { useClock } from "@/components/shell/clock-context";
@@ -21,6 +21,7 @@ export function TimeRow({
   clear,
   startRef,
   needed = false,
+  stacked = false,
 }: {
   time: TimeOfDay | null;
   save: (time: TimeOfDay) => void;
@@ -29,6 +30,8 @@ export function TimeRow({
   startRef?: RefObject<HTMLInputElement | null>;
   /** The item needs a time (an event just made), so the fields are out even with none set. */
   needed?: boolean;
+  /** The calendar popup's grid: the switch on its own line, at the same left edge as the fields. */
+  stacked?: boolean;
 }) {
   const hintId = useId();
   const clock = useClock();
@@ -107,10 +110,10 @@ export function TimeRow({
 
   return (
     <Row icon={<ClockIcon />}>
-      <div role="group" aria-label="Time" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div role="group" aria-label="Time" className={stacked ? "grid justify-items-start gap-1" : "flex flex-wrap items-center gap-x-3 gap-y-1"}>
         {shown && (
           <span
-            className="-ml-1 inline-flex items-center gap-1.5"
+            className={`inline-flex items-center gap-1.5 ${stacked ? "" : "-ml-1"}`}
             onBlur={leave}
             onKeyDown={(e) => {
               if (e.key === "Enter") commit();
@@ -131,7 +134,7 @@ export function TimeRow({
           role="switch"
           aria-checked={!shown}
           onClick={toggle}
-          className={`inline-flex min-h-8 items-center gap-2 rounded-md px-1 text-[13px] text-ink-2 hover:text-ink pointer-coarse:min-h-11 ${shown ? "ml-auto" : "-ml-1"}`}
+          className={`inline-flex min-h-8 items-center gap-2 rounded-md text-[13px] text-ink-2 hover:text-ink pointer-coarse:min-h-11 ${stacked ? "" : `px-1 ${shown ? "ml-auto" : "-ml-1"}`}`}
         >
           Any time
           <span
@@ -165,6 +168,7 @@ export function DateRow({
   clear,
   picks,
   autoFocus = false,
+  stacked,
 }: {
   label: string;
   kind: "day" | "due";
@@ -174,6 +178,11 @@ export function DateRow({
   /** One-tap dates shown under the field, such as Today and Tomorrow. */
   picks?: { label: string; on: LocalDate }[];
   autoFocus?: boolean;
+  /**
+   * The calendar popup's grid: the label is for screen readers only (the icon says it), and the picks
+   * sit on one line under the field as equal chips, with `after` as the last of them.
+   */
+  stacked?: { chip: string; after?: ReactNode };
 }) {
   const id = useId();
   const hintId = useId();
@@ -207,7 +216,7 @@ export function DateRow({
   return (
     <Row icon={kind === "due" ? <DueIcon /> : <CalendarIcon />}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <label htmlFor={id} className="text-[13px] text-ink-2">
+        <label htmlFor={id} className={stacked ? "sr-only" : "text-[13px] text-ink-2"}>
           {label}
         </label>
         <input
@@ -237,18 +246,19 @@ export function DateRow({
           </button>
         )}
         {picks && (
-          <span className="flex basis-full flex-wrap gap-1.5">
+          <span className={`flex basis-full flex-wrap gap-1.5 ${stacked ? "mt-0.5" : ""}`}>
             {picks.map((p) => (
               <button
                 key={p.label}
                 type="button"
                 aria-pressed={saved === p.on}
                 onClick={() => pick(p.on)}
-                className="pill px-2.5 py-0.5 text-[13px]"
+                className={stacked?.chip ?? "pill px-2.5 py-0.5 text-[13px]"}
               >
                 {p.label}
               </button>
             ))}
+            {stacked?.after}
           </span>
         )}
         <p id={hintId} aria-live="polite" className={far ? "basis-full text-[13px] font-medium text-ink" : "sr-only"}>

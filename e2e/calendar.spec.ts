@@ -236,20 +236,75 @@ test.describe("calendar grid", () => {
     const peek = page.getByRole("dialog", { name: "Long walk" });
     await expect(peek).toContainText("Saturday 14 March, 10:00 to 12:00");
     await expect(peek).toContainText("Health");
-    const tick = peek.getByRole("checkbox", { name: "Done: Long walk" });
-    // The box itself is drawn as the glyph over it, so the press goes to its label.
-    await peek.locator("label").click();
-    await expect(tick).toBeChecked();
+    await expect(peek.getByRole("button", { name: "Mark done" })).toBeFocused();
+    await peek.getByRole("button", { name: "Mark done" }).click();
     await expect(page.locator('[data-item][data-state="done"]').filter({ hasText: "Long walk" })).toBeVisible();
-    await peek.locator("label").click();
-    await expect(tick).not.toBeChecked();
+    await peek.getByRole("button", { name: "Mark not done" }).click();
+    await expect(peek.getByRole("button", { name: "Mark done" })).toBeVisible();
     await expect(walk).toBeVisible();
 
-    await peek.getByRole("button", { name: "Edit" }).click();
+    await peek.getByRole("button", { name: "Open details" }).click();
     await expect(page).toHaveURL(/[?&]item=/);
     await expect(page.getByRole("heading", { name: "Long walk", level: 2 })).toBeVisible();
     await page.goBack();
     await expect(page).not.toHaveURL(/[?&]item=/);
+  });
+
+  test("the popup renames, retimes, moves, duplicates, copies and deletes, with Undo", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await block(page, /^Long walk /).click();
+    let peek = page.getByRole("dialog", { name: "Long walk" });
+    const title = peek.getByRole("textbox", { name: "Title" });
+    await title.fill("Longer walk");
+    await title.press("Enter");
+    peek = page.getByRole("dialog", { name: "Longer walk" });
+    await expect(block(page, /^Longer walk 10:00 to 12:00/)).toBeVisible();
+
+    const end = peek.getByLabel("Ends at");
+    await end.fill("13:00");
+    await end.press("Enter");
+    await expect(peek.locator("[data-peek-when]")).toHaveText("Saturday 14 March, 10:00 to 13:00");
+
+    const date = peek.getByLabel("Date", { exact: true });
+    await date.fill("2026-03-13");
+    await date.press("Enter");
+    await expect(peek.locator("[data-peek-when]")).toHaveText("Friday 13 March, 10:00 to 13:00");
+
+    await peek.getByRole("button", { name: "Area: Health" }).click();
+    await page.getByRole("menuitemradio", { name: "No area" }).click();
+    await expect(peek.getByRole("button", { name: "Area: No area" })).toBeVisible();
+
+    await peek.getByRole("button", { name: /^Type: / }).click();
+    await page.getByRole("menuitemradio", { name: "Checklist" }).click();
+    await expect(peek.getByRole("button", { name: "Type: Checklist" })).toBeVisible();
+
+    await peek.getByRole("button", { name: "Copy as text" }).click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain("Longer walk");
+
+    await peek.getByRole("button", { name: "Duplicate" }).click();
+    await expect(block(page, /^Longer walk /)).toHaveCount(2);
+
+    await peek.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(block(page, /^Longer walk /)).toHaveCount(1);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(block(page, /^Longer walk /)).toHaveCount(2);
+  });
+
+  test("the popup by keyboard: Space opens it on Done, Tab goes through it, Escape returns to the block", async ({ page }) => {
+    const walk = block(page, /^Long walk /);
+    await walk.focus();
+    await page.keyboard.press("Space");
+    const peek = page.getByRole("dialog", { name: "Long walk" });
+    await expect(peek.getByRole("button", { name: "Mark done" })).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(peek.getByRole("textbox", { name: "Title" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(peek.getByLabel("Date", { exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(peek).toHaveCount(0);
+    await expect(walk).toBeFocused();
   });
 
   test("the tick inside a block marks it done", async ({ page }) => {

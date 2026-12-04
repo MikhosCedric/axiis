@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { AreaLabel } from "@/components/area-mark";
-import { Floating } from "@/components/floating";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import type { AreaColor } from "@/domain/area-color";
+import { selectedIn } from "@/domain/item-key";
 import { estimateMark, estimateSpoken, takesEstimate } from "@/domain/estimate";
 import { repeats, type Area, type LocalDate, type ShownItem } from "@/domain/item";
 import { useQuick, type RowHooks } from "@/features/actions/context";
@@ -17,7 +16,6 @@ import { dayHref } from "@/features/day/nav";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { SameInInbox } from "@/features/inbox/same-in-inbox";
 import type { ActionResult, CaptureResult } from "@/features/today/commands";
-import { DoneToggle } from "@/features/today/done-toggle";
 import { dueWords } from "@/features/today/due";
 import { DueMark } from "@/features/today/due-mark";
 import { formatDayHeading } from "@/features/today/format";
@@ -28,6 +26,7 @@ import { formatHour, formatMinutes, type Clock } from "@/lib/clock";
 import { utcMidnight } from "@/lib/dates";
 import type { ChildCount } from "@/lib/items/repo";
 import type { Box } from "@/lib/placement";
+import { loadWhenReachable } from "@/lib/reach";
 import styles from "./calendar.module.css";
 import { DEFAULT_MINUTES, keyPlacement, toAnyTime, wallSpan, type KeyContext, type Placement, type Slot } from "./grid-drop";
 import { blockBox, textLines, DAY_MINUTES, emptyDayRange, fitHourPx, gridHeight, layoutGrid, openMinute, rangeSpans, scaleOf, segmentOn, visibleRange, yAt, type Block, type CalendarMode } from "./grid-layout";
@@ -89,6 +88,10 @@ const EXPANDER_PX = 28;
 /** The page keeps this much under the grid when the grid is fitted to the window. */
 const BOTTOM_GAP = 16;
 
+// The popup's code, with the pickers and fields it edits with, loads once the grid is on screen.
+const loadPeek = () => loadWhenReachable(() => import("./item-peek"));
+const ItemPeek = lazy(loadPeek);
+
 type Peek = { id: string; at: Box };
 type Creating = { slot: Slot; at: Box };
 
@@ -140,6 +143,9 @@ export function CalendarGrid({
 }: CalendarGridProps) {
   const quick = useQuick();
   const keep = useKeepFilter();
+  useEffect(() => {
+    void loadPeek();
+  }, []);
   const scroller = useRef<HTMLDivElement>(null);
   const refocus = useRef<{ id: string; until: number } | null>(null);
   /** Set by a double-click, so the press that ended it does not also open the block in brief. */
@@ -184,6 +190,7 @@ export function CalendarGrid({
   const areaOf = (item: ShownItem) => areas.find((a) => a.id === item.areaId) ?? null;
   /** The day a tray item is given from the keyboard, and where examples are drawn: today when it shows, else the first day. */
   const anchor = days.includes(today) ? today : days[0];
+  const blockOf = (id: string) => document.querySelector<HTMLElement>(`[data-nav][data-id="${id}"]`);
   const keyCtx: KeyContext = { days, timeZone, now: nowAt?.minutes ?? null, today, fallback: defaultMinutes };
 
   const columnEl = (day: LocalDate) => scroller.current?.querySelector<HTMLElement>(`[data-day-col="${day}"]`) ?? null;
@@ -651,7 +658,10 @@ export function CalendarGrid({
         )}
       </section>
     ) : null;
-  const peeked = peek ? byId.get(peek.id) : undefined;
+  // A first change to one time of a series stores it under its own id, which still answers to the key the popup was opened with.
+  const peeked = peek ? byId.get(selectedIn(items, peek.id) ?? peek.id) : undefined;
+  // Moved off the days shown, or gone: the popup goes with it, and does not come back on its own.
+  if (peek && !peeked) setPeek(null);
   const hours = Array.from({ length: Math.max(0, (hoursShown.to - hoursShown.from) / 60 - 1) }, (_, i) => hoursShown.from / 60 + i + 1);
 
   return (
@@ -823,40 +833,37 @@ export function CalendarGrid({
         any-time item a time. On an empty slot, Up and Down choose the time and Enter adds an item there. On an item in the Inbox, Up gives it a day.
       </p>
 
-      {peek && peeked && (
-        <BlockPeek
-          key={peek.id}
-          at={peek.at}
-          item={peeked}
-          state={stateOf(peeked, now)}
-          area={areaOf(peeked)}
-          when={(() => {
-            const s = wallSpan(peeked, timeZone);
-            if (s) return `${formatDayHeading(s.day)}, ${range(s.start, s.end)}`;
-            // An Inbox item has no day yet; naming today here would say it was planned when it is not.
-            return peeked.schedule.kind === "day" ? `${formatDayHeading(peeked.schedule.on)}, any time` : "No day yet, in the Inbox";
-          })()}
-          today={today}
-          onClosed={(back) => {
-            const id = peek.id;
-            setPeek(null);
-            if (back) document.querySelector<HTMLElement>(`[data-nav][data-id="${id}"]`)?.focus();
-          }}
-          onToggleDone={() => onToggleDone(peeked)}
-          onPlan={
-            peeked.schedule.kind === "unscheduled"
-              ? () => {
-                  setPeek(null);
-                  onPlace(peeked, toAnyTime(anchor));
-                }
-              : undefined
-          }
-          planWord={anchor === today ? "Plan for today" : `Plan for ${formatDayHeading(anchor)}`}
-          onEdit={() => {
-            setPeek(null);
-            onSelect(peeked.id);
-          }}
-        />
+      {peek && peeked && quick && (
+        <Suspense fallback={null}>
+          <ItemPeek
+            key={peek.id}
+            quick={quick}
+            at={peek.at}
+            item={quickOf(peeked).item}
+            dueOn={peeked.dueOn}
+            onClosed={(back) => {
+              setPeek(null);
+              if (back) blockOf(peeked.id)?.focus();
+            }}
+            onOpen={() => {
+              setPeek(null);
+              onSelect(peeked.id);
+            }}
+            onToggleDone={() => onToggleDone(peeked)}
+            row={() => blockOf(peeked.id)}
+            plan={
+              peeked.schedule.kind === "unscheduled"
+                ? {
+                    label: anchor === today ? "Plan for today" : `Plan for ${formatDayHeading(anchor)}`,
+                    run: () => {
+                      setPeek(null);
+                      onPlace(peeked, toAnyTime(anchor));
+                    },
+                  }
+                : undefined
+            }
+          />
+        </Suspense>
       )}
 
       {creating && (
@@ -889,62 +896,5 @@ function TrayHeading({ as: Tag, children }: { as: "h2" | "h3"; children: ReactNo
     <Tag id="calendar-tray-h" className="font-display text-lg leading-tight font-medium">
       {children}
     </Tag>
-  );
-}
-
-/** A block in brief, over the grid: what it is and when, its done tick, and the way on to the panel. */
-function BlockPeek({
-  at,
-  item,
-  state,
-  area,
-  when,
-  today,
-  onClosed,
-  onToggleDone,
-  onEdit,
-  onPlan,
-  planWord,
-}: {
-  at: Box;
-  item: ShownItem;
-  state: BeamState;
-  area: Area | null;
-  when: string;
-  today: LocalDate;
-  onClosed: (refocus: boolean) => void;
-  onToggleDone: () => void;
-  onEdit: () => void;
-  onPlan?: () => void;
-  planWord: string;
-}) {
-  const quiet = "press rounded-md border border-rule px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11";
-  return (
-    <Floating at={at} label={item.title} onClosed={onClosed} className="w-[min(20rem,calc(100vw-2rem))] p-3.5">
-      <h3 className={`font-display text-lg leading-snug font-medium text-balance [overflow-wrap:anywhere] ${state === "done" ? "text-ink-2 line-through decoration-rule" : ""}`}>
-        {item.title}
-      </h3>
-      <p className="mt-1 text-[13px] text-ink-2 tabular">{when}</p>
-      <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-2">
-        <AreaLabel name={area?.name ?? NO_AREA} color={area?.color ?? null} />
-        {repeats(item) && (
-          <span className="inline-flex items-center gap-1">
-            <RepeatMark /> Repeats
-          </span>
-        )}
-        {state !== "done" && item.dueOn && <DueMark dueOn={item.dueOn} today={today} />}
-      </p>
-      <div className="mt-3 flex items-center gap-2 border-t border-rule-soft pt-2.5">
-        <DoneToggle type={item.type} title={item.title} done={state === "done"} justDone={false} onToggle={onToggleDone} />
-        {onPlan && (
-          <button type="button" data-autofocus className={`${quiet} ml-auto`} onClick={onPlan}>
-            {planWord}
-          </button>
-        )}
-        <button type="button" data-autofocus={onPlan ? undefined : ""} className={`${quiet} ${onPlan ? "" : "ml-auto"}`} onClick={onEdit}>
-          Edit
-        </button>
-      </div>
-    </Floating>
   );
 }
