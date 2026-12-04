@@ -44,7 +44,7 @@ Match Google Calendar unless `PRODUCT.md` forbids it.
 - **Three days on a narrow screen.** Below 760px the Week draws three days from the day its address names (`/week` is from today), and the bar's arrows and `[` `]` step three days. The same address on a wide screen shows the whole week holding that day, so a link works on both. There is no three-day place of its own: a span is a route and a place in the panel (`spanHrefs`, `PLACES`), and a fourth would be a second way to see what the Week on a phone already shows.
 - **Grid or List.** The Day keeps one switch, Grid and List (`?view=list`). The List is the day as a plain agenda: it reads better than a grid on a day of mostly any-time tasks, and it carries inline rename, the swipes and the Done fold. The Week has no list form.
 - **What stayed Axiis.** Next up, Focus (it dims the grid to what is happening now and leaves only Next up beside it), the at-a-glance line, what is left over from earlier days (a quiet strip beside today, never a count in colour), and the week's pulse.
-- **Hidden areas say so.** Every page that can be narrowed shows "2 areas hidden" with Show all under its summary (`HiddenAreasNote`).
+- **Hidden areas** are shown by the side panel's ticks alone. The "2 areas hidden · Show all" line under page summaries was removed in December 2026 at the owner's request.
 - **Retired.** The horizontal Score and the week's seven lists, with their drag hooks, styles and harness pages. The landing page now draws the grid too (`src/features/landing/mini-grid.tsx`); its film, which showed the Score, was removed. The placement command and its snapping helpers still live in `src/features/score/`.
 
 ## Consequences

@@ -6,7 +6,11 @@ import { RowActions, rowProps } from "@/features/actions/row-actions";
 import { gridStep } from "./grid-step";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { Box } from "@/lib/placement";
+import { loadWhenReachable } from "@/lib/reach";
 import {
+  lazy,
+  Suspense,
   Fragment,
   useEffect,
   useLayoutEffect,
@@ -161,6 +165,10 @@ function cellLabel(cell: MonthCell): string {
   return `${formatDayHeading(cell.date)}, ${countWords(dayTotal(cell)).toLowerCase()}`;
 }
 
+// The popup's code loads once the month is on screen, as on the grid.
+const loadPeek = () => loadWhenReachable(() => import("@/features/calendar/item-peek"));
+const ItemPeek = lazy(loadPeek);
+
 export function MonthView({
   data,
   nav,
@@ -196,6 +204,20 @@ export function MonthView({
   const grid = useRef<HTMLDivElement>(null);
   const fly = useRef<HTMLDivElement>(null);
   const focusActive = useRef(false);
+  /** The mark whose popup is open, and the element it was opened from. */
+  const [peek, setPeek] = useState<{ key: string; at: Box } | null>(null);
+  const pressed = useRef<HTMLElement | null>(null);
+  const straightToPanel = useRef(false);
+
+  useEffect(() => {
+    void loadPeek();
+  }, []);
+
+  function openPeek(key: string, from: HTMLElement) {
+    pressed.current = from;
+    const r = from.getBoundingClientRect();
+    setPeek({ key, at: { left: r.left, top: r.top, width: r.width, height: r.height } });
+  }
   /** Whether the day under a press was already the chosen one, read before the press focuses it. */
   const pressedChosen = useRef(false);
 
@@ -225,7 +247,16 @@ export function MonthView({
 
   const start = useWeekDrag(
     fly,
-    { days, accepts: (mark, to) => to !== "tray" && to !== mark.from, onDrop: drop, onTap: (mark) => select(mark.key) },
+    {
+      days,
+      accepts: (mark, to) => to !== "tray" && to !== mark.from,
+      onDrop: drop,
+      // Opened once the press has ended, or the browser takes the same press for a click outside the popup.
+      onTap: (mark) => {
+        const from = pressed.current;
+        window.setTimeout(() => from && !straightToPanel.current && openPeek(mark.key, from), 0);
+      },
+    },
     setPreview,
   );
 
@@ -280,10 +311,14 @@ export function MonthView({
 
   function markKeyDown(e: KeyboardEvent<HTMLElement>, mark: MonthMark) {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.key === "Enter" || e.key === " ") {
+    if (e.key === "Enter") {
       e.preventDefault();
       e.stopPropagation();
       select(mark.key);
+    } else if (e.key === " ") {
+      e.preventDefault();
+      e.stopPropagation();
+      openPeek(mark.key, e.currentTarget as HTMLElement);
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -311,10 +346,24 @@ export function MonthView({
       focusable={focusable}
       selected={shownSelected === m.key}
       lifted={preview?.item.key === m.key}
-      onPointerDown={m.movable ? (e) => start(e, { ...m, from: date }) : undefined}
+      onPointerDown={
+        m.movable
+          ? (e) => {
+              pressed.current = e.currentTarget;
+              start(e, { ...m, from: date });
+            }
+          : undefined
+      }
       onClick={(e) => {
         e.stopPropagation();
-        if (!m.movable) select(m.key);
+        // A drag's own tap opens a movable mark; a click with no pointer behind it is a screen reader pressing it.
+        if (!m.movable || e.detail === 0) openPeek(m.key, e.currentTarget);
+      }}
+      onDoubleClick={() => {
+        straightToPanel.current = true;
+        window.setTimeout(() => (straightToPanel.current = false), 0);
+        setPeek(null);
+        select(m.key);
       }}
       onKeyDown={(e) => {
         if (quick?.keyDown(e, qi, hooks)) return;
@@ -335,6 +384,14 @@ export function MonthView({
   const fit = useMonthFit(grid, weeks.length);
   const room = fit?.room ?? null;
   const fitted = fit !== null;
+  // The mark the popup is about, as it is now: it may have moved to another day, or been stored under its own id.
+  const peeked = peek
+    ? cells.flatMap((c) => c.marks.map((m) => ({ m, date: c.date }))).find(({ m }) => m.key === peek.key || m.occurrence === peek.key)
+    : undefined;
+  if (peek && !peeked) setPeek(null);
+  const peekedElement = () =>
+    peeked ? (pressed.current?.isConnected ? pressed.current : (grid.current?.parentElement?.querySelector<HTMLElement>(`[data-item="${peeked.m.key}"]`) ?? null)) : null;
+
   const activeCell = cells.find((c) => c.date === active) ?? cells[0];
 
   return (
@@ -488,6 +545,36 @@ export function MonthView({
         </div>
       </div>
 
+      {peek && peeked && quick && !quick.patched(peeked.m.key)?.hidden && (
+        <Suspense fallback={null}>
+          <ItemPeek
+            key={peek.key}
+            quick={quick}
+            at={peek.at}
+            item={{
+              ...quickMark(peeked.m, peeked.date),
+              title: quick.patched(peeked.m.key)?.title ?? peeked.m.title,
+              done: quick.patched(peeked.m.key)?.done ?? peeked.m.state === "done",
+              areaId: peeked.m.areaId,
+              day: peeked.m.on,
+              time: peeked.m.wall,
+              subtask: peeked.m.subtask,
+            }}
+            dueOn={peeked.m.dueOn}
+            onClosed={(back) => {
+              const from = peekedElement();
+              setPeek(null);
+              if (back) from?.focus();
+            }}
+            onOpen={() => {
+              setPeek(null);
+              select(peeked.m.key);
+            }}
+            row={peekedElement}
+          />
+        </Suspense>
+      )}
+
       {selectedParam && <DetailAside pending={selected !== selectedParam}>{detail}</DetailAside>}
     </div>
   );
@@ -629,6 +716,7 @@ function MarkButton({
   lifted,
   onPointerDown,
   onClick,
+  onDoubleClick,
   onKeyDown,
 }: {
   mark: MonthMark;
@@ -638,6 +726,7 @@ function MarkButton({
   lifted: boolean;
   onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void;
   onClick: (e: MouseEvent<HTMLElement>) => void;
+  onDoubleClick: () => void;
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
   quickProps: ReturnType<typeof rowProps>;
 }) {
@@ -657,7 +746,9 @@ function MarkButton({
       title={label}
       onPointerDown={onPointerDown}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
       onKeyDown={onKeyDown}
+      aria-haspopup="dialog"
       className={`${shape} min-w-0 select-none [-webkit-touch-callout:none] hover:bg-hover active:bg-press ${
         mark.movable ? "cursor-grab touch-manipulation" : "cursor-pointer"
       } ${selected ? "bg-accent-wash ring-1 ring-accent" : ""} ${lifted ? "opacity-35" : ""}`}

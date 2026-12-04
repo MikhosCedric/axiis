@@ -62,8 +62,8 @@ function GridTopic({ id }: { id: string }) {
         the top. Each block is tinted with its area&rsquo;s colour, and the small mark at its start is its done tick.
       </p>
       <p>
-        Click empty time to add something there, or drag over it to set the length first. Click a block to see it in brief, and
-        double-click it to open its details.
+        Click empty time to add something there, or drag over it to set the length first. Click a block to see it in brief and
+        change it there: its title, day, time, area and type, done, duplicate or delete. Double-click it to open its details.
       </p>
       <p>
         Drag a block to move it, or its bottom edge to change its length. Drag it up to Any time to take its hour away, or down
@@ -147,8 +147,8 @@ function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
           <span>
             <span className="font-medium text-ink">A dot.</span> The area or tag it belongs to, in its colour. On the Day and
             the Week a block is filled with its area&rsquo;s colour. A new area takes the next colour no other area has. To
-            file an item, or make a new area and pick its colour, use the Area chip in its details; Change colour there, or
-            Settings, recolours an area. Untick an area in the side panel to hide it, or press A then its number to see only that area.
+            file an item, or make a new area and pick its colour, use the Area chip in its details; Change colour there, the
+            More button on an area in the side panel, or Settings recolours an area. Untick an area in the side panel to hide it, or press A then its number to see only that area.
           </span>
         </li>
         <li className={row}>

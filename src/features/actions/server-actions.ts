@@ -1,5 +1,6 @@
 "use client";
 
+import { addAreaAction } from "@/features/account/actions";
 import { clearTimeAction, deleteItemAction, renameItemAction, restoreOccurrenceAction, setAreaAction, setTimeAction, setTypeAction, unplanAction } from "@/features/detail/actions";
 import { planAction } from "@/features/inbox/actions";
 import { createLinkedNoteAction } from "@/features/notes/actions";
@@ -17,6 +18,7 @@ export const serverActions: QuickActions = {
   setTime: setTimeAction,
   clearTime: clearTimeAction,
   setArea: setAreaAction,
+  addArea: addAreaAction,
   addTag: addTagAction,
   removeTag: removeTagAction,
   remove: deleteItemAction,

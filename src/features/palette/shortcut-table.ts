@@ -102,7 +102,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { chords: [k("ArrowUp"), k("ArrowDown")], does: "The block before or after it that day (on an Inbox item, Up gives it a day)", handler: "grid-item" },
       { chords: [k("ArrowLeft"), k("ArrowRight")], does: "The nearest block on the day before or after", handler: "grid-item" },
       { chords: [k("Enter")], does: "Open its details", handler: "grid-item" },
-      { chords: [k(" ")], does: "Show it in brief, with its done tick, Edit and Delete", handler: "grid-item" },
+      { chords: [k(" ")], does: "Show it in brief, to rename, move, finish or delete it", handler: "grid-item" },
       { chords: [k("ArrowUp", { alt: true }), k("ArrowDown", { alt: true })], does: `Move it ${SNAP_MINUTES} minutes earlier or later, or give an any-time item a time`, handler: "grid-item" },
       { chords: [k("ArrowLeft", { alt: true }), k("ArrowRight", { alt: true })], does: "Move it a day earlier or later", handler: "grid-item" },
       { chords: [k("ArrowUp", { shift: true }), k("ArrowDown", { shift: true })], does: `Make it ${SNAP_MINUTES} minutes shorter or longer`, handler: "grid-item" },

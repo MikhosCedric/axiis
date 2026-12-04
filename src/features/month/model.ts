@@ -4,7 +4,7 @@ import { occurrenceKey } from "@/domain/item-key";
 import { stateOf, type BeamState } from "@/features/today/model";
 import { formatClock, formatMinutes, type Clock } from "@/lib/clock";
 import { WEEK_LENGTH, WEEK_STARTS_ON, weekOf, type WeekStart } from "@/features/week/model";
-import { addDays, dayRangeFor, FIRST_DATE, LAST_DATE, localMinutes, toLocalDate } from "@/lib/dates";
+import { addDays, dayRangeFor, FIRST_DATE, LAST_DATE, localMinutes, toLocalDate, wallMinutes } from "@/lib/dates";
 import { RANGE_LIMIT } from "@/lib/items/repo";
 import { spanLine } from "@/features/day/glance";
 
@@ -140,6 +140,12 @@ export type MonthMark = {
   area: string | null;
   areaColor: AreaColor | null;
   repeats: boolean;
+  /** What the mark's popup edits: its area, the day it is planned to start on (null with none), its wall-clock time and whether it is a subtask. */
+  areaId: string | null;
+  on: LocalDate | null;
+  wall: { start: number; length: number } | null;
+  subtask: boolean;
+  dueOn: LocalDate | null;
   /** Due on this day. */
   due: boolean;
   /** Planned to start on this day, so dragging it to another day moves it. A due-only mark or a later day of a span is not. */
@@ -184,6 +190,14 @@ export function buildMonth(input: {
   let open = 0;
   let due = 0;
 
+  const planned = (item: ShownItem): Pick<MonthMark, "on" | "wall"> => {
+    const s = item.schedule;
+    if (s.kind === "day") return { on: s.on, wall: null };
+    // An occurrence or override with no day of its own still stands for a date.
+    if (s.kind !== "timed") return { on: item.recurrence.kind === "override" || item.recurrence.kind === "occurrence" ? item.recurrence.originalOn : null, wall: null };
+    return { on: toLocalDate(s.start, timeZone), wall: { start: wallMinutes(s.start, timeZone), length: Math.round((s.end.getTime() - s.start.getTime()) / 60_000) } };
+  };
+
   const base = (item: ShownItem) => {
     const area = item.areaId ? (areaOf.get(item.areaId) ?? null) : null;
     return {
@@ -195,6 +209,10 @@ export function buildMonth(input: {
       area: area?.name ?? null,
       areaColor: area?.color ?? null,
       repeats: repeats(item),
+      areaId: item.areaId,
+      ...planned(item),
+      subtask: item.parentId !== null,
+      dueOn: item.dueOn,
       areaRank: area?.position ?? Infinity,
     };
   };

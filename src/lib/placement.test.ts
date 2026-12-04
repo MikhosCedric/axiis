@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { placeNear, rovingStep } from "./placement";
+import { placeBeside, placeNear, rovingStep } from "./placement";
 
 describe("placeNear", () => {
   const view = { width: 400, height: 600 };
@@ -28,5 +28,23 @@ describe("rovingStep", () => {
     expect(rovingStep("End", 0, 3)).toBe(2);
     expect(rovingStep("Enter", 0, 3)).toBeNull();
     expect(rovingStep("ArrowRight", 0, 0)).toBeNull();
+  });
+});
+
+describe("placeBeside", () => {
+  const size = { width: 300, height: 400 };
+  const view = { width: 1280, height: 720 };
+
+  it("goes to the right of the anchor, held inside the window", () => {
+    expect(placeBeside({ left: 100, top: 500, width: 150, height: 60 }, size, view)).toEqual({ left: 254, top: 304 });
+  });
+
+  it("goes to its left when the right has no room", () => {
+    expect(placeBeside({ left: 1100, top: 100, width: 150, height: 60 }, size, view)).toEqual({ left: 796, top: 100 });
+  });
+
+  it("falls back under the anchor when neither side has room", () => {
+    const wide = { left: 20, top: 40, width: 1240, height: 40 };
+    expect(placeBeside(wide, size, view)).toEqual(placeNear(wide, size, view));
   });
 });

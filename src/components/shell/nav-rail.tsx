@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { HIDDEN_AREAS_COOKIE, hiddenAreasValue, RAIL_COOKIE } from "./cookies";
 import type { AreaColor } from "@/domain/area-color";
 import type { LocalDate } from "@/domain/item";
+import type { Box } from "@/lib/placement";
+import { loadWhenReachable } from "@/lib/reach";
+import { isOnlyShown, onlyShown } from "./area-ticks";
 import { DAY_VIEW_PARAM } from "@/features/day/types";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { filterable } from "@/features/filter/href";
@@ -56,6 +59,10 @@ const ICONS: Record<PlaceId, ReactNode> = {
   search: <SearchIcon />,
   settings: <SettingsIcon />,
 };
+
+// An area's menu and its rename field, with the account actions, load when first asked for.
+const AreaMenu = lazy(() => loadWhenReachable(() => import("./area-menu")));
+const AreaRename = lazy(() => loadWhenReachable(() => import("./area-rename")));
 
 const SEARCH = place("search");
 const SETTINGS = place("settings");
@@ -162,7 +169,7 @@ export function NavRail({
   );
 }
 
-type ShownAreas = { hidden: readonly string[]; toggle: (id: string) => void };
+type ShownAreas = { hidden: readonly string[]; toggle: (id: string) => void; set: (ids: readonly string[]) => void };
 
 /**
  * Which areas are unticked, kept in a cookie like the other display choices of this device. A tick
@@ -177,15 +184,16 @@ function useShownAreas(saved: readonly string[]): ShownAreas {
     setWas(saved);
     setHidden(saved);
   }
+  function set(next: readonly string[]) {
+    setHidden(next);
+    const value = hiddenAreasValue(next);
+    document.cookie = `${HIDDEN_AREAS_COOKIE}=${value}; path=/; max-age=${value ? 31536000 : 0}; samesite=lax`;
+    router.refresh();
+  }
   return {
     hidden,
-    toggle(id) {
-      const next = hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id];
-      setHidden(next);
-      const value = hiddenAreasValue(next);
-      document.cookie = `${HIDDEN_AREAS_COOKIE}=${value}; path=/; max-age=${value ? 31536000 : 0}; samesite=lax`;
-      router.refresh();
-    },
+    set,
+    toggle: (id) => set(hidden.includes(id) ? hidden.filter((h) => h !== id) : [...hidden, id]),
   };
 }
 
@@ -354,44 +362,133 @@ function SearchField() {
  * The reader's areas, each with a tick that shows or hides it in every view on this device, and how
  * many items it has open today. Set smaller and lighter than the places, since it is a lens on them
  * rather than a place of its own. An address that names one area (`?area=`) still shows that area alone.
+ * Each row's More button, or a right-click on the row, opens its quick menu: colour, name, and only this.
  */
 function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: ShownAreas; roomy?: boolean }) {
+  const [menu, setMenu] = useState<{ id: string; at: Box } | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  // A colour picked in the menu, drawn until the page's own areas say it.
+  const [picked, setPicked] = useState<{ areas: NavArea[]; colors: Record<string, AreaColor | null> }>({ areas, colors: {} });
+  if (picked.areas !== areas) setPicked({ areas, colors: {} });
+  const list = useRef<HTMLUListElement>(null);
+  const more = (id: string) => list.current?.querySelector<HTMLButtonElement>(`[data-area-more="${id}"]`);
+  const colorOf = (a: NavArea) => (a.id in picked.colors ? picked.colors[a.id] : a.color);
+  const ids = areas.map((a) => a.id);
+  const open = menu && areas.find((a) => a.id === menu.id);
+
+  function openMenu(id: string, from: Element) {
+    const r = from.getBoundingClientRect();
+    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height } });
+  }
+
+  function focusMore(id: string) {
+    window.setTimeout(() => more(id)?.focus(), 0);
+  }
+
   return (
-    <ul className={roomy ? "px-2" : "grid gap-px"}>
-      {areas.map((a) => {
-        const on = !shown.hidden.includes(a.id);
-        return (
-          <li key={a.id}>
-            <label
-              title={on ? `Hide ${a.name} in every view` : `Show ${a.name} in every view`}
-              className={`flex cursor-pointer items-center gap-2.5 rounded-md hover:bg-hover active:bg-press ${roomy ? "min-h-12 px-3 text-[15px]" : "px-2 py-1 text-[13px] pointer-coarse:min-h-11"} ${on ? "text-ink" : "text-ink-2"}`}
+    <>
+      <ul ref={list} className={roomy ? "px-2" : "grid gap-px"}>
+        {areas.map((a) => {
+          const on = !shown.hidden.includes(a.id);
+          const color = colorOf(a);
+          return (
+            <li
+              key={a.id}
+              data-area-row
+              className="group/area flex items-center rounded-md hover:bg-hover"
+              onContextMenu={(e) => {
+                if ((e.target as HTMLElement).closest("input[type=text], input:not([type])")) return;
+                e.preventDefault();
+                openMenu(a.id, e.currentTarget);
+              }}
             >
-              <input type="checkbox" checked={on} onChange={() => shown.toggle(a.id)} className="peer sr-only" />
-              {/* The box is the area's colour, as its blocks are; an area with none is drawn in ink. Ticked is filled, unticked is hollow. */}
-              <span
-                aria-hidden="true"
-                data-area-color={a.color ?? undefined}
-                className="inline-flex size-4 flex-none items-center justify-center rounded-[4px] border-[1.5px] text-sheet peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
-                style={{ borderColor: a.color ? `var(--area-${a.color})` : "var(--ink-2)", backgroundColor: on ? (a.color ? `var(--area-${a.color})` : "var(--ink-2)") : "transparent" }}
-              >
-                {on && (
-                  <svg viewBox="0 0 12 12" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M2.5 6.2l2.4 2.4 4.6-5" />
-                  </svg>
-                )}
-              </span>
-              <span className="min-w-0 flex-1 truncate">{a.name}</span>
-              {a.open > 0 && (
-                <span className="flex-none text-xs text-ink-3 tabular" title={`${a.open} open today`}>
-                  <span aria-hidden="true">{a.open}</span>
-                  <span className="sr-only">, {a.open} open today</span>
-                </span>
+              {renaming === a.id ? (
+                <Suspense fallback={<span className="min-h-8 flex-1 px-2 text-[13px]">{a.name}</span>}>
+                  <AreaRename
+                    id={a.id}
+                    name={a.name}
+                    onDone={(refocus) => {
+                      setRenaming(null);
+                      if (refocus) focusMore(a.id);
+                    }}
+                  />
+                </Suspense>
+              ) : (
+                <label
+                  title={on ? `Hide ${a.name} in every view` : `Show ${a.name} in every view`}
+                  className={`flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-md active:bg-press ${roomy ? "min-h-12 px-3 text-[15px]" : "px-2 py-1 text-[13px] pointer-coarse:min-h-11"} ${on ? "text-ink" : "text-ink-2"}`}
+                >
+                  <input type="checkbox" checked={on} onChange={() => shown.toggle(a.id)} className="peer sr-only" />
+                  {/* The box is the area's colour, as its blocks are; an area with none is drawn in ink. Ticked is filled, unticked is hollow. */}
+                  <span
+                    aria-hidden="true"
+                    data-area-color={color ?? undefined}
+                    className="inline-flex size-4 flex-none items-center justify-center rounded-[4px] border-[1.5px] text-sheet peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent"
+                    style={{ borderColor: color ? `var(--area-${color})` : "var(--ink-2)", backgroundColor: on ? (color ? `var(--area-${color})` : "var(--ink-2)") : "transparent" }}
+                  >
+                    {on && (
+                      <svg viewBox="0 0 12 12" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M2.5 6.2l2.4 2.4 4.6-5" />
+                      </svg>
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate">{a.name}</span>
+                  {a.open > 0 && (
+                    <span className="flex-none text-xs text-ink-3 tabular" title={`${a.open} open today`}>
+                      <span aria-hidden="true">{a.open}</span>
+                      <span className="sr-only">, {a.open} open today</span>
+                    </span>
+                  )}
+                </label>
               )}
-            </label>
-          </li>
-        );
-      })}
-    </ul>
+              {/* Drawn on hover or focus under a mouse, always under a finger; its room is kept either way. */}
+              <button
+                type="button"
+                data-area-more={a.id}
+                aria-haspopup="dialog"
+                aria-expanded={menu?.id === a.id}
+                aria-label={`More for ${a.name}`}
+                title="Colour, rename and more"
+                onClick={(e) => openMenu(a.id, e.currentTarget)}
+                className={`grid flex-none place-items-center rounded-md text-ink-2 opacity-0 group-hover/area:opacity-100 focus-visible:opacity-100 hover:text-ink active:bg-press aria-expanded:bg-press aria-expanded:opacity-100 pointer-coarse:size-11 pointer-coarse:opacity-100 ${roomy ? "size-11 opacity-100" : "size-6"}`}
+              >
+                <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" fill="currentColor">
+                  <circle cx="8" cy="3.5" r="1.3" />
+                  <circle cx="8" cy="8" r="1.3" />
+                  <circle cx="8" cy="12.5" r="1.3" />
+                </svg>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {menu && open && (
+        <Suspense fallback={null}>
+          <AreaMenu
+            key={menu.id}
+            id={open.id}
+            name={open.name}
+            color={colorOf(open)}
+            at={menu.at}
+            only={isOnlyShown(ids, shown.hidden, open.id)}
+            onPicked={(color) => setPicked((now) => ({ areas: now.areas, colors: { ...now.colors, [open.id]: color } }))}
+            onRename={() => {
+              setMenu(null);
+              setRenaming(open.id);
+            }}
+            onOnly={() => {
+              shown.set(isOnlyShown(ids, shown.hidden, open.id) ? [] : onlyShown(ids, open.id));
+              setMenu(null);
+              focusMore(open.id);
+            }}
+            onClosed={(refocus) => {
+              setMenu(null);
+              if (refocus) more(open.id)?.focus();
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }
 
