@@ -134,6 +134,12 @@ export const TagsIcon = () => (
   </Icon>
 );
 
+export const TimetableIcon = () => (
+  <Icon>
+    <path d="M3 4h12M3 9h12M3 14h12M7 2.5v13" />
+  </Icon>
+);
+
 export const SearchIcon = () => (
   <Icon>
     <circle cx="8" cy="8" r="4.6" />

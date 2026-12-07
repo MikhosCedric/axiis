@@ -10,7 +10,7 @@ import { TAGS_PATH } from "@/features/tags/model";
 export const PLACE_GROUPS = ["Calendar", "Tasks", "Library"] as const;
 export type PlaceGroup = (typeof PLACE_GROUPS)[number];
 
-export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "done" | "review" | "search" | "settings";
+export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "timetable" | "done" | "review" | "search" | "settings";
 
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
@@ -131,6 +131,17 @@ export const PLACES: readonly Place[] = [
     goAlias: "#",
     also: ["labels"],
     here: under(TAGS_PATH),
+  },
+  {
+    id: "timetable",
+    label: "Timetable",
+    href: "/timetable",
+    hint: "Classes for the whole term",
+    group: "Library",
+    tab: false,
+    go: null,
+    also: ["term", "school", "lessons"],
+    here: under("/timetable"),
   },
   // Kept off the panel: the Week links to it quietly, and the palette and G R reach it.
   {
