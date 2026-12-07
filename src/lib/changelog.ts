@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Countdowns",
+    body: "Pin a task, checklist or event that has a date, from its details or its More menu, and Today shows the nearest few with the days left. The Countdowns page lists them all, and a day that has gone leaves Today quietly.",
+  },
+  {
     date: "2026-12-03",
     title: "Pickers in the details, and areas made in place",
     body: "Type, Area, Estimate and Repeat in an item's details now open small menus that work by keyboard too. From the Area menu, New area… makes an area with the next free colour and files the item in it, and Change colour recolours the area it is in.",

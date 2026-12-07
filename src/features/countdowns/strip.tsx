@@ -28,7 +28,9 @@ export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSe
       <ul className="mt-0.5">
         {data.rows.map((row) => (
           <li key={row.id} className="flex items-center gap-2.5">
-            <AreaMark color={row.areaColor} />
+            <span aria-hidden="true" className="grid w-2 flex-none place-items-center">
+              <AreaMark color={row.areaColor} />
+            </span>
             <button
               type="button"
               onClick={() => onSelect(row.id)}
