@@ -8,6 +8,7 @@ const ITEM = "1b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
 const NOTE = "2b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
 const TAG = "3b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
 const LINK = "4b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
+const GOAL = "5b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
 const T = "2026-10-06T08:00:00.123456+00:00";
 const ISO = "2026-10-06T08:00:00.123Z";
 const OWNER: ExportUser = { id: USER, email: "ana@example.com", createdAt: "2026-01-02T03:04:05.000Z" };
@@ -63,6 +64,8 @@ const rows: Record<ExportTable, unknown[]> = {
   tags: [{ id: TAG, name: "deep", color: "indigo", created_at: T, updated_at: T }],
   item_tags: [{ item_id: ITEM, tag_id: TAG, created_at: T, updated_at: T }],
   templates: [{ id: LINK, name: "Packing", kind: "checklist", payload: { title: "Packing", type: "checklist", areaId: null, tags: [], lines: [{ title: "Passport" }] }, created_at: T, updated_at: T }],
+  goals: [{ id: GOAL, title: "Finish thesis", target_on: "2027-01-31", area_id: null, completed_at: null, archived_at: null, created_at: T, updated_at: T }],
+  goal_items: [{ goal_id: GOAL, item_id: ITEM, created_at: T, updated_at: T }],
 };
 
 /** A paged source over fixed rows that, like a capped server, returns at most `cap` rows per call. */
@@ -132,11 +135,13 @@ describe("exportChunks", () => {
       tags: [{ id: TAG, name: "deep", color: "indigo", createdAt: ISO, updatedAt: ISO }],
       itemTags: [{ itemId: ITEM, tagId: TAG, createdAt: ISO, updatedAt: ISO }],
       templates: [{ id: LINK, name: "Packing", kind: "checklist", payload: rows.templates[0] && (rows.templates[0] as { payload: unknown }).payload, createdAt: ISO, updatedAt: ISO }],
+      goals: [{ id: GOAL, title: "Finish thesis", targetOn: "2027-01-31", areaId: null, completedAt: null, archivedAt: null, createdAt: ISO, updatedAt: ISO }],
+      goalItems: [{ goalId: GOAL, itemId: ITEM, createdAt: ISO, updatedAt: ISO }],
     });
   });
 
   it("writes valid JSON for an account with nothing in it", async () => {
-    const empty = { areas: [], items: [], links: [], tags: [], item_tags: [], templates: [] };
+    const empty = { areas: [], items: [], links: [], tags: [], item_tags: [], templates: [], goals: [], goal_items: [] };
     const user = { id: USER, email: null, createdAt: null };
     expect(JSON.parse(await text(exportChunks(source(empty).read, { user, exportedAt })))).toEqual({
       version: 1,
@@ -148,6 +153,8 @@ describe("exportChunks", () => {
       tags: [],
       itemTags: [],
       templates: [],
+      goals: [],
+      goalItems: [],
     });
   });
 

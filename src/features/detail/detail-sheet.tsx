@@ -122,6 +122,7 @@ export function DetailSheet({
   linkedNotes = [],
   backlinks = [],
   countdownRow,
+  goalSlot = null,
 }: {
   /** The countdown line (pin as a countdown), drawn by the server when this item can have one. */
   countdownRow?: ReactNode;
@@ -131,6 +132,8 @@ export function DetailSheet({
   linkedNotes?: ConnectedRow[];
   /** Live notes and items linking to this one: "Linked from". */
   backlinks?: ConnectedRow[];
+  /** The Goal chip, drawn by the server where the account has goals; null leaves it out. */
+  goalSlot?: ReactNode;
 }) {
   const clock = useClock();
   const router = useRouter();
@@ -378,6 +381,7 @@ export function DetailSheet({
           onChange={changeArea}
           actions={areaActions}
         />
+        {goalSlot}
       </div>
 
       {isSeries && (

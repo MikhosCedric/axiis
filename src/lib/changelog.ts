@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-07",
+    title: "Goals",
+    body: "A goal is something bigger than a task, such as finishing a thesis. Make one under Goals, link tasks, checklists and notes to it from their details, and see \"7 of 12 done\" at a glance. A goal can be completed, archived and restored.",
+  },
+  {
+    date: "2026-12-07",
     title: "Countdowns",
     body: "Pin a task, checklist or event that has a date, from its details or its More menu, and Today shows the nearest few with the days left. The Countdowns page lists them all, and a day that has gone leaves Today quietly.",
   },
