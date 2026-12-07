@@ -77,9 +77,9 @@ describe("what a row can do", () => {
   });
 
   it("offers a planned one-off the Inbox and an event, and an event a task", () => {
-    expect(moreEntries(task)).toEqual(["duplicate", "copy", "due", "goal", "make-event", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "goal", "make-task", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "due", "goal", "make-event", "note", "open"]);
+    expect(moreEntries(task)).toEqual(["duplicate", "copy", "due", "countdown", "goal", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "countdown", "goal", "make-task", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "due", "countdown", "goal", "make-event", "note", "open"]);
   });
 
   it("offers Due… to whatever can carry a due date, and to nothing else", () => {
@@ -102,7 +102,10 @@ describe("what a row can do", () => {
   });
 
   it("offers a checklist Save as template, and a subtask never", () => {
-    expect(moreEntries({ ...task, type: "checklist" })).toEqual(["duplicate", "copy", "due", "template", "goal", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "checklist" })).toEqual(["duplicate", "copy", "due", "countdown", "template", "goal", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, subtask: true })).not.toContain("countdown");
+    expect(moreEntries(note)).not.toContain("countdown");
+    expect(moreEntries({ ...task, series: "series" })).not.toContain("countdown");
     expect(moreEntries({ ...task, type: "checklist", subtask: true })).not.toContain("template");
     expect(moreEntries(task)).not.toContain("template");
   });

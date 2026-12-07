@@ -118,6 +118,7 @@ signedIn.describe("quick actions on a row", () => {
       "Duplicate",
       "Copy as text",
       "Due…",
+      "Pin as countdown",
       "Make it an event",
       "Move to the Inbox",
       "Add a note",

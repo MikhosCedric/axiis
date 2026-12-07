@@ -32,6 +32,8 @@ import { dayGlance } from "./glance";
 import { ProgressLine } from "@/components/progress-line";
 import type { DueSoonData } from "./due-soon";
 import { DueSoonStrip } from "./due-soon-strip";
+import { CountdownsStrip } from "@/features/countdowns/strip";
+import type { CountdownStrip } from "@/features/countdowns/model";
 import type { LeftoverData } from "./leftover-model";
 import { LeftoverStrip } from "./leftover-strip";
 import { ListView } from "./list-view";
@@ -76,6 +78,7 @@ export function DayView({
   detail,
   leftover,
   dueSoon,
+  countdowns,
   focus: focusSaved = false,
   tour = false,
   filter = NO_FILTER,
@@ -88,6 +91,8 @@ export function DayView({
   leftover?: LeftoverData | null;
   /** The next few due dates, beside the day on wide screens. Today's page passes it. */
   dueSoon?: DueSoonData | null;
+  /** The nearest pinned countdowns, in the side column. Today's page passes it. */
+  countdowns?: CountdownStrip | null;
   /** Focus, as this device last left it. */
   focus?: boolean;
   /** Show the getting-started tour: a new account, or the Guide asked for it again. */
@@ -154,6 +159,7 @@ export function DayView({
           mode={mode}
           leftover={leftover ?? null}
           dueSoon={dueSoon ?? null}
+          countdowns={countdowns ?? null}
           trayRef={setTrayHost}
           focus={focus}
           firstDay={firstDay}
@@ -198,6 +204,7 @@ function DayPage({
   mode,
   leftover,
   dueSoon,
+  countdowns,
   trayRef,
   focus,
   firstDay,
@@ -213,6 +220,7 @@ function DayPage({
   mode: DayViewMode;
   leftover: LeftoverData | null;
   dueSoon: DueSoonData | null;
+  countdowns: CountdownStrip | null;
   trayRef: (el: HTMLElement | null) => void;
   focus: boolean;
   firstDay: boolean;
@@ -257,6 +265,8 @@ function DayPage({
   // Focus leaves only what is next beside the day: what is left over and the week come back with it off.
   const leftNode = isToday && leftover && !focus ? <LeftoverStrip data={leftover} onSelect={ctx.select} onStatus={ctx.say} /> : null;
   const dueNode = dueSoon && !firstDay && !focus ? <DueSoonStrip data={dueSoon} onSelect={ctx.select} /> : null;
+  // Today only, and not in Focus: a few pinned days left, one line each.
+  const countdownsNode = isToday && countdowns && !firstDay && !focus ? <CountdownsStrip data={countdowns} onSelect={ctx.select} /> : null;
   // The day's own progress, in the side column on wide screens (a narrow page keeps it under the summary).
   const progressNode =
     glance.total > 0 ? (
@@ -269,7 +279,7 @@ function DayPage({
   // The rest of today: open tasks still to do, offered for tomorrow while the day is going. Focus folds it away with the rest.
   const rest = useMemo(() => (isToday && !firstDay && !focus && mode === "grid" ? restOfDay(view.scheduled) : []), [isToday, firstDay, focus, mode, view]);
   const restNode = rest.length > 0 ? <RestOfDay items={rest} onStatus={ctx.say} /> : null;
-  const hasSide = Boolean(restNode || nextNode || planNode || leftNode || dueNode || progressNode || mode === "grid");
+  const hasSide = Boolean(restNode || nextNode || countdownsNode || planNode || leftNode || dueNode || progressNode || mode === "grid");
 
   const dayNode =
     mode === "list" ? (
@@ -327,6 +337,7 @@ function DayPage({
           <div className="contents @min-[57.5rem]/page:surface @min-[57.5rem]/page:max-w-[27rem] @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto">
             {progressNode && <div className="order-[0] hidden @min-[57.5rem]/page:block">{progressNode}</div>}
             {nextNode && <div className="order-1">{nextNode}</div>}
+            {countdownsNode && <div className="order-2">{countdownsNode}</div>}
             {planNode && <div className="order-2">{planNode}</div>}
             {/* The grid's Inbox: under the day on a narrow page, a card here on a wide one. */}
             {mode === "grid" && <div ref={trayRef} className="order-4 mt-6 empty:hidden @min-[57.5rem]/page:order-3 @min-[57.5rem]/page:mt-0" />}

@@ -121,8 +121,11 @@ export function DetailSheet({
   actions,
   linkedNotes = [],
   backlinks = [],
+  countdownRow,
   goalSlot = null,
 }: {
+  /** The countdown line (pin as a countdown), drawn by the server when this item can have one. */
+  countdownRow?: ReactNode;
   view: DetailView;
   actions: DetailActions;
   /** Notes this item links to. Not shown for a note, which opens in its own editor. */
@@ -295,7 +298,7 @@ export function DetailSheet({
   const estimate = view.estimate && actions.setEstimate ? view.estimate : null;
   const [estimateShown, setEstimateShown] = useOptimistic(view.estimate?.minutes ?? null);
   const hasSchedule =
-    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden" || estimate !== null;
+    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden" || estimate !== null || !!countdownRow;
 
   useEffect(() => {
     if (eventHint === null) return;
@@ -556,6 +559,8 @@ export function DetailSheet({
               </span>
             </Row>
           )}
+
+          {countdownRow}
         </div>
       )}
 

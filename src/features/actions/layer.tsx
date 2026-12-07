@@ -89,6 +89,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
   duplicate: "Duplicate",
   copy: "Copy as text",
   due: "Due…",
+  countdown: "Pin as countdown",
   template: "Save as template",
   goal: "Add to goal…",
   "make-event": "Make it an event",
@@ -103,6 +104,7 @@ const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   duplicate: "duplicate",
   copy: "copy",
   due: "due",
+  countdown: "countdown",
   template: "template",
   goal: "goal",
   "make-event": "event",
@@ -171,6 +173,7 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
     (m !== "note" || quick.actions.addNote) &&
     (m !== "copy" || quick.actions.copyText) &&
     (m !== "due" || quick.actions.setDues) &&
+    (m !== "countdown" || quick.actions.setCountdown) &&
     (m !== "template" || (templates !== null && !!quick.actions.saveTemplate)) &&
     (m !== "goal" ||
       (goals !== null &&
@@ -322,6 +325,15 @@ function runMore(
       );
     case "copy":
       return void copyAsText(quick, [item.key], item.title);
+    case "countdown": {
+      const set = (pinned: boolean) => reach(actions.setCountdown!(item.key, pinned));
+      return void set(true).then((made) =>
+        quick.tell(
+          made.ok ? `${item.title} is a countdown now.` : made.error,
+          made.ok ? () => void set(false).then((r) => quick.tell(r.ok ? `${item.title} is no longer a countdown.` : r.error)) : undefined,
+        ),
+      );
+    }
     case "template":
       return void reach(actions.saveTemplate!(item.key)).then((made) =>
         quick.tell(

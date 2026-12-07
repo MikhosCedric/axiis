@@ -19,6 +19,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   },
   {
     date: "2026-12-07",
+    title: "Countdowns",
+    body: "Pin a task, checklist or event that has a date, from its details or its More menu, and Today shows the nearest few with the days left. The Countdowns page lists them all, and a day that has gone leaves Today quietly.",
+  },
+  {
+    date: "2026-12-07",
     title: "A class timetable",
     body: "Set your term once, add each class with its weekdays, times and room, and mark the breaks. Classes fill the Day, Week and Month until the term ends and skip the breaks. Changing a class changes every week of it.",
   },
