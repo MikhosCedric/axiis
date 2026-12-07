@@ -36,7 +36,7 @@ describe("PLACES", () => {
   });
 
   it("keeps the weekly review, Search and Settings off the rail's lists but reachable by G and a key", () => {
-    expect(PLACES.filter((p) => p.group === null).map((p) => p.label)).toEqual(["Weekly review", "Search", "Settings"]);
+    expect(PLACES.filter((p) => p.group === null).map((p) => p.label)).toEqual(["Countdowns", "Weekly review", "Search", "Settings"]);
     expect(GO_PLACES.map((p) => [p.key, p.href])).toEqual([
       ["t", "/today"],
       ["w", "/week"],
@@ -47,6 +47,7 @@ describe("PLACES", () => {
       ["l", "/lists"],
       ["n", "/notes"],
       ["h", "/tags"],
+      ["c", "/countdowns"],
       ["r", "/review"],
       ["s", "/search"],
       [",", "/settings"],

@@ -49,6 +49,7 @@ export type MoreEntry =
   | "duplicate"
   | "copy"
   | "due"
+  | "countdown"
   | "template"
   | "make-event"
   | "make-task"
@@ -63,6 +64,8 @@ export function moreEntries(item: QuickItem): MoreEntry[] {
     "duplicate",
     "copy",
     ...(takesDueDate(item) ? (["due"] as const) : []),
+    // A dated one-off task, checklist or event can be pinned; a row does not know its date, so the command says if it has none.
+    ...(item.type !== "note" && item.series === "none" && !item.subtask ? (["countdown"] as const) : []),
     // A row does not know whether a task holds subtasks, so only a checklist offers it here; the detail panel offers a task with subtasks.
     ...(item.type === "checklist" && !item.subtask
       ? (["template"] as const)

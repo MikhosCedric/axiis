@@ -42,6 +42,8 @@ export type QuickActions = {
   copyText?: (keys: string[]) => Promise<TextResult>;
   /** Sets or clears many due dates at once, and gives back the old ones. Without it, the bar has no Due. */
   setDues?: (changes: { id: string; on: string | null }[]) => Promise<DuesResult>;
+  /** Pins an item as a countdown, or takes the pin off. Without it (a harness), Pin as countdown is not offered. */
+  setCountdown?: (key: string, pinned: boolean) => Promise<ActionResult>;
   /** Keeps a checklist as a template. Without it (no templates table yet, or a harness), Save as template is not offered. */
   saveTemplate?: (key: string) => Promise<SaveTemplateResult>;
 };

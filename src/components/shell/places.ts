@@ -1,4 +1,5 @@
 import type { LocalDate } from "@/domain/item";
+import { COUNTDOWNS_PATH } from "@/features/countdowns/model";
 import { DONE_PATH } from "@/features/done/model";
 import { DUE_PATH } from "@/features/due/model";
 import { LISTS_PATH } from "@/features/lists/model";
@@ -10,7 +11,7 @@ import { TAGS_PATH } from "@/features/tags/model";
 export const PLACE_GROUPS = ["Calendar", "Tasks", "Library"] as const;
 export type PlaceGroup = (typeof PLACE_GROUPS)[number];
 
-export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "done" | "review" | "search" | "settings";
+export type PlaceId = "today" | "week" | "month" | "due" | "countdowns" | "inbox" | "lists" | "notes" | "tags" | "done" | "review" | "search" | "settings";
 
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
@@ -131,6 +132,18 @@ export const PLACES: readonly Place[] = [
     goAlias: "#",
     also: ["labels"],
     here: under(TAGS_PATH),
+  },
+  // Kept off the panel like the review: Today's strip links to it, and the palette and G C reach it.
+  {
+    id: "countdowns",
+    label: "Countdowns",
+    href: COUNTDOWNS_PATH,
+    hint: "Days left to what you pinned",
+    group: null,
+    tab: false,
+    go: "c",
+    also: ["pinned", "exam", "trip"],
+    here: at(COUNTDOWNS_PATH),
   },
   // Kept off the panel: the Week links to it quietly, and the palette and G R reach it.
   {

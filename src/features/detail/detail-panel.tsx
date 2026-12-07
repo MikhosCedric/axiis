@@ -28,6 +28,8 @@ import {
 import { planAction } from "@/features/inbox/actions";
 import { reorderChildrenAction } from "@/features/order/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
+import { pinStateFor } from "@/features/countdowns/server";
+import { PinRow } from "@/features/countdowns/pin-row";
 import { loadDetail } from "./commands";
 import { DetailSheet, MissingItem } from "./detail-sheet-lazy";
 import type { DetailActions } from "./model";
@@ -73,5 +75,15 @@ export async function DetailPanel({ itemId }: { itemId: string | null }) {
   const [linked, backlinks] = await Promise.all([linkedNotes(notes, view.notesFor), loadBacklinks(notes, view.notesFor)]);
   // Keyed by the key it was opened with: the first "This one" change to an
   // occurrence stores it under a new id, and the sheet must not remount then.
-  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} backlinks={backlinks} />;
+  const pin = await pinStateFor(itemId, timeZone);
+  return (
+    <DetailSheet
+      key={itemId}
+      view={view}
+      actions={actions}
+      linkedNotes={linked}
+      backlinks={backlinks}
+      countdownRow={pin ? <PinRow id={view.item.id} title={view.item.title} state={pin} /> : undefined}
+    />
+  );
 }

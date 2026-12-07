@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 import type { AreaId, ItemType } from "@/domain/item";
 import type { ActionResult } from "@/features/today/commands";
 import { Picker, type PickerAction } from "@/components/picker";
@@ -121,7 +121,10 @@ export function DetailSheet({
   actions,
   linkedNotes = [],
   backlinks = [],
+  countdownRow,
 }: {
+  /** The countdown line (pin as a countdown), drawn by the server when this item can have one. */
+  countdownRow?: ReactNode;
   view: DetailView;
   actions: DetailActions;
   /** Notes this item links to. Not shown for a note, which opens in its own editor. */
@@ -292,7 +295,7 @@ export function DetailSheet({
   const estimate = view.estimate && actions.setEstimate ? view.estimate : null;
   const [estimateShown, setEstimateShown] = useOptimistic(view.estimate?.minutes ?? null);
   const hasSchedule =
-    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden" || estimate !== null;
+    showDay || plan.time || plan.firstDay || showDue || (view.due.editable && !showDue) || repeat.kind !== "hidden" || estimate !== null || !!countdownRow;
 
   useEffect(() => {
     if (eventHint === null) return;
@@ -552,6 +555,8 @@ export function DetailSheet({
               </span>
             </Row>
           )}
+
+          {countdownRow}
         </div>
       )}
 
