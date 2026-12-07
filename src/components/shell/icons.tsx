@@ -128,6 +128,16 @@ export const MonthIcon = () => (
   </Icon>
 );
 
+/** Four small months in two rows, as the Year lays them out. */
+export const YearIcon = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="5.5" height="5" rx="1" />
+    <rect x="10" y="3" width="5.5" height="5" rx="1" />
+    <rect x="2.5" y="10" width="5.5" height="5" rx="1" />
+    <rect x="10" y="10" width="5.5" height="5" rx="1" />
+  </Icon>
+);
+
 export const SettingsIcon = () => (
   <Icon>
     <path d="M3 5.5h12M3 12.5h12" />

@@ -11,6 +11,7 @@ import { addMonths, anchorOf, firstOf, formatMonthHeading, monthHref, monthNavTa
 import { formatDayHeading } from "@/features/today/format";
 import { anchorDay, daysHref, NARROW_DAYS, narrowDays, formatWeekHeading, weekHref, weekNavTarget, weekOf } from "@/features/week/model";
 import { keepSpans, spanHrefs, spanShortcut, type Span } from "@/features/week/span";
+import { dec31, jan1, yearAnchor, yearHref, yearNavTarget, yearOf } from "@/features/year/model";
 import { addDays, FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { placeNear } from "@/lib/placement";
 import { useNarrow } from "@/lib/use-narrow";
@@ -43,6 +44,7 @@ const NAMES: Record<Span, { nav: string; one: string; now: string }> = {
   day: { nav: "Day", one: "day", now: "today" },
   week: { nav: "Week", one: "week", now: "this week" },
   month: { nav: "Month", one: "month", now: "this month" },
+  year: { nav: "Year", one: "year", now: "this year" },
 };
 
 /** What the bar needs of the span on screen: its title, its neighbours and where its links go. */
@@ -72,6 +74,20 @@ function spanOf(span: Span, date: LocalDate, today: LocalDate, mode: DayViewMode
       same: (to: LocalDate) => weekOf(to, startsOn)[0] === days[0],
       href: (to: LocalDate) => weekHref(to, today, startsOn),
       name: (to: LocalDate) => formatWeekHeading(weekOf(to, startsOn)),
+    };
+  }
+  if (span === "year") {
+    const year = yearOf(date);
+    return {
+      title: String(year),
+      atNow: year === yearOf(today),
+      anchor: yearAnchor(year, today),
+      from: jan1(year),
+      to: dec31(year),
+      step: (action: DayNavAction) => jan1(yearNavTarget(action, year, today)),
+      same: (to: LocalDate) => yearOf(to) === year,
+      href: (to: LocalDate) => yearHref(yearOf(to), today),
+      name: (to: LocalDate) => String(yearOf(to)),
     };
   }
   const month = monthOf(date);
@@ -168,7 +184,7 @@ export function CalendarBar({
         router.push(keep(here.href(to)));
         return;
       }
-      // D, W and M: the day, week or month that holds the day on screen. A dialog keeps its own keys.
+      // D, W, M and Y: the day, week, month or year that holds the day on screen. A dialog keeps its own keys.
       const other = spanShortcut(press);
       if (!other || other === span || e.shiftKey || document.querySelector("dialog[open]")) return;
       e.preventDefault();

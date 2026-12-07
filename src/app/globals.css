@@ -24,6 +24,11 @@
   /* Neutral ink tints for hover and press, so verdigris stays for now, drag, focus and selection. */
   --hover: light-dark(rgba(20, 21, 27, 0.055), rgba(236, 235, 230, 0.07));
   --press: light-dark(rgba(20, 21, 27, 0.1), rgba(236, 235, 230, 0.12));
+  /* The Year's density steps: plain ink, never an area's colour or a warning hue. Ink text keeps 5.6:1 or more on each. */
+  --density-1: light-dark(rgba(20, 21, 27, 0.07), rgba(236, 235, 230, 0.09));
+  --density-2: light-dark(rgba(20, 21, 27, 0.14), rgba(236, 235, 230, 0.16));
+  --density-3: light-dark(rgba(20, 21, 27, 0.24), rgba(236, 235, 230, 0.25));
+  --density-4: light-dark(rgba(20, 21, 27, 0.36), rgba(236, 235, 230, 0.34));
   --on-accent: light-dark(#fcfcf9, #0b1f1b);
   /* What floats over the page: the palette, the Guide, a sheet. Deeper at night, where a shadow has less to show against. */
   --float:
@@ -120,6 +125,10 @@
   --color-accent-wash: var(--accent-wash);
   --color-hover: var(--hover);
   --color-press: var(--press);
+  --color-density-1: var(--density-1);
+  --color-density-2: var(--density-2);
+  --color-density-3: var(--density-3);
+  --color-density-4: var(--density-4);
   --color-on-accent: var(--on-accent);
   --font-display: var(--font-bricolage), system-ui, sans-serif;
   --font-sans: var(--font-hanken), system-ui, -apple-system, "Segoe UI", sans-serif;

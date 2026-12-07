@@ -37,6 +37,7 @@ import {
   TimetableIcon,
   TodayIcon,
   WeekIcon,
+  YearIcon,
 } from "./icons";
 import styles from "./nav.module.css";
 import { place, PLACE_GROUPS, PLACES, type Place, type PlaceId } from "./places";
@@ -51,6 +52,7 @@ const ICONS: Record<PlaceId, ReactNode> = {
   today: <TodayIcon />,
   week: <WeekIcon />,
   month: <MonthIcon />,
+  year: <YearIcon />,
   due: <DueIcon />,
   // Off the panel (see places.ts), so this icon is only the palette's; the calendar-clock is the nearest drawn one.
   countdowns: <DueIcon />,
@@ -97,8 +99,8 @@ type CalendarLinks = {
 };
 
 /**
- * The side panel is the only switch between the day, the week and the month (ADR-0004), so from a
- * calendar view its three calendar places keep the date on screen, and its small month moves that
+ * The side panel is the only switch between the day, the week, the month and the year (ADR-0004), so
+ * from a calendar view its calendar places keep the date on screen, and its small month moves that
  * view to the day picked. The page's area or tag filter and the day's List view come along.
  */
 function useCalendarLinks(today: LocalDate, narrow = false): CalendarLinks {
@@ -106,7 +108,7 @@ function useCalendarLinks(today: LocalDate, narrow = false): CalendarLinks {
   const params = useSearchParams();
   const startsOn = useWeekStart();
   const keep = useKeepFilter();
-  const view = calendarView(pathname, today, startsOn, narrow);
+  const view = calendarView(pathname, today, startsOn, narrow, params);
   const hrefs = (date: LocalDate) => {
     const spans = spanHrefs(date, today, mode, startsOn);
     // The phone's Week is three days from an exact day, so its links name that day, not the start of its week.
@@ -254,8 +256,8 @@ function Rail({
         <SearchField />
       </div>
 
-      {/* The Month page is the month: its small copy would say the same twice. */}
-      {!place("month").here(pathname, today) && (
+      {/* The Month and Year pages draw the months themselves: a small copy would say the same twice. */}
+      {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
         <MiniMonth
           today={today}
           anchor={calendar.view.anchor}
@@ -709,8 +711,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
         <ul className="px-2">
           <SheetPlace place={SEARCH} here={SEARCH.here(pathname, today)} onGo={close} />
         </ul>
-        {/* As in the side panel: on the Month page the small month would say the same twice. */}
-        {!place("month").here(pathname, today) && (
+        {/* As in the side panel: on the Month and Year pages the small month would say the same twice. */}
+        {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
           <div className="mt-3 border-t border-rule-soft px-5 pt-4">
             <MiniMonth
               today={today}

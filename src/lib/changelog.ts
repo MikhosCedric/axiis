@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-08",
+    title: "A year at a glance",
+    body: "Year, under Day, Week and Month in the side panel (or Y), shows twelve small months with each day shaded by how much is planned on it, your term and its breaks, and the days of your countdowns and goals. Choose a day or a month to open it.",
+  },
+  {
+    date: "2026-12-08",
     title: "Coursework for each class",
     body: "Link a task, checklist or note to a class from its details, and each class has its own page: when it meets next, its open work soonest due first, what is done and its notes. Mark a dated task as an exam and it counts down on Today.",
   },

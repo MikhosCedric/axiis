@@ -3,14 +3,15 @@ import { dayHref, type KeyPress } from "@/features/day/nav";
 import type { DayViewMode } from "@/features/day/types";
 import { addMonths, anchorOf, firstOf, monthHref, monthOf, parseYearMonth } from "@/features/month/model";
 import { addDays, parseLocalDate } from "@/lib/dates";
+import { dec31, jan1, parseYear, YEAR_PARAM, YEAR_PATH, yearAnchor, yearHref, yearOf } from "@/features/year/model";
 import { anchorDay, narrowDays, WEEK_STARTS_ON, weekHref, weekOf, type WeekStart } from "./model";
 
-export type Span = "day" | "week" | "month";
+export type Span = "day" | "week" | "month" | "year";
 
 /**
- * Where Day, Week and Month in the side panel (and the D, W and M keys) go from a page whose focus is `anchor`:
- * the day itself (today when the week or month holds it), the week holding it
- * and the month holding it. The day keeps its grid or List.
+ * Where Day, Week, Month and Year in the side panel (and the D, W, M and Y keys) go from a page whose focus is
+ * `anchor`: the day itself (today when the week or month holds it), and the week, the month and the year holding it.
+ * The day keeps its grid or List.
  */
 export function spanHrefs(
   anchor: LocalDate,
@@ -18,12 +19,17 @@ export function spanHrefs(
   mode: DayViewMode = "grid",
   startsOn: WeekStart = WEEK_STARTS_ON,
 ): Record<Span, string> {
-  return { day: dayHref(anchor, today, mode), week: weekHref(anchor, today, startsOn), month: monthHref(monthOf(anchor), today) };
+  return {
+    day: dayHref(anchor, today, mode),
+    week: weekHref(anchor, today, startsOn),
+    month: monthHref(monthOf(anchor), today),
+    year: yearHref(yearOf(anchor), today),
+  };
 }
 
-/** The same three links passed through `keep`, which carries the address's area or tag filter onto each. */
+/** The same links passed through `keep`, which carries the address's area or tag filter onto each. */
 export function keepSpans(hrefs: Record<Span, string>, keep: (href: string) => string): Record<Span, string> {
-  return { day: keep(hrefs.day), week: keep(hrefs.week), month: keep(hrefs.month) };
+  return { day: keep(hrefs.day), week: keep(hrefs.week), month: keep(hrefs.month), year: keep(hrefs.year) };
 }
 
 /**
@@ -33,7 +39,18 @@ export function keepSpans(hrefs: Record<Span, string>, keep: (href: string) => s
  */
 export type CalendarView = { span: Span | null; anchor: LocalDate; from: LocalDate | null; to: LocalDate | null };
 
-export function calendarView(pathname: string, today: LocalDate, startsOn: WeekStart = WEEK_STARTS_ON, narrow = false): CalendarView {
+export function calendarView(
+  pathname: string,
+  today: LocalDate,
+  startsOn: WeekStart = WEEK_STARTS_ON,
+  narrow = false,
+  /** The address's query, where the Year names its year (`?y=2027`). */
+  query: { get(name: string): string | null } | null = null,
+): CalendarView {
+  if (pathname === YEAR_PATH) {
+    const year = parseYear(query?.get(YEAR_PARAM) ?? undefined) ?? yearOf(today);
+    return { span: "year", anchor: yearAnchor(year, today), from: jan1(year), to: dec31(year) };
+  }
   const [, root, rest] = /^\/(today|day|week|month)(?:\/([^/]+))?\/?$/.exec(pathname) ?? [];
   if (root === "today" && rest === undefined) return { span: "day", anchor: today, from: today, to: today };
   if (root === "day") {
@@ -55,10 +72,10 @@ export function calendarView(pathname: string, today: LocalDate, startsOn: WeekS
   return { span: null, anchor: today, from: null, to: null };
 }
 
-const SPAN_KEYS: Record<string, Span> = { d: "day", w: "week", m: "month" };
+const SPAN_KEYS: Record<string, Span> = { d: "day", w: "week", m: "month", y: "year" };
 
 /**
- * D, W and M switch between the day, the week and the month on a calendar view. Never while typing,
+ * D, W, M and Y switch between the day, the week, the month and the year on a calendar view. Never while typing,
  * with a modifier held, or once something closer took the key: D on a focused item marks it done.
  */
 export function spanShortcut(e: KeyPress): Span | null {
