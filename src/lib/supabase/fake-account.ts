@@ -7,6 +7,7 @@ import { memoryFeed } from "@/lib/feed/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
+import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
 import { fakeTimetableRepo } from "@/lib/timetable/fake";
 import {
@@ -530,6 +531,7 @@ export type FakeAccountKind =
   | "palette"
   | "feed"
   | "templates"
+  | "goals"
   | "archive"
   | "habits"
   | "pickers"
@@ -560,7 +562,8 @@ function createAccount(kind: FakeAccountKind) {
     kind === "fixtures" ||
     kind === "deletion" ||
     kind === "settings" ||
-    kind === "templates"
+    kind === "templates" ||
+    kind === "goals"
       ? fixtures()
       : kind === "feed"
         ? feedFixtures(new Date())
@@ -617,6 +620,12 @@ function createAccount(kind: FakeAccountKind) {
       notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
   const templates = fakeTemplatesRepo();
+  const goals = fakeGoalsRepo({
+    facts: (itemId) => {
+      const item = items.find((i) => i.id === itemId);
+      return item ? { item, archived: fake.archived.has(itemId) } : null;
+    },
+  });
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
@@ -674,6 +683,24 @@ function createAccount(kind: FakeAccountKind) {
         created_at: at(created),
         updated_at: at(created),
       })),
+    goals: () =>
+      goals.rows.map((g) => ({
+        id: g.id,
+        title: g.title,
+        target_on: g.targetOn,
+        area_id: g.areaId,
+        completed_at: g.completedAt && at(g.completedAt),
+        archived_at: g.archivedAt && at(g.archivedAt),
+        created_at: at(g.createdAt),
+        updated_at: at(g.createdAt),
+      })),
+    goal_items: () =>
+      [...goals.linked].map(([itemId, goalId]) => ({
+        goal_id: goalId,
+        item_id: itemId,
+        created_at: at(created),
+        updated_at: at(created),
+      })),
     templates: () =>
       templates.rows.map((t) => ({
         id: t.id,
@@ -695,6 +722,7 @@ function createAccount(kind: FakeAccountKind) {
     areas: areas.repo,
     templates: templates.repo,
     timetable: fakeTimetableRepo().repo,
+    goals: goals.repo,
     deletion: memoryDeletionPort(),
     feed: memoryFeed({
       items: () => items,

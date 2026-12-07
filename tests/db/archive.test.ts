@@ -14,7 +14,7 @@ const TO = "2026-10-06T22:00:00Z";
 describe("archive (0020)", () => {
   it("adds archived_at to areas and items, null by default", async () => {
     const { rows } = await db.admin.query<{ table_name: string; is_nullable: string; data_type: string }>(
-      "select table_name, is_nullable, data_type from information_schema.columns where table_schema = 'public' and column_name = 'archived_at' order by table_name",
+      "select table_name, is_nullable, data_type from information_schema.columns where table_schema = 'public' and column_name = 'archived_at' and table_name in ('areas', 'items') order by table_name",
     );
     expect(rows).toEqual([
       { table_name: "areas", is_nullable: "YES", data_type: "timestamp with time zone" },

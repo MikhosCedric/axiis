@@ -71,6 +71,14 @@ export const ListsIcon = () => (
   </Icon>
 );
 
+/** Goals: a hollow ring with a small solid centre, the progress mark at rest. */
+export const GoalsIcon = () => (
+  <Icon>
+    <circle cx="9" cy="9" r="6.25" />
+    <circle cx="9" cy="9" r="2.4" fill="currentColor" />
+  </Icon>
+);
+
 export const ThemeIcon = () => (
   <Icon>
     <circle cx="9" cy="9" r="6" />

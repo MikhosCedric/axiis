@@ -52,7 +52,8 @@ export const WORDS: [string, string][] = [
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   ["Timetable", "Set the term once, add each class with its weekdays and times, and add the breaks. Classes repeat on the Day, Week and Month until the term ends and skip the breaks; changing a class changes every week of it."],
-  ["Linked from","The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
+  ["Goals", "Something bigger than a task, such as finishing a thesis. Make one under Goals, then choose it in the Goal menu of any item’s details, or add the next step from the goal’s own page. Each goal says how many of its items are done, never how far behind. Complete, archive or restore it from its page."],
+  ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
     "Lately",
     "In a repeating task’s or checklist’s details: its last 14 times, a hollow ring when done (as everywhere), a dashed ring when skipped and a small quiet dot when not done, then how many in a row and how many in the last 30 days. A skipped time does not count either way.",
