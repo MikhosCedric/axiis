@@ -116,6 +116,23 @@ function feedFixtures(now: Date): Item[] {
   ];
 }
 
+/** For e2e/countdowns.spec.ts: a task due 12 days ahead of the real today, an event 3 days ahead, a task with no date and a note. */
+function countdownsFixtures(now: Date): Item[] {
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const today = toLocalDate(now, zone);
+  const make = (n: number, over: Partial<Item>) => makeItem({ id: id(500 + n), createdAt: created, updatedAt: created, ...over });
+  return [
+    make(1, { title: "Chemistry exam", dueOn: addDays(today, 12) }),
+    make(2, {
+      type: "event",
+      title: "Flight to Cebu",
+      schedule: { kind: "timed", start: instantAt(addDays(today, 3), 600, zone), end: instantAt(addDays(today, 3), 660, zone) },
+    }),
+    make(3, { title: "Read a paper" }),
+    make(4, { type: "note", title: "Reading list" }),
+  ];
+}
+
 const areaDay = "2099-05-20" as LocalDate;
 
 /** Items in areas, for the area colour test, on a day no real "today" meets. The other accounts' items have no area. */
@@ -531,6 +548,7 @@ export type FakeAccountKind =
   | "templates"
   | "archive"
   | "habits"
+  | "countdowns"
   | "pickers";
 
 function createAccount(kind: FakeAccountKind) {
@@ -590,7 +608,9 @@ function createAccount(kind: FakeAccountKind) {
                     ? estimatesFixtures()
                     : kind === "habits"
                       ? habitsFixtures(new Date())
-                      : [];
+                      : kind === "countdowns"
+                        ? countdownsFixtures(new Date())
+                        : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   fake.repo.listAreaSets = async () => ({

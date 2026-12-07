@@ -70,6 +70,7 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
       kind === "templates" ||
       kind === "archive" ||
       kind === "habits" ||
+      kind === "countdowns" ||
       kind === "pickers"
         ? kind
         : "fixtures";
