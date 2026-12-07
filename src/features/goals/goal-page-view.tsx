@@ -169,8 +169,10 @@ export function GoalPageView({
               value={goal.areaId ?? ""}
               options={[{ value: "", label: "No area", icon: <Swatch color={null} size={10} /> }, ...areas.map((a) => ({ value: a.id, label: a.name, icon: <Swatch color={a.color} size={10} /> }))]}
               onChange={(v) => run(() => actions.update(goal.id, { areaId: v || null }), "Area saved.")}
+              look="field"
+              className="h-9"
             />
-            <span className="flex items-center gap-1">
+            <span className="-ml-2.5 flex items-center gap-1">
               {!archived && (
                 <button
                   type="button"
@@ -191,7 +193,7 @@ export function GoalPageView({
           </div>
         </header>
 
-        <p role="status" className="mt-3 text-[13px] text-ink-2 empty:hidden">
+        <p role="status" className="mt-3 min-h-5 text-[13px] text-ink-2">
           {status ?? ticks.status?.text}
         </p>
 
@@ -221,8 +223,8 @@ export function GoalPageView({
     if (items.length === 0) return null;
     return (
       <section aria-label={`${title} items`} className="mt-6">
-        <h2 className="text-[13px] font-medium text-ink-2">
-          {title} <span className="tabular text-ink-3">{items.length}</span>
+        <h2 className="font-display text-lg leading-[1.25] font-medium text-ink">
+          {title} <span className="tabular text-base text-ink-3">{items.length}</span>
         </h2>
         <ul className="surface mt-2 overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0">
           {items.map((item) => {
@@ -309,7 +311,7 @@ function AddStep({ goalId, addStep, onSaid }: { goalId: string; addStep: GoalPag
           id={id}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Add the next step, such as Draft chapter 2 tomorrow"
+          placeholder="Next step, such as Draft chapter 2"
           autoComplete="off"
           className={field}
         />
