@@ -9,6 +9,7 @@ import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
+import { fakeTimetableRepo } from "@/lib/timetable/fake";
 import {
   addDays,
   instantAt,
@@ -551,7 +552,8 @@ export type FakeAccountKind =
   | "archive"
   | "habits"
   | "countdowns"
-  | "pickers";
+  | "pickers"
+  | "timetable";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -739,6 +741,7 @@ function createAccount(kind: FakeAccountKind) {
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
     templates: templates.repo,
+    timetable: fakeTimetableRepo().repo,
     goals: goals.repo,
     deletion: memoryDeletionPort(),
     feed: memoryFeed({
