@@ -132,6 +132,7 @@ export function YearView({ data, nav, filter = NO_FILTER, controls }: { data: Ye
       <section aria-labelledby={titleId} className="@container/year mt-8">
         <div
           ref={grid}
+          data-year-grid=""
           onClick={onClick}
           onKeyDown={onKeyDown}
           onPointerOver={warmUp}

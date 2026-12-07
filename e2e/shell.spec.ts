@@ -40,7 +40,7 @@ test.describe("the rail", () => {
     await hydrated(page);
     const rail = page.getByRole("navigation", { name: "Primary" });
     await expect(rail.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library"]);
-    await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month"]);
+    await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month", "Year"]);
     await expect(rail.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Inbox/, /^Due/, "Done"]);
     await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Goals", "Notes", "Tags", "Timetable"]);
     await expect(rail.getByRole("link", { name: "Inbox" })).toHaveAttribute("title", "Captured, with no day yet");
@@ -183,7 +183,7 @@ test.describe("shell on a phone", () => {
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library", "Account"]);
-    await expect(sheet.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText([/^Month/]);
+    await expect(sheet.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText([/^Month/, /^Year/]);
     await expect(sheet.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Done/]);
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
     await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
