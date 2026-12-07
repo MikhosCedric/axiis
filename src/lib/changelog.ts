@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-08",
+    title: "Coursework for each class",
+    body: "Link a task, checklist or note to a class from its details, and each class has its own page: when it meets next, its open work soonest due first, what is done and its notes. Mark a dated task as an exam and it counts down on Today.",
+  },
+  {
     date: "2026-12-07",
     title: "Goals",
     body: "A goal is something bigger than a task, such as finishing a thesis. Make one under Goals, link tasks, checklists and notes to it from their details, and see \"7 of 12 done\" at a glance. A goal can be completed, archived and restored.",

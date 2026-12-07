@@ -14,11 +14,15 @@ export const CLASSES_MAX = 60;
 export const CLASS_NAME_MAX = 80;
 export const ROOM_MAX = 40;
 export const BREAK_NAME_MAX = 40;
+/** Coursework a class can list (src/features/coursework). The 16 KB cap on the class list is checked when one is added. */
+export const WORK_MAX = 150;
 
 export type Term = { start: LocalDate; end: LocalDate };
 export type Break = { from: LocalDate; to: LocalDate; name: string };
-/** Which series are classes, and each one's room. The rest of a class is the series itself. */
-export type ClassMeta = { id: ItemId; room: string };
+/** One task, checklist or note linked to a class as its coursework; `exam` marks a task that counts down. */
+export type WorkLink = { id: ItemId; exam?: boolean };
+/** Which series are classes, each one's room, and the coursework linked to it. The rest of a class is the series itself. */
+export type ClassMeta = { id: ItemId; room: string; work?: WorkLink[] };
 export type Stored = { term: Term; breaks: Break[]; classes: ClassMeta[] };
 
 /** A class as the page shows it: the series read back, with its room. */

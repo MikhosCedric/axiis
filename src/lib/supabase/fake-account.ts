@@ -553,7 +553,8 @@ export type FakeAccountKind =
   | "habits"
   | "countdowns"
   | "pickers"
-  | "timetable";
+  | "timetable"
+  | "coursework";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -640,6 +641,7 @@ function createAccount(kind: FakeAccountKind) {
       notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
   const templates = fakeTemplatesRepo();
+  const timetable = fakeTimetableRepo();
   const goals = fakeGoalsRepo({
     facts: (itemId) => {
       const item = items.find((i) => i.id === itemId);
@@ -730,6 +732,10 @@ function createAccount(kind: FakeAccountKind) {
         created_at: at(t.createdAt),
         updated_at: at(t.updatedAt),
       })),
+    timetables: () =>
+      timetable.box.row
+        ? [{ term_start: timetable.box.row.term.start, term_end: timetable.box.row.term.end, breaks: timetable.box.row.breaks, classes: timetable.box.row.classes, created_at: at(created), updated_at: at(created) }]
+        : [],
   };
   const readExport: PageReader = async (table, from, to) =>
     tables[table]().slice(from, to + 1);
@@ -741,7 +747,7 @@ function createAccount(kind: FakeAccountKind) {
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
     templates: templates.repo,
-    timetable: fakeTimetableRepo().repo,
+    timetable: timetable.repo,
     goals: goals.repo,
     deletion: memoryDeletionPort(),
     feed: memoryFeed({

@@ -118,6 +118,11 @@ const goalItemRow = z
   .object({ goal_id: z.string(), item_id: z.string(), created_at: timestamp, updated_at: timestamp })
   .transform((r) => ({ goalId: r.goal_id, itemId: r.item_id, createdAt: r.created_at, updatedAt: r.updated_at }));
 
+/** The timetable: term, breaks, and the class list with each class's coursework links (src/features/coursework). */
+const timetableRow = z
+  .object({ term_start: z.string(), term_end: z.string(), breaks: z.unknown(), classes: z.unknown(), created_at: timestamp, updated_at: timestamp })
+  .transform((r) => ({ termStart: r.term_start, termEnd: r.term_end, breaks: r.breaks, classes: r.classes, createdAt: r.created_at, updatedAt: r.updated_at }));
+
 const templateRow = z
   .object({ id: z.string(), name: z.string(), kind: z.string(), payload: z.unknown(), created_at: timestamp, updated_at: timestamp })
   .transform((r) => ({ id: r.id, name: r.name, kind: r.kind, payload: r.payload, createdAt: r.created_at, updatedAt: r.updated_at }));
@@ -139,6 +144,7 @@ export const EXPORT_TABLES = {
   templates: { columns: "id,name,kind,payload,created_at,updated_at", orderBy: ["id"] },
   goals: { columns: "id,title,target_on,area_id,completed_at,archived_at,created_at,updated_at", orderBy: ["id"] },
   goal_items: { columns: "goal_id,item_id,created_at,updated_at", orderBy: ["item_id"] },
+  timetables: { columns: "term_start,term_end,breaks,classes,created_at,updated_at", orderBy: ["created_at"] },
 } as const;
 
 export type ExportTable = keyof typeof EXPORT_TABLES;
@@ -180,6 +186,8 @@ export type AxiisExport = {
   /** Empty when the account has no goals tables yet (migration 0025). */
   goals: z.output<typeof goalRow>[];
   goalItems: z.output<typeof goalItemRow>[];
+  /** At most one: the timetable, its classes and their coursework. Empty when there is none, or no table yet (migration 0023). */
+  timetables: z.output<typeof timetableRow>[];
 };
 
 /** Each table's key in the document and its row parser, in document order. */
@@ -192,6 +200,7 @@ const SECTIONS: Record<ExportTable, { key: keyof AxiisExport; row: z.ZodType }> 
   templates: { key: "templates", row: templateRow },
   goals: { key: "goals", row: goalRow },
   goal_items: { key: "goalItems", row: goalItemRow },
+  timetables: { key: "timetables", row: timetableRow },
 };
 
 /**
