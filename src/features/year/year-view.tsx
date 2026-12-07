@@ -37,7 +37,7 @@ function CountdownMark({ className = "" }: { className?: string }) {
   return <span aria-hidden="true" className={`block size-[5px] rounded-full bg-ink ${className}`} />;
 }
 
-/** The goal mark: a small filled diamond at a day's top left, a shape apart from the countdown's dot. */
+/** The goal mark: a small filled diamond, a shape apart from the countdown's dot, beside it at a day's top right. */
 function GoalMark({ className = "" }: { className?: string }) {
   return <span aria-hidden="true" className={`block size-[5px] rotate-45 bg-ink ${className}`} />;
 }
@@ -206,7 +206,8 @@ function SmallMonth({
         ))}
       </div>
       {weeks.map((week, w) => (
-        <div key={w} className="grid grid-cols-7">
+        // A week with none of the month's days keeps months level in a row of them, and is dropped in one column.
+        <div key={w} className={`grid-cols-7 ${week.every((d) => d === null) ? "hidden @min-[26rem]/year:grid" : "grid"}`}>
           {week.map((date, i) =>
             date === null ? (
               <span key={i} aria-hidden="true" className="h-9 pointer-coarse:h-11" />
@@ -228,8 +229,8 @@ function Day({ date, day, today, tabStop, href }: { date: LocalDate; day: YearDa
   const label = [formatDayIn(date, today), ...dayDetails(day), ...(isToday ? ["today"] : [])].join(", ");
   return (
     <div className="relative flex h-9 items-start justify-center px-px pointer-coarse:h-11">
-      {/* The term runs as one line under its days; a break is a gap in it. */}
-      {day?.term === "term" && <span aria-hidden="true" data-term="" className="absolute inset-x-0 bottom-0 h-0.5 bg-ink-3" />}
+      {/* The term runs as one quiet line under its days, like a staff; a break is a gap in it. */}
+      {day?.term === "term" && <span aria-hidden="true" data-term="" className="absolute inset-x-0 bottom-0 h-0.5 bg-rule" />}
       <a
         href={href}
         data-date={date}
@@ -244,8 +245,12 @@ function Day({ date, day, today, tabStop, href }: { date: LocalDate; day: YearDa
         } ${isToday ? "font-semibold text-ink ring-2 ring-accent ring-inset" : ""} hover:text-ink active:bg-press`}
       >
         {Number(date.slice(-2))}
-        {day && day.goals.length > 0 && <GoalMark className="absolute top-[3px] left-[4px]" />}
-        {day && day.countdowns.length > 0 && <CountdownMark className="absolute top-[3px] right-[3px]" />}
+        {day && (day.goals.length > 0 || day.countdowns.length > 0) && (
+          <span aria-hidden="true" className="absolute top-[3px] right-[3px] flex items-center gap-[3px]">
+            {day.goals.length > 0 && <GoalMark />}
+            {day.countdowns.length > 0 && <CountdownMark />}
+          </span>
+        )}
       </a>
     </div>
   );
@@ -273,7 +278,7 @@ function Key({ term, countdowns, goals, done }: { term: boolean; countdowns: boo
       )}
       {term && (
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block h-0.5 w-6 bg-ink-3" />
+          <span aria-hidden="true" className="inline-block h-0.5 w-6 bg-rule" />
           Term (breaks are gaps)
         </span>
       )}
