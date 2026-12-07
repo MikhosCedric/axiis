@@ -6,6 +6,7 @@ import { WEEKDAYS, type Rule } from "@/domain/recurrence";
 import { deleteItem, restoreOccurrence } from "@/features/detail/commands";
 import { settledRule, weekdayOf } from "@/features/detail/repeat";
 import type { ActionResult } from "@/features/today/commands";
+import { CLASSES_BYTES_MAX, classesBytes } from "@/features/coursework/model";
 import { addDays, localMinutes, parseLocalDate, spanAt, toLocalDate } from "@/lib/dates";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { saveFailure } from "@/lib/quota";
@@ -38,7 +39,13 @@ import {
 const NOT_SAVED = "That did not save. Try again.";
 const NO_TERM = "Set the term first, then add classes.";
 const GONE = "That class is not here any more.";
+const FULL = "The timetable has no room for that. Take out some coursework that is done first.";
 const WIDE = { from: "0001-01-01" as LocalDate, to: "9999-12-31" as LocalDate };
+/** Stands in for a new class's id when sizing the list before the class exists: every id is a uuid of this length. */
+const SOME_ID = "00000000-0000-0000-0000-000000000000" as ItemId;
+
+/** Whether the class list fits what migration 0023 stores, checked before any event is made or changed. */
+const fits = (classes: readonly ClassMeta[]) => classesBytes(classes) <= CLASSES_BYTES_MAX;
 
 const date = z.string().transform((raw, ctx): LocalDate => {
   const on = parseLocalDate(raw);
@@ -192,7 +199,7 @@ export async function saveTerm(items: ItemsRepo, tt: TimetableRepo, rawTerm: unk
       await items.update(c.id, seriesShape(c, term, timeZone));
       await syncSkips(items, c.id, c.days, term, stored.breaks, stored.breaks, timeZone);
     }
-    await tt.save({ ...stored, term });
+    await tt.modify((current) => ({ ...(current ?? stored), term }));
   });
 }
 
@@ -209,7 +216,7 @@ export async function saveBreaks(items: ItemsRepo, tt: TimetableRepo, rawBreaks:
     const stored = await tt.get();
     if (!stored) return { ok: false, error: NO_TERM };
     for (const c of await readClasses(items, stored, timeZone)) await syncSkips(items, c.id, c.days, stored.term, stored.breaks, breaks, timeZone);
-    await tt.save({ ...stored, breaks });
+    await tt.modify((current) => current && { ...current, breaks });
   });
 }
 
@@ -230,9 +237,10 @@ export async function addClass(items: ItemsRepo, tt: TimetableRepo, raw: unknown
     const made = parseClass(raw, stored.term);
     if ("error" in made) return { ok: false, error: made.error };
     const { input } = made;
+    if (!fits([...stored.classes, { id: SOME_ID, room: input.room }])) return { ok: false, error: FULL };
     const series = await items.create({ type: "event", ...seriesShape(input, stored.term, timeZone) });
     await syncSkips(items, series.id, input.days, stored.term, [], stored.breaks, timeZone);
-    await tt.save({ ...stored, classes: [...stored.classes, { id: series.id, room: input.room }] });
+    await tt.modify((current) => current && { ...current, classes: [...current.classes, { id: series.id, room: input.room }] });
   });
 }
 
@@ -247,11 +255,12 @@ export async function updateClass(items: ItemsRepo, tt: TimetableRepo, rawId: un
     const made = parseClass(raw, stored.term);
     if ("error" in made) return { ok: false, error: made.error };
     const { input } = made;
+    const withRoom = (classes: readonly ClassMeta[]): ClassMeta[] => classes.map((c) => (c.id === meta.id ? { ...c, room: input.room } : c));
+    if (!fits(withRoom(stored.classes))) return { ok: false, error: FULL };
     await clearUntouchedSkips(items, meta.id, stored.breaks, timeZone);
     await items.update(meta.id, seriesShape(input, stored.term, timeZone));
     await syncSkips(items, meta.id, input.days, stored.term, stored.breaks, stored.breaks, timeZone);
-    const classes: ClassMeta[] = stored.classes.map((c) => (c.id === meta.id ? { ...c, room: input.room } : c));
-    await tt.save({ ...stored, classes });
+    await tt.modify((current) => current && { ...current, classes: withRoom(current.classes) });
   });
 }
 
@@ -267,7 +276,7 @@ export async function removeClass(items: ItemsRepo, tt: TimetableRepo, rawId: un
       if (o.status !== "done") await items.softDelete(o.id);
     }
     if (await items.get(meta.id)) await items.softDelete(meta.id);
-    await tt.save({ ...stored, classes: stored.classes.filter((c) => c.id !== meta.id) });
+    await tt.modify((current) => current && { ...current, classes: current.classes.filter((c) => c.id !== meta.id) });
   });
 }
 

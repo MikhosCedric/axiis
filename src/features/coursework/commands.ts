@@ -85,18 +85,36 @@ export async function linkToClass(items: ItemsRepo, tt: TimetableRepo, rawKey: u
   }
 }
 
+const pruned = (classes: readonly ClassMeta[], stale: ReadonlySet<string>): ClassMeta[] =>
+  stale.size === 0 ? [...classes] : classes.map((c) => ({ ...c, work: (c.work ?? []).filter((w) => !stale.has(w.id)) }));
+
 async function link(items: ItemsRepo, tt: TimetableRepo, stored: Stored, classId: string, itemId: ItemId): Promise<ActionResult> {
   let change = withLink(stored.classes, classId, itemId);
+  let stale: ReadonlySet<string> = new Set();
   if ("error" in change && stored.classes.some((c) => c.id === classId)) {
     // Full: make room from links whose items are gone for good, then try once more.
-    const stale = await staleIds(items, stored.classes);
-    const pruned = stored.classes.map((c) => ({ ...c, work: (c.work ?? []).filter((w) => !stale.has(w.id)) }));
-    if (stale.size > 0) change = withLink(pruned, classId, itemId);
+    stale = await staleIds(items, stored.classes);
+    if (stale.size > 0) change = withLink(pruned(stored.classes, stale), classId, itemId);
   }
   if ("error" in change) return { ok: false, error: change.error };
   if (linkOf(stored.classes, itemId)?.classId === classId) return { ok: true };
-  await tt.save({ ...stored, classes: change.classes });
-  return { ok: true };
+  // Applied to the row as it is when written, so a link or a class change made meanwhile is kept.
+  let refused = null as string | null;
+  await tt.modify((current) => {
+    refused = null;
+    if (!current) {
+      refused = NO_TIMETABLE;
+      return null;
+    }
+    if (linkOf(current.classes, itemId)?.classId === classId) return null;
+    const next = withLink(pruned(current.classes, stale), classId, itemId);
+    if ("error" in next) {
+      refused = next.error;
+      return null;
+    }
+    return { ...current, classes: next.classes };
+  });
+  return refused === null ? { ok: true } : { ok: false, error: refused };
 }
 
 /** Takes an item out of whatever class it is coursework for. The item, and any countdown, stay as they are. */
@@ -107,7 +125,7 @@ export async function unlinkFromClass(items: ItemsRepo, tt: TimetableRepo, rawKe
     const found = await owner(items, rawKey, timeZone);
     if ("error" in found) return { ok: false, error: found.error };
     if (!linkOf(stored.classes, found.item.id)) return { ok: true };
-    await tt.save({ ...stored, classes: withoutLink(stored.classes, found.item.id) });
+    await tt.modify((current) => (current && linkOf(current.classes, found.item.id) ? { ...current, classes: withoutLink(current.classes, found.item.id) } : null));
     return { ok: true };
   } catch (error) {
     return { ok: false, error: failure(error) };
@@ -134,7 +152,10 @@ export async function setExam(items: ItemsRepo, tt: TimetableRepo, pins: Pins, r
       // A countdown that cannot be reached (no column yet) has nothing to take off; the mark still clears.
       await pins.unpin(item.id);
     }
-    await tt.save({ ...stored, classes: withExam(stored.classes, item.id, exam)! });
+    await tt.modify((current) => {
+      const classes = current && withExam(current.classes, item.id, exam);
+      return current && classes ? { ...current, classes } : null;
+    });
     return { ok: true };
   } catch (error) {
     return { ok: false, error: failure(error) };
