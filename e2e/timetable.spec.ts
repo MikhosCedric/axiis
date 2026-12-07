@@ -67,7 +67,7 @@ signedIn.describe("timetable", () => {
     await page.getByLabel("From", { exact: true }).fill("2030-03-11");
     await page.getByLabel("To (blank for one day)").fill("2030-03-15");
     await page.getByRole("button", { name: "Add break" }).click();
-    await expect(page.getByText("Half term")).toBeVisible();
+    await expect(page.getByText("Half term", { exact: true })).toBeVisible();
     await axe(page);
 
     // A Monday and a Wednesday in the term show it; the break's days and the week after the term do not.

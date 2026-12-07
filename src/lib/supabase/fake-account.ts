@@ -553,7 +553,8 @@ export type FakeAccountKind =
   | "habits"
   | "countdowns"
   | "pickers"
-  | "timetable";
+  | "timetable"
+  | "coursework";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =

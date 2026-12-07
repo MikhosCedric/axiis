@@ -18,7 +18,7 @@ import { formatDayIn } from "@/features/today/format";
 import type { ActionResult } from "@/features/today/commands";
 import { formatMinutes } from "@/lib/clock";
 import { reach } from "@/lib/reach";
-import { BREAKS_MAX, CLASSES_MAX, CLASS_NAME_MAX, ROOM_MAX, type Break, type ClassInput, type ClassView, type Term, type TimetableView } from "./model";
+import { BREAKS_MAX, CLASSES_MAX, CLASS_NAME_MAX, ROOM_MAX, TIMETABLE_PATH, type Break, type ClassInput, type ClassView, type Term, type TimetableView } from "./model";
 
 export type TimetableActions = {
   saveTerm(term: Term): Promise<ActionResult>;
@@ -157,7 +157,8 @@ function TermSection({ view, suggested, busy, save }: { view: TimetableView | nu
   );
 }
 
-function describe(c: ClassView, clock: "12" | "24"): string {
+/** A class's weekly times: "Mon, Wed, 09:00 to 10:00". The class page reads it too. */
+export function describe(c: ClassView, clock: "12" | "24"): string {
   const days = c.days.length === 7 ? "Every day" : [...c.days].sort((a, b) => WEEKDAYS.indexOf(a) - WEEKDAYS.indexOf(b)).map((d) => DAY_NAME[d].slice(0, 3)).join(", ");
   return `${days}, ${formatMinutes(c.start, clock)} to ${formatMinutes((c.start + c.length) % 1440, clock)}`;
 }
@@ -202,7 +203,9 @@ function ClassesSection({
               {view.classes.map((c) => (
                 <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 border-b border-rule-soft py-1.5">
                   <div className="min-w-0 px-2">
-                    <AreaLabel name={c.name} color={areaOf(c.areaId)?.color ?? null} className="truncate text-[15px] text-ink" />
+                    <Link href={`${TIMETABLE_PATH}/${c.id}`} className="block max-w-full truncate rounded hover:underline">
+                      <AreaLabel name={c.name} color={areaOf(c.areaId)?.color ?? null} className="truncate text-[15px] text-ink" />
+                    </Link>
                     <p className="truncate text-[13px] text-ink-2">
                       {describe(c, clock)}
                       {c.room && ` · ${c.room}`}

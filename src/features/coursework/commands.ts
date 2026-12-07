@@ -5,7 +5,7 @@ import { parseItemKey } from "@/domain/item-key";
 import { captureTask, type ActionResult } from "@/features/today/commands";
 import { loadTimetable, readClass } from "@/features/timetable/commands";
 import type { ClassMeta, ClassView, Stored } from "@/features/timetable/model";
-import { addDays, toLocalDate } from "@/lib/dates";
+import { addDays, localMinutes, toLocalDate } from "@/lib/dates";
 import { resolveKey } from "@/lib/items/occurrences";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { saveFailure } from "@/lib/quota";
@@ -178,8 +178,9 @@ export async function addClassStep(items: ItemsRepo, tt: TimetableRepo, rawClass
 export type ClassPage = {
   cls: ClassView;
   area: { name: string; color: AreaColor | null } | null;
-  /** When it next meets, or null when the term has no time left. */
-  next: { start: Date; end: Date } | null;
+  /** When it next meets, on the wall clock, or null when the term has no time left. */
+  next: { start: Date; on: LocalDate; minutes: number } | null;
+  today: LocalDate;
   groups: CourseworkGroups;
   areas: { id: string; name: string; color: AreaColor | null }[];
 };
@@ -207,10 +208,13 @@ export async function loadClassPage(items: ItemsRepo, tt: TimetableRepo, rawClas
     return item && item.parentId === null ? [{ item, exam: w.exam === true }] : [];
   });
   const area = areas.find((a) => a.id === cls.areaId);
+  const next = nextSession(series, overrides, now, today, timeZone);
+  const on = next && toLocalDate(next.start, timeZone);
   return {
     cls,
     area: area ? { name: area.name, color: area.color } : null,
-    next: nextSession(series, overrides, now, today, timeZone),
+    next: next && on ? { start: next.start, on, minutes: localMinutes(next.start, on, timeZone) } : null,
+    today,
     groups: groupCoursework(linked),
     areas: areas.map((a) => ({ id: a.id, name: a.name, color: a.color })),
   };

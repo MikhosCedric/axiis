@@ -73,7 +73,8 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
       kind === "habits" ||
       kind === "countdowns" ||
       kind === "pickers" ||
-      kind === "timetable"
+      kind === "timetable" ||
+      kind === "coursework"
         ? kind
         : "fixtures";
     return (await import("./fake-account")).fakeAccount(picked);

@@ -53,6 +53,7 @@ export const WORDS: [string, string][] = [
   ["Countdown", "A task, checklist or event with a date that you pinned (Pin as a countdown in its details or its More menu). Today names the nearest three with the days left; the Countdowns page (G then C) has them all. Once the day has gone it leaves Today and waits under Past until you remove it."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   ["Timetable", "Set the term once, add each class with its weekdays and times, and add the breaks. Classes repeat on the Day, Week and Month until the term ends and skip the breaks; changing a class changes every week of it."],
+  ["Coursework", "A task, checklist or note linked to one class: choose the class in the Class menu of its details, or add the next step on the class's own page (open a class from the Timetable, or Open the class page in a class's details). Turn on Exam for a dated task and it counts down on Today; turn it off and the countdown goes."],
   ["Goals", "Something bigger than a task, such as finishing a thesis. Make one under Goals, then choose it in the Goal menu of any item’s details, or add the next step from the goal’s own page. Each goal says how many of its items are done, never how far behind. Complete, archive or restore it from its page."],
   ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
