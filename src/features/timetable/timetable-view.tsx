@@ -31,7 +31,7 @@ export type TimetableActions = {
 export type TimetableArea = { id: string; name: string; color: AreaColor | null };
 
 const quietButton =
-  "rounded-md border border-rule px-3 py-1.5 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
+  "inline-flex h-8 items-center rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
 const field = `${smallField} min-w-0`;
 const label = "text-[13px] text-ink-2";
 
@@ -86,6 +86,10 @@ export function TimetableScreen({
       <PageHeader heading={<h1 className="headline">Timetable</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{summary}</p>
       </PageHeader>
+      {/* Under the header, as on Due and Countdowns, so a failed save is read where the page starts and not past the last form. */}
+      <p role="status" className="mt-4 min-h-5 text-[13px] font-medium text-ink">
+        {error}
+      </p>
 
       <TermSection view={view} suggested={suggested} busy={busy} save={(term) => run(() => actions.saveTerm(term))} />
 
@@ -104,10 +108,6 @@ export function TimetableScreen({
           <BreaksSection view={view} today={today} busy={busy} save={(breaks) => run(() => actions.saveBreaks(breaks))} />
         </>
       )}
-
-      <p role="status" className="mt-4 min-h-5 text-[13px] text-ink-2">
-        {error}
-      </p>
     </div>
   );
 }
@@ -133,7 +133,7 @@ function TermSection({ view, suggested, busy, save }: { view: TimetableView | nu
   }
 
   return (
-    <section aria-labelledby={`${id}-h`} className="mt-6">
+    <section aria-labelledby={`${id}-h`} className="mt-2">
       <Heading id={`${id}-h`}>Term</Heading>
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         {view ? "Classes start on the first matching day and stop after the last day." : "The first and last day of classes. You can change them later and every class follows."}
@@ -203,10 +203,10 @@ function ClassesSection({
               {view.classes.map((c) => (
                 <li key={c.id} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 border-b border-rule-soft py-1.5">
                   <div className="min-w-0 px-2">
-                    <Link href={`${TIMETABLE_PATH}/${c.id}`} className="block max-w-full truncate rounded hover:underline">
-                      <AreaLabel name={c.name} color={areaOf(c.areaId)?.color ?? null} className="truncate text-[15px] text-ink" />
+                    <Link href={`${TIMETABLE_PATH}/${c.id}`} className="block max-w-full rounded hover:underline">
+                      <AreaLabel name={c.name} color={areaOf(c.areaId)?.color ?? null} className="flex max-w-full text-[15px] text-ink" />
                     </Link>
-                    <p className="truncate text-[13px] text-ink-2">
+                    <p className="text-[13px] break-words text-ink-2">
                       {describe(c, clock)}
                       {c.room && ` · ${c.room}`}
                     </p>

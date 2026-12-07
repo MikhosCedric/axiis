@@ -114,7 +114,8 @@ function Line({
           {row.title}
         </button>
         <p className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular ${quiet}`}>
-          <span>{past ? row.date : `${row.words}, ${row.date}`}</span>
+          {/* "today" and "tomorrow" open the line here, so they take a capital. */}
+          <span>{past ? row.date : `${row.words.charAt(0).toUpperCase()}${row.words.slice(1)}, ${row.date}`}</span>
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}
         </p>
       </div>
