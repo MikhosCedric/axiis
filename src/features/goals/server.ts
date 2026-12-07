@@ -39,3 +39,13 @@ export async function getGoalField(itemKey: string): Promise<{ choices: GoalChoi
     return null;
   }
 }
+
+/** Server only. The open goals a row's Add to goal offers, or null to leave it out (goals not there, or the read failed). */
+export const getGoalChoices = cache(async (): Promise<GoalChoice[] | null> => {
+  try {
+    return await loadGoalChoices(await getGoalsRepo(), await getItemsRepo());
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+});

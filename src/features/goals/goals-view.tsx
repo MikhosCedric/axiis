@@ -128,16 +128,18 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
           value={areaId}
           options={[{ value: "", label: "No area", icon: <Swatch color={null} size={10} /> }, ...areas.map((a) => ({ value: a.id, label: a.name, icon: <Swatch color={a.color} size={10} /> }))]}
           onChange={setAreaId}
+          look="field"
+          className="h-9"
         />
         <button
           type="submit"
           disabled={saving}
-          className="h-9 rounded-md bg-ink px-4 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 pointer-coarse:h-11"
+          className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11"
         >
           Add goal
         </button>
       </div>
-      <p role="status" className={`text-[13px] empty:hidden ${status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+      <p role="status" className={`min-h-5 text-[13px] ${status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
         {status?.text}
       </p>
     </form>
@@ -200,7 +202,7 @@ function ArchivedGoals({ rows, archive, openHref }: { rows: GoalRow[]; archive: 
             {shown.map((row) => (
               <li key={row.id} className="flex items-center gap-3 border-b border-rule-soft py-2">
                 <div className="min-w-0 flex-1">
-                  <Link href={openHref(row.id)} className="break-words text-ink-2 hover:underline">
+                  <Link href={openHref(row.id)} className="tap-y rounded break-words text-ink-2 hover:underline">
                     {row.title}
                   </Link>
                   <p className="mt-0.5 text-xs text-ink-3">{progressWords(row.progress)}</p>
@@ -209,7 +211,7 @@ function ArchivedGoals({ rows, archive, openHref }: { rows: GoalRow[]; archive: 
                   type="button"
                   onClick={() => bringBack(row)}
                   aria-label={`Restore ${row.title}`}
-                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                  className="pill h-8 flex-none px-3 text-xs"
                 >
                   Restore
                 </button>
@@ -218,7 +220,7 @@ function ArchivedGoals({ rows, archive, openHref }: { rows: GoalRow[]; archive: 
           </ul>
         )}
       </details>
-      <p role="status" className="mt-2 text-[13px] text-ink-2 empty:hidden">
+      <p role="status" className="mt-2 min-h-5 text-[13px] text-ink-2">
         {status}
       </p>
     </section>

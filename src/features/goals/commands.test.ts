@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { LocalDate } from "@/domain/item";
 import { area, fakeRepo, makeItem } from "@/features/today/test-support";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
-import { addStep, createGoal, goalFor, linkToGoal, loadGoalChoices, loadGoalPage, loadGoals, setGoalArchived, setGoalCompleted, unlinkFromGoal, updateGoal } from "./commands";
+import { addStep, createGoal, currentGoal, deleteGoal, goalFor, linkToGoal, restoreGoal, loadGoalChoices, loadGoalPage, loadGoals, setGoalArchived, setGoalCompleted, unlinkFromGoal, updateGoal } from "./commands";
 
 const TZ = "UTC";
 const today = "2026-12-07" as LocalDate;
@@ -170,5 +170,74 @@ describe("addStep", () => {
     expect(await addStep(s.goals.repo, s.items.repo, g, "  ", now, TZ)).toMatchObject({ ok: false });
     expect(await addStep(s.goals.repo, s.items.repo, "00000000-0000-4000-8000-0000000000ee", "x", now, TZ)).toMatchObject({ ok: false });
     expect(s.items.items).toHaveLength(0);
+  });
+});
+
+describe("deleteGoal and restoreGoal", () => {
+  it("deletes the goal and its links, leaves the items, and Undo puts both back", async () => {
+    const s = setup();
+    const a = makeItem({ title: "Chapter 1" });
+    const b = makeItem({ title: "Chapter 2", status: "done" });
+    s.items.items.push(a, b);
+    const g = await oneGoal(s);
+    await updateGoal(s.goals.repo, s.items.repo, g, { targetOn: "2027-01-31", areaId: s.work.id });
+    await setGoalCompleted(s.goals.repo, g, true, now);
+    await linkToGoal(s.goals.repo, s.items.repo, g, [a.id, b.id], TZ);
+
+    const gone = await deleteGoal(s.goals.repo, g);
+    expect(gone).toMatchObject({ ok: true, deleted: { id: g, title: "Finish thesis", targetOn: "2027-01-31", areaId: s.work.id, completedAt: now.toISOString(), archivedAt: null } });
+    if (!gone.ok) throw new Error(gone.error);
+    expect(gone.deleted.itemIds.sort()).toEqual([a.id, b.id].sort());
+    expect(s.goals.rows).toHaveLength(0);
+    expect(s.goals.linked.size).toBe(0);
+    expect(s.items.items.map((i) => i.title)).toEqual(["Chapter 1", "Chapter 2"]);
+
+    // Through JSON, as it goes to the page and back.
+    expect(await restoreGoal(s.goals.repo, s.items.repo, JSON.parse(JSON.stringify(gone.deleted)))).toEqual({ ok: true, id: g });
+    const page = await loadGoalPage(s.goals.repo, s.items.repo, g, today);
+    expect(page!.goal).toMatchObject({ title: "Finish thesis", state: "completed", targetOn: "2027-01-31", areaId: s.work.id });
+    expect(page!.goal.progress).toEqual({ done: 1, total: 2, repeating: 0 });
+    // Twice changes nothing.
+    expect(await restoreGoal(s.goals.repo, s.items.repo, gone.deleted)).toEqual({ ok: true, id: g });
+    expect(s.goals.rows).toHaveLength(1);
+  });
+
+  it("leaves an item in the goal it was moved to since, and drops an area deleted meanwhile", async () => {
+    const s = setup();
+    const a = makeItem({ title: "Chapter 1" });
+    s.items.items.push(a);
+    const g = await oneGoal(s);
+    const other = await oneGoal(s, "Other");
+    await linkToGoal(s.goals.repo, s.items.repo, g, [a.id], TZ);
+    const gone = await deleteGoal(s.goals.repo, g);
+    if (!gone.ok) throw new Error(gone.error);
+    await linkToGoal(s.goals.repo, s.items.repo, other, [a.id], TZ);
+    expect(await restoreGoal(s.goals.repo, s.items.repo, { ...gone.deleted, areaId: "00000000-0000-4000-8000-0000000000ff" })).toEqual({ ok: true, id: g });
+    expect(s.goals.rows.find((r) => r.id === g)!.areaId).toBeNull();
+    expect(await goalFor(s.goals.repo, s.items.repo, a.id, TZ)).toBe(other);
+  });
+
+  it("refuses a goal that is not there, and says goals are not ready when the tables are missing", async () => {
+    const s = setup();
+    expect(await deleteGoal(s.goals.repo, "00000000-0000-4000-8000-0000000000ee")).toEqual({ ok: false, error: "That goal is not here any more." });
+    expect(await deleteGoal(s.goals.repo, "nope")).toMatchObject({ ok: false });
+    expect(await restoreGoal(s.goals.repo, s.items.repo, { id: "nope" })).toMatchObject({ ok: false });
+    const missing = fakeGoalsRepo({ facts: () => null, missing: true });
+    expect(await deleteGoal(missing.repo, "00000000-0000-4000-8000-0000000000ee")).toEqual({ ok: false, error: "Goals are not ready on this account yet." });
+  });
+});
+
+describe("currentGoal", () => {
+  it("names the goal an item is in, completed or archived ones included, and null for none or missing tables", async () => {
+    const s = setup();
+    const a = makeItem({ title: "Chapter 1" });
+    s.items.items.push(a);
+    expect(await currentGoal(s.goals.repo, s.items.repo, a.id, TZ)).toBeNull();
+    const g = await oneGoal(s);
+    await linkToGoal(s.goals.repo, s.items.repo, g, [a.id], TZ);
+    await setGoalArchived(s.goals.repo, g, true, now);
+    expect(await currentGoal(s.goals.repo, s.items.repo, a.id, TZ)).toEqual({ id: g, title: "Finish thesis" });
+    const missing = fakeGoalsRepo({ facts: () => null, missing: true });
+    expect(await currentGoal(missing.repo, s.items.repo, a.id, TZ)).toBeNull();
   });
 });

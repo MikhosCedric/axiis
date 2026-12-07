@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GOAL_TITLE_MAX, type Goal, type GoalId } from "@/domain/goal";
+import { GOAL_LINKS_PER_USER, GOAL_TITLE_MAX, type Goal, type GoalId } from "@/domain/goal";
 import type { AreaId, ItemId } from "@/domain/item";
 import { parseItemKey } from "@/domain/item-key";
 import { localDateSchema } from "@/domain/item-schema";
@@ -232,6 +232,103 @@ export async function addStep(goals: GoalsRepo, items: ItemsRepo, rawGoal: unkno
     return { ok: false, error: `${made.title} is in the Inbox, but could not be put in the goal. ${failure(error)}` };
   }
   return { ok: true, id: made.id, title: made.title };
+}
+
+/** What a deleted goal was, kept by the page so Undo can put it back: plain JSON, since it goes to the client and back. */
+export type DeletedGoal = {
+  id: string;
+  title: string;
+  targetOn: string | null;
+  areaId: string | null;
+  completedAt: string | null;
+  archivedAt: string | null;
+  itemIds: string[];
+};
+
+export type DeleteGoalResult = { ok: true; deleted: DeletedGoal } | { ok: false; error: string };
+
+/** Deletes a goal for good. Its items stay where they are; only the goal and its links go. */
+export async function deleteGoal(goals: GoalsRepo, rawId: unknown): Promise<DeleteGoalResult> {
+  const id = goalIdSchema.safeParse(rawId);
+  if (!id.success) return { ok: false, error: MISSING_GOAL };
+  try {
+    const goal = await goals.get(id.data as GoalId);
+    if (!goal) return { ok: false, error: MISSING_GOAL };
+    const itemIds = await goals.linkedIds(goal.id);
+    await goals.remove(goal.id);
+    return {
+      ok: true,
+      deleted: {
+        id: goal.id,
+        title: goal.title,
+        targetOn: goal.targetOn,
+        areaId: goal.areaId,
+        completedAt: goal.completedAt?.toISOString() ?? null,
+        archivedAt: goal.archivedAt?.toISOString() ?? null,
+        itemIds,
+      },
+    };
+  } catch (error) {
+    return { ok: false, error: failure(error) };
+  }
+}
+
+const deletedSchema = z.object({
+  id: z.uuid(),
+  title: titleSchema,
+  targetOn: z.nullable(localDateSchema),
+  areaId: z.nullable(z.uuid()),
+  completedAt: z.nullable(z.iso.datetime({ offset: true })),
+  archivedAt: z.nullable(z.iso.datetime({ offset: true })),
+  itemIds: z.array(z.uuid()).max(GOAL_LINKS_PER_USER),
+});
+
+/**
+ * Undoes a delete: the goal comes back under its own id with its date, area and stamps, and its items go back in
+ * it, except any that were put in another goal since. Asking twice changes nothing.
+ */
+export async function restoreGoal(goals: GoalsRepo, items: ItemsRepo, raw: unknown): Promise<GoalResult> {
+  const parsed = deletedSchema.safeParse(raw);
+  if (!parsed.success) return { ok: false, error: MISSING_GOAL };
+  const d = parsed.data;
+  try {
+    const id = d.id as GoalId;
+    if (!(await goals.get(id))) {
+      // An area deleted meanwhile is left off rather than keeping the goal from coming back.
+      const areaId = (await areaExists(items, d.areaId)) ? (d.areaId as AreaId | null) : null;
+      await goals.restore({
+        id,
+        title: d.title,
+        targetOn: d.targetOn as LocalDate | null,
+        areaId,
+        completedAt: d.completedAt ? new Date(d.completedAt) : null,
+        archivedAt: d.archivedAt ? new Date(d.archivedAt) : null,
+        createdAt: new Date(),
+      });
+    }
+    const ids = d.itemIds as ItemId[];
+    const elsewhere = await goals.goalOf(ids);
+    const back = ids.filter((i) => elsewhere[i] === undefined || elsewhere[i] === id);
+    try {
+      await goals.link(id, back);
+    } catch (error) {
+      return { ok: false, error: `${d.title} is back, but its items could not be put back in it. ${failure(error)}` };
+    }
+    return { ok: true, id };
+  } catch (error) {
+    return { ok: false, error: failure(error) };
+  }
+}
+
+/** The goal an item is in, with its name, or null; for the row menu's Add to goal, where a completed or archived goal still shows as current. */
+export async function currentGoal(goals: GoalsRepo, items: ItemsRepo, rawKey: unknown, timeZone: string): Promise<{ id: GoalId; title: string } | null> {
+  try {
+    const id = await goalFor(goals, items, rawKey, timeZone);
+    const goal = id ? await goals.get(id) : null;
+    return goal ? { id: goal.id, title: goal.title } : null;
+  } catch {
+    return null;
+  }
 }
 
 /** The goal an item is in, by its key, or null. For the detail panel. */

@@ -102,6 +102,24 @@ export function fakeGoalsRepo({ facts, missing = false }: { facts: (id: ItemId) 
       there();
       for (const id of itemIds) linked.delete(id);
     },
+    async linkedIds(goalId) {
+      there();
+      return [...linked].filter(([, g]) => g === goalId).map(([itemId]) => itemId);
+    },
+    async remove(id) {
+      there();
+      const at = rows.findIndex((g) => g.id === id);
+      if (at >= 0) rows.splice(at, 1);
+      // The links go with the goal, as the foreign key's cascade does.
+      for (const [itemId, g] of [...linked]) if (g === id) linked.delete(itemId);
+    },
+    async restore(goal) {
+      there();
+      if (rows.some((g) => g.id === goal.id)) throw new Error(`goal ${goal.id} is already there`);
+      const row: Goal = { ...goal, createdAt: new Date(Date.now() + ++seq) };
+      rows.push(row);
+      return { ...row };
+    },
   };
   return { repo, rows, linked };
 }

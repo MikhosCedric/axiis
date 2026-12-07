@@ -93,6 +93,24 @@ describe("goals (0025)", () => {
     expect((await db.admin.query("select 1 from items where id = $1", [i])).rows).toHaveLength(1);
   });
 
+  it("can be put back under the same id after a delete, with their stamps, and linked again (the app's Undo)", async () => {
+    const me = await db.createUser();
+    const { g, i } = await db.asUser(me, async (tx) => {
+      const g = await goal(tx);
+      const i = await item(tx);
+      await link(tx, g, i);
+      return { g, i };
+    });
+    await db.asUser(me, async (tx) => {
+      await tx.query("delete from goals where id = $1", [g]);
+      await tx.query("insert into goals (id, title, completed_at, archived_at) values ($1, 'Finish thesis', now(), now())", [g]);
+      await link(tx, g, i);
+    });
+    const back = await db.admin.query<{ completed: boolean; archived: boolean }>("select completed_at is not null as completed, archived_at is not null as archived from goals where id = $1", [g]);
+    expect(back.rows).toEqual([{ completed: true, archived: true }]);
+    expect((await db.admin.query("select 1 from goal_items where goal_id = $1 and item_id = $2", [g, i])).rows).toHaveLength(1);
+  });
+
   it("keep an archived or completed goal's links", async () => {
     const me = await db.createUser();
     const i = await db.asUser(me, async (tx) => {

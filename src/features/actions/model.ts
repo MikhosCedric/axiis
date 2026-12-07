@@ -51,6 +51,7 @@ export type MoreEntry =
   | "due"
   | "countdown"
   | "template"
+  | "goal"
   | "make-event"
   | "make-task"
   | "inbox"
@@ -70,6 +71,8 @@ export function moreEntries(item: QuickItem): MoreEntry[] {
     ...(item.type === "checklist" && !item.subtask
       ? (["template"] as const)
       : []),
+    // Any top-level item can be in a goal, a note too, as the detail panel's Goal allows; a subtask goes with its task.
+    ...(!item.subtask ? (["goal"] as const) : []),
     ...(retypable && item.type !== "event" ? (["make-event"] as const) : []),
     ...(retypable && item.type === "event" ? (["make-task"] as const) : []),
     ...(item.type !== "note" && item.series === "none" && item.day !== null

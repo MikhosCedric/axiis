@@ -46,6 +46,10 @@ export type QuickActions = {
   setCountdown?: (key: string, pinned: boolean) => Promise<ActionResult>;
   /** Keeps a checklist as a template. Without it (no templates table yet, or a harness), Save as template is not offered. */
   saveTemplate?: (key: string) => Promise<SaveTemplateResult>;
+  /** The goal an item is in, with its name, or null. With `linkGoal` and `unlinkGoal`; without them Add to goal is not offered. */
+  currentGoal?: (key: string) => Promise<{ id: string; title: string } | null>;
+  linkGoal?: (goalId: string, keys: string[]) => Promise<ActionResult>;
+  unlinkGoal?: (keys: string[]) => Promise<ActionResult>;
 };
 
 
@@ -75,7 +79,7 @@ export type RowHooks = {
   archive?: () => void;
 };
 
-export type LayerKind = "more" | "context" | "plan" | "due" | "labels" | "delete" | "delete-all" | "rename";
+export type LayerKind = "more" | "context" | "plan" | "due" | "goal" | "labels" | "delete" | "delete-all" | "rename";
 
 /** A row as the actions know it: what it shows and how its view answers. */
 export type RowEntry = { item: QuickItem; hooks: RowHooks };
