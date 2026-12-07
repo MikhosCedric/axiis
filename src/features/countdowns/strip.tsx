@@ -12,7 +12,7 @@ import { COUNTDOWNS_PATH, type CountdownStrip } from "./model";
 export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSelect: (id: string) => void }) {
   const keep = useKeepFilter();
   return (
-    <section aria-labelledby="countdowns-h" className="surface side-part px-4 py-3" data-countdowns-strip>
+    <section aria-labelledby="countdowns-h" className="surface side-part mb-3 px-4 py-3" data-countdowns-strip>
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="countdowns-h" className="text-[13px] font-semibold text-ink-2">
           Countdowns
