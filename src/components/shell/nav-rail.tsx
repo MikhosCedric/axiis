@@ -52,6 +52,8 @@ const ICONS: Record<PlaceId, ReactNode> = {
   week: <WeekIcon />,
   month: <MonthIcon />,
   due: <DueIcon />,
+  // Off the panel (see places.ts), so this icon is only the palette's; the calendar-clock is the nearest drawn one.
+  countdowns: <DueIcon />,
   done: <DoneIcon />,
   review: <ReviewIcon />,
   inbox: <InboxIcon />,

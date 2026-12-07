@@ -28,6 +28,8 @@ import {
 import { planAction } from "@/features/inbox/actions";
 import { reorderChildrenAction } from "@/features/order/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
+import { pinStateFor } from "@/features/countdowns/server";
+import { PinRow } from "@/features/countdowns/pin-row";
 import { GoalField } from "@/features/goals/goal-field";
 import { getGoalField } from "@/features/goals/server";
 import { loadDetail } from "./commands";
@@ -77,5 +79,16 @@ export async function DetailPanel({ itemId }: { itemId: string | null }) {
   const goalSlot = goal ? <GoalField itemKey={itemId!} choices={goal.choices} current={goal.current} /> : null;
   // Keyed by the key it was opened with: the first "This one" change to an
   // occurrence stores it under a new id, and the sheet must not remount then.
-  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} backlinks={backlinks} goalSlot={goalSlot} />;
+  const pin = await pinStateFor(itemId, timeZone);
+  return (
+    <DetailSheet
+      key={itemId}
+      view={view}
+      actions={actions}
+      linkedNotes={linked}
+      backlinks={backlinks}
+      goalSlot={goalSlot}
+      countdownRow={pin ? <PinRow id={view.item.id} title={view.item.title} state={pin} /> : undefined}
+    />
+  );
 }

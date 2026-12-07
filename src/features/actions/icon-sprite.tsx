@@ -53,6 +53,13 @@ const DRAWINGS = {
   ),
   /** The due mark's flag: Due. */
   due: <path d="M4.75 15.75V2.75M4.75 3.25h8.5l-2 3.25 2 3.25h-8.5" />,
+  /** Pin as a countdown: a stopwatch. */
+  countdown: (
+    <>
+      <circle cx="9" cy="9.75" r="5.75" />
+      <path d="M9 9.75V6.75M7 2.75h4" />
+    </>
+  ),
   /** An event's beam, with the two ticks that close it. */
   event: <path d="M3 5.5v7M15 5.5v7M3 9h12" />,
   up: <path d="M4 11.5L9 6.5l5 5" />,
