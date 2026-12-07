@@ -18,6 +18,11 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     body: "A goal is something bigger than a task, such as finishing a thesis. Make one under Goals, link tasks, checklists and notes to it from their details, and see \"7 of 12 done\" at a glance. A goal can be completed, archived and restored.",
   },
   {
+    date: "2026-12-07",
+    title: "A class timetable",
+    body: "Set your term once, add each class with its weekdays, times and room, and mark the breaks. Classes fill the Day, Week and Month until the term ends and skip the breaks. Changing a class changes every week of it.",
+  },
+  {
     date: "2026-12-03",
     title: "Pickers in the details, and areas made in place",
     body: "Type, Area, Estimate and Repeat in an item's details now open small menus that work by keyboard too. From the Area menu, New area… makes an area with the next free colour and files the item in it, and Change colour recolours the area it is in.",

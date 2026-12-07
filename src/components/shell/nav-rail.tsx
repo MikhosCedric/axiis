@@ -34,6 +34,7 @@ import {
   SettingsIcon,
   SignOutIcon,
   TagsIcon,
+  TimetableIcon,
   TodayIcon,
   WeekIcon,
 } from "./icons";
@@ -58,6 +59,7 @@ const ICONS: Record<PlaceId, ReactNode> = {
   goals: <GoalsIcon />,
   notes: <NotesIcon />,
   tags: <TagsIcon />,
+  timetable: <TimetableIcon />,
   search: <SearchIcon />,
   settings: <SettingsIcon />,
 };

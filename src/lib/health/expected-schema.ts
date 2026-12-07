@@ -28,6 +28,7 @@ export const EXPECTED_SCHEMA: readonly SchemaExpectation[] = [
   { kind: "table", table: "goals", migration: "0025_goals" },
   { kind: "table", table: "goal_items", migration: "0025_goals" },
   { kind: "rpc", fn: "search_items", args: { p_query: "", p_limit: 1, p_offset: 0 }, migration: "0021_search_paging" },
+  { kind: "table", table: "timetables", migration: "0023_timetable" },
 ];
 
 /** A short name for one expectation, as /api/health lists the missing ones. */
