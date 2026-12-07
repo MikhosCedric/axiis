@@ -161,4 +161,30 @@ export class SupabaseGoalsRepo implements GoalsRepo {
     const result = await this.db.from("goal_items").delete().in("item_id", [...itemIds]);
     unwrap("unlink", result, () => undefined);
   }
+
+  async linkedIds(goalId: GoalId): Promise<ItemId[]> {
+    const result = await this.db.from("goal_items").select("item_id").eq("goal_id", goalId).limit(GOAL_LINKS_PER_USER);
+    return unwrap("linkedIds", result, (raw) => z.array(z.object({ item_id: z.uuid() })).parse(raw).map((r) => r.item_id as ItemId));
+  }
+
+  async remove(id: GoalId): Promise<void> {
+    const result = await this.db.from("goals").delete().eq("id", id);
+    unwrap("remove", result, () => undefined);
+  }
+
+  async restore(goal: Goal): Promise<Goal> {
+    const result = await this.db
+      .from("goals")
+      .insert({
+        id: goal.id,
+        title: goal.title,
+        target_on: goal.targetOn,
+        area_id: goal.areaId,
+        completed_at: goal.completedAt && goal.completedAt.toISOString(),
+        archived_at: goal.archivedAt && goal.archivedAt.toISOString(),
+      })
+      .select(GOAL_COLUMNS)
+      .single();
+    return unwrap("restore", result, (raw) => goalRow.parse(raw));
+  }
 }
