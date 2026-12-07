@@ -9,8 +9,11 @@ export function fakeTimetableRepo({ missing = false, seed = null }: { missing?: 
       if (missing) throw new TimetableMissingError("timetables table is missing");
       return box.row ? structuredClone(box.row) : null;
     },
-    async save(next) {
+    async modify(change) {
       if (missing) throw new TimetableMissingError("timetables table is missing");
+      // Read, change and write in one step, as the real repo's conditional write makes it.
+      const next = change(box.row ? structuredClone(box.row) : null);
+      if (next === null) return;
       box.row = structuredClone(next);
       box.saves++;
     },
