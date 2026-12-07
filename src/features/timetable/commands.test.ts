@@ -117,6 +117,21 @@ describe("a class", () => {
     expect((await loadTimetable(w.repo, w.tt.repo, TZ))!.classes).toEqual([]);
     expect(w.items.filter((i) => i.status === "dropped")).toHaveLength(0);
   });
+
+  it("takes its event and skipped days away again when the timetable cannot be written, and says so", async () => {
+    const w = world();
+    await saveTerm(w.repo, w.tt.repo, { start: "2026-09-07", end: "2026-09-18" }, TZ);
+    await saveBreaks(w.repo, w.tt.repo, [{ from: "2026-09-14", to: "2026-09-14", name: "" }], TZ);
+    const modify = w.tt.repo.modify;
+    w.tt.repo.modify = async () => {
+      throw new Error("rate limited");
+    };
+    expect(await addClass(w.repo, w.tt.repo, maths, TZ)).toMatchObject({ ok: false });
+    expect(w.items).toEqual([]);
+    expect(await w.shown("2026-09-01", "2026-10-01")).toEqual([]);
+    w.tt.repo.modify = modify;
+    expect((await loadTimetable(w.repo, w.tt.repo, TZ))!.classes).toEqual([]);
+  });
 });
 
 describe("breaks", () => {

@@ -647,6 +647,7 @@ function createAccount(kind: FakeAccountKind) {
       const item = items.find((i) => i.id === itemId);
       return item ? { item, archived: fake.archived.has(itemId) } : null;
     },
+    exists: (itemId) => items.some((i) => i.id === itemId) || fake.trash.some((i) => i.id === itemId),
   });
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();

@@ -9,10 +9,19 @@ const RANK = { open: 0, done: 1, dropped: 2 } as const;
 
 /**
  * In-memory GoalsRepo for tests, dev harnesses and the browser-test account. `facts` reads an item as the
- * items store holds it. `missing` acts as a database without migration 0025: the list reads null and every
- * other call throws.
+ * items store holds it. `exists` says whether an item is still stored, soft-deleted or not; by default, whether
+ * `facts` reads it. Linking one that is not refuses the whole batch, as the foreign key does. `missing` acts as a
+ * database without migration 0025: the list reads null and every other call throws.
  */
-export function fakeGoalsRepo({ facts, missing = false }: { facts: (id: ItemId) => ItemFacts | Promise<ItemFacts>; missing?: boolean }) {
+export function fakeGoalsRepo({
+  facts,
+  exists = async (id) => (await facts(id)) !== null,
+  missing = false,
+}: {
+  facts: (id: ItemId) => ItemFacts | Promise<ItemFacts>;
+  exists?: (id: ItemId) => boolean | Promise<boolean>;
+  missing?: boolean;
+}) {
   let seq = 0;
   const rows: Goal[] = [];
   /** item id -> goal id: one goal an item, as the primary key makes it. */
@@ -96,11 +105,18 @@ export function fakeGoalsRepo({ facts, missing = false }: { facts: (id: ItemId) 
     async link(goalId, itemIds) {
       there();
       if (!rows.some((g) => g.id === goalId)) throw new Error(`goal ${goalId} not found`);
+      for (const id of itemIds) if (!(await exists(id))) throw new Error(`item ${id} not found`);
       for (const id of itemIds) linked.set(id, goalId);
     },
     async unlink(itemIds) {
       there();
       for (const id of itemIds) linked.delete(id);
+    },
+    async storedItems(itemIds) {
+      there();
+      const out: ItemId[] = [];
+      for (const id of itemIds) if (await exists(id)) out.push(id);
+      return out;
     },
     async linkedIds(goalId) {
       there();

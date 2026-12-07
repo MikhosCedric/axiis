@@ -239,9 +239,21 @@ export async function addClass(items: ItemsRepo, tt: TimetableRepo, raw: unknown
     const { input } = made;
     if (!fits([...stored.classes, { id: SOME_ID, room: input.room }])) return { ok: false, error: FULL };
     const series = await items.create({ type: "event", ...seriesShape(input, stored.term, timeZone) });
-    await syncSkips(items, series.id, input.days, stored.term, [], stored.breaks, timeZone);
-    await tt.modify((current) => current && { ...current, classes: [...current.classes, { id: series.id, room: input.room }] });
+    try {
+      await syncSkips(items, series.id, input.days, stored.term, [], stored.breaks, timeZone);
+      await tt.modify((current) => current && { ...current, classes: [...current.classes, { id: series.id, room: input.room }] });
+    } catch (error) {
+      // A class the timetable does not list would be a stray event no page can edit; take it away and report the failure.
+      await discardSeries(items, series.id).catch(() => undefined);
+      throw error;
+    }
   });
+}
+
+/** Soft-deletes a series and its skipped days. The items repo has no hard delete. */
+async function discardSeries(items: ItemsRepo, seriesId: ItemId) {
+  for (const o of await items.listOverrides(WIDE.from, WIDE.to, seriesId)) await items.softDelete(o.id);
+  await items.softDelete(seriesId);
 }
 
 /** Changes a class everywhere it meets: name, room, area, days and times. A day someone changed on its own keeps its change. */
