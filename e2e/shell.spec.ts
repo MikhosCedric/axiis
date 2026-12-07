@@ -42,7 +42,7 @@ test.describe("the rail", () => {
     await expect(rail.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library"]);
     await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month"]);
     await expect(rail.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Inbox/, /^Due/, "Done"]);
-    await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Notes", "Tags"]);
+    await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Notes", "Tags", "Timetable"]);
     await expect(rail.getByRole("link", { name: "Inbox" })).toHaveAttribute("title", "Captured, with no day yet");
     await expect(rail.getByRole("link", { name: "Month", exact: true })).toHaveAttribute("title", "The whole month at a glance ( M )");
     const areas = rail.getByRole("region", { name: "Areas" }).getByRole("checkbox");
@@ -188,7 +188,7 @@ test.describe("shell on a phone", () => {
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
     await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
     await expect(sheet.getByRole("link", { name: /^Month/ })).toHaveAccessibleName("Month The whole month at a glance");
-    await expect(sheet.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText([/^Lists/, /^Notes/, /^Tags/]);
+    await expect(sheet.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText([/^Lists/, /^Notes/, /^Tags/, /^Timetable/]);
     await expect(sheet.getByRole("link", { name: /^Lists/ })).toHaveAccessibleName("Lists Checklists and how far along each is");
     await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText([/Theme/, /^Settings/, /Sign out/]);
     for (const control of [
@@ -197,6 +197,7 @@ test.describe("shell on a phone", () => {
       sheet.getByRole("link", { name: /^Lists/ }),
       sheet.getByRole("link", { name: /^Notes/ }),
       sheet.getByRole("link", { name: /^Tags/ }),
+      sheet.getByRole("link", { name: /^Timetable/ }),
       sheet.getByRole("link", { name: /^Settings/ }),
       sheet.getByRole("button", { name: "Sign out" }),
     ]) {
