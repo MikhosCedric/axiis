@@ -1,6 +1,7 @@
 import type { LocalDate } from "@/domain/item";
 import { DONE_PATH } from "@/features/done/model";
 import { DUE_PATH } from "@/features/due/model";
+import { GOALS_PATH } from "@/features/goals/model";
 import { LISTS_PATH } from "@/features/lists/model";
 import { MONTH_PATH } from "@/features/month/model";
 import { REVIEW_PATH } from "@/features/review/model";
@@ -10,7 +11,7 @@ import { TAGS_PATH } from "@/features/tags/model";
 export const PLACE_GROUPS = ["Calendar", "Tasks", "Library"] as const;
 export type PlaceGroup = (typeof PLACE_GROUPS)[number];
 
-export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "notes" | "tags" | "done" | "review" | "search" | "settings";
+export type PlaceId = "today" | "week" | "month" | "due" | "inbox" | "lists" | "goals" | "notes" | "tags" | "done" | "review" | "search" | "settings";
 
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
@@ -118,6 +119,7 @@ export const PLACES: readonly Place[] = [
     here: at(DONE_PATH),
   },
   { id: "lists", label: "Lists", href: LISTS_PATH, hint: "Checklists and how far along each is", group: "Library", tab: false, go: "l", also: ["checklists"], here: at(LISTS_PATH) },
+  { id: "goals", label: "Goals", href: GOALS_PATH, hint: "Bigger things, and what feeds them", group: "Library", tab: false, go: "o", also: [], here: under(GOALS_PATH) },
   { id: "notes", label: "Notes", href: "/notes", hint: "Writing", group: "Library", tab: false, go: "n", also: [], here: under("/notes") },
   {
     id: "tags",

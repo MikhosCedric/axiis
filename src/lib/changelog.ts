@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-07",
+    title: "Goals",
+    body: "A goal is something bigger than a task, such as finishing a thesis. Make one under Goals, link tasks, checklists and notes to it from their details, and see \"7 of 12 done\" at a glance. A goal can be completed, archived and restored.",
+  },
+  {
     date: "2026-12-03",
     title: "Pickers in the details, and areas made in place",
     body: "Type, Area, Estimate and Repeat in an item's details now open small menus that work by keyboard too. From the Area menu, New area… makes an area with the next free colour and files the item in it, and Change colour recolours the area it is in.",

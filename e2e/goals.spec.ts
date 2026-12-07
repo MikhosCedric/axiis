@@ -1,0 +1,103 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { hydrated, pinClock, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
+
+// Goals, on their own in-memory account (`axiis-e2e-account=goals`): the fixtures, among them the open task
+// "Renew passport" with no day.
+
+const reset = (request: APIRequestContext) =>
+  request.post("/dev/e2e-session", { headers: { cookie: `${SESSION_COOKIE}=${sessionSecret()}; axiis-e2e-account=goals` } });
+
+async function axe(page: Page) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`);
+}
+
+const main = (page: Page) => page.getByRole("main");
+
+signedIn.describe("goals", () => {
+  signedIn.describe.configure({ mode: "serial" });
+  signedIn.use({ timezoneId: "Europe/Lisbon" });
+
+  signedIn.beforeEach(async ({ context, request, baseURL }) => {
+    expect((await reset(request)).status()).toBe(204);
+    await context.addCookies([{ name: "axiis-e2e-account", value: "goals", url: baseURL }]);
+    await pinClock(context, "10:00", baseURL!);
+  });
+
+  signedIn("make a goal, add a step, link an item from its details, tick, complete, archive and restore", async ({ page }) => {
+    // Empty state, in plain words, with the way to start.
+    await page.goto("/goals");
+    await hydrated(page);
+    await expect(main(page).getByRole("heading", { name: "Goals", level: 1 })).toBeVisible();
+    await expect(main(page).getByText("A goal is something bigger than a task")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    await main(page).getByRole("textbox", { name: "New goal" }).fill("Finish thesis");
+    await main(page).getByLabel(/^Aiming for/).fill("2027-01-31");
+    await main(page).getByRole("button", { name: "Add goal" }).click();
+    const row = main(page).getByRole("listitem").filter({ hasText: "Finish thesis" });
+    await expect(row.getByText("Nothing linked yet")).toBeVisible();
+    await expect(row.getByText(/Aiming for .*31/)).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    // The goal's page: add the next step, which lands in the goal.
+    await row.getByRole("link", { name: "Finish thesis" }).click();
+    await expect(main(page).getByText("Nothing is linked yet.")).toBeVisible();
+    await main(page).getByLabel("Next step").fill("Draft chapter 2");
+    await main(page).getByRole("button", { name: "Add", exact: true }).click();
+    const open = main(page).getByRole("region", { name: "Open items" });
+    await expect(open.getByRole("button", { name: /^Draft chapter 2/ })).toBeVisible();
+    await expect(main(page).getByText("0 of 1 done")).toBeVisible();
+
+    // Link an existing item from its details.
+    await page.goto("/inbox");
+    await hydrated(page);
+    await main(page).getByRole("button", { name: /^Renew passport/ }).click();
+    const chip = page.getByRole("button", { name: /^Goal: No goal/ });
+    await chip.click();
+    await page.getByRole("menuitemradio", { name: "Finish thesis" }).click();
+    await expect(page.getByRole("button", { name: /^Goal: Finish thesis/ })).toBeVisible();
+
+    // Both items are in the goal; ticking one moves it to Done and updates the line.
+    await page.goto("/goals");
+    await hydrated(page);
+    await expect(main(page).getByText("0 of 2 done")).toBeVisible();
+    await main(page).getByRole("link", { name: "Finish thesis" }).click();
+    await main(page).locator("label").filter({ has: page.getByRole("checkbox", { name: "Done: Draft chapter 2" }) }).click();
+    const done = main(page).getByRole("region", { name: "Done items" });
+    await expect(done.getByRole("button", { name: /^Draft chapter 2/ })).toBeVisible();
+    await expect(main(page).getByText("1 of 2 done")).toBeVisible();
+    expect(await axe(page)).toEqual([]);
+
+    // Taking an item out leaves the item alone.
+    await main(page).getByRole("button", { name: "Take out Renew passport" }).click();
+    await expect(main(page).getByText("1 of 1 done").or(main(page).getByText("The one item is done"))).toBeVisible();
+
+    // Complete, then archive, then restore: the links stay.
+    await main(page).getByRole("button", { name: "Mark completed" }).click();
+    await expect(main(page).getByRole("button", { name: "Open again" })).toBeVisible();
+    await main(page).getByRole("button", { name: "Archive", exact: true }).click();
+    await expect(main(page).getByRole("button", { name: "Restore", exact: true })).toBeVisible();
+    await page.goto("/goals");
+    await hydrated(page);
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" })).toHaveCount(0);
+    await page.getByRole("region", { name: /^Archived/ }).getByText(/^Archived/).first().click();
+    await page.getByRole("button", { name: "Restore Finish thesis" }).click();
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" }).getByText(/Completed/)).toBeVisible();
+  });
+
+  signedIn("the Goals page and a goal fit a phone and read without exclamation or guilt", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 760 });
+    await page.goto("/goals");
+    await hydrated(page);
+    await main(page).getByRole("textbox", { name: "New goal" }).fill("Run a 10k");
+    await main(page).getByRole("button", { name: "Add goal" }).click();
+    await expect(main(page).getByText("Nothing linked yet")).toBeVisible();
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(overflow).toBe(false);
+    expect(await axe(page)).toEqual([]);
+    const text = await main(page).innerText();
+    expect(text).not.toMatch(/!|overdue|behind|streak|missed/i);
+  });
+});

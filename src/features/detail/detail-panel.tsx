@@ -28,6 +28,8 @@ import {
 import { planAction } from "@/features/inbox/actions";
 import { reorderChildrenAction } from "@/features/order/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
+import { GoalField } from "@/features/goals/goal-field";
+import { getGoalField } from "@/features/goals/server";
 import { loadDetail } from "./commands";
 import { DetailSheet, MissingItem } from "./detail-sheet-lazy";
 import type { DetailActions } from "./model";
@@ -70,8 +72,10 @@ export async function DetailPanel({ itemId }: { itemId: string | null }) {
   const [repo, notes, timeZone, clock] = await Promise.all([getReadRepo(), getNotesRepo(), getTimeZone(), getClock()]);
   const view = await loadDetail(repo, key, await getNow(), timeZone, clock);
   if (!view) return <MissingItem />;
-  const [linked, backlinks] = await Promise.all([linkedNotes(notes, view.notesFor), loadBacklinks(notes, view.notesFor)]);
+  const [linked, backlinks, goal] = await Promise.all([linkedNotes(notes, view.notesFor), loadBacklinks(notes, view.notesFor), getGoalField(itemId!)]);
+  // Left out where the account has no goals yet, so a missing migration never shows a control that cannot work.
+  const goalSlot = goal ? <GoalField itemKey={itemId!} choices={goal.choices} current={goal.current} /> : null;
   // Keyed by the key it was opened with: the first "This one" change to an
   // occurrence stores it under a new id, and the sheet must not remount then.
-  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} backlinks={backlinks} />;
+  return <DetailSheet key={itemId} view={view} actions={actions} linkedNotes={linked} backlinks={backlinks} goalSlot={goalSlot} />;
 }
