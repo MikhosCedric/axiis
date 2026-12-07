@@ -61,6 +61,111 @@ function Check() {
 }
 
 /**
+ * The picker's list of choices, drawn on its own so another layer (a row's actions) can show the same menu
+ * without a chip: `menuitemradio` rows with a check by the current one, any actions after a separator, arrows
+ * that move and wrap, Home and End, and typing to jump. Tab asks `onLeave`. Focus starts on the current choice.
+ */
+export function PickerMenu({
+  id,
+  value,
+  options,
+  actions = [],
+  onChoose,
+  onAct,
+  onLeave,
+}: {
+  id?: string;
+  value: string;
+  options: readonly PickerOption[];
+  actions?: readonly PickerAction[];
+  onChoose: (value: string) => void;
+  onAct?: (action: PickerAction) => void;
+  onLeave: () => void;
+}) {
+  const items = useRef<(HTMLButtonElement | null)[]>([]);
+  const typed = useRef({ text: "", at: 0 });
+  const labels = [...options.map((o) => o.label), ...actions.map((a) => a.label)];
+
+  function onMenuKey(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const all = items.current.filter((el): el is HTMLButtonElement => el !== null);
+    const now = all.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "Tab") {
+      // A menu is left by Tab as by Escape: it closes, and focus goes back to where it came from.
+      e.preventDefault();
+      e.stopPropagation();
+      onLeave();
+      return;
+    }
+    let to = pickerStep(e.key, now, all.length);
+    if (to === null && isTypeaheadKey(e.key)) {
+      // A letter typed here searches the menu, and is not also a shortcut for the page (C captures, G goes).
+      e.stopPropagation();
+      const stamp = e.timeStamp;
+      const text = stamp - typed.current.at < TYPEAHEAD_MS ? typed.current.text + e.key : e.key;
+      typed.current = { text, at: stamp };
+      to = typeahead(text, now, labels);
+    }
+    if (to === null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    all[to]?.focus();
+  }
+
+  const choiceIndex = Math.max(
+    0,
+    options.findIndex((o) => o.value === value),
+  );
+
+  return (
+    <div id={id} onKeyDown={onMenuKey}>
+      {options.map((option, i) => {
+        const chosen = option.value === value;
+        return (
+          <button
+            key={option.value}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            type="button"
+            role="menuitemradio"
+            aria-checked={chosen}
+            tabIndex={i === choiceIndex ? 0 : -1}
+            data-autofocus={i === choiceIndex ? "" : undefined}
+            onClick={() => onChoose(option.value)}
+            className={`${ROW} ${chosen ? "font-medium" : ""}`}
+          >
+            <span className="grid w-4 flex-none place-items-center text-ink">{chosen && <Check />}</span>
+            {option.icon && <span className="grid w-[22px] flex-none place-items-center">{option.icon}</span>}
+            <span className="min-w-0 flex-1 truncate">{option.label}</span>
+          </button>
+        );
+      })}
+      {actions.length > 0 && <div role="separator" className="mx-2 my-1 border-t border-rule-soft" />}
+      {actions.map((action, j) => {
+        const i = options.length + j;
+        return (
+          <button
+            key={action.id}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            type="button"
+            role="menuitem"
+            tabIndex={-1}
+            onClick={() => onAct?.(action)}
+            className={`${ROW} text-ink-2 hover:text-ink focus-visible:text-ink`}
+          >
+            <span className="grid w-4 flex-none place-items-center">{action.icon}</span>
+            <span className="min-w-0 flex-1 truncate">{action.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
  * A quiet chip (or a small field, `look="field"`) that opens a menu of choices anchored under it, drawn by the
  * app rather than the platform: the floating layer's surface (`Floating`), rows 36px tall (44px under a finger),
  * a check by the current choice, a neutral hover and the accent only for focus.
@@ -101,10 +206,7 @@ export function Picker({
   const [panel, setPanel] = useState<string | null>(null);
   const menuId = useId();
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const items = useRef<(HTMLButtonElement | null)[]>([]);
-  const typed = useRef({ text: "", at: 0 });
   const current = options.find((o) => o.value === value) ?? fallback ?? options[0];
-  const labels = [...options.map((o) => o.label), ...actions.map((a) => a.label)];
   const shownPanel = actions.find((a) => a.id === panel && a.panel);
 
   const at = useCallback((): Box => {
@@ -138,43 +240,12 @@ export function Picker({
     action.run?.();
   }
 
-  function onMenuKey(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.altKey || e.ctrlKey || e.metaKey) return;
-    const all = items.current.filter((el): el is HTMLButtonElement => el !== null);
-    const now = all.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Tab") {
-      // A menu is left by Tab as by Escape: it closes, and focus goes back to the chip.
-      e.preventDefault();
-      e.stopPropagation();
-      close();
-      return;
-    }
-    let to = pickerStep(e.key, now, all.length);
-    if (to === null && isTypeaheadKey(e.key)) {
-      // A letter typed here searches the menu, and is not also a shortcut for the page (C captures, G goes).
-      e.stopPropagation();
-      const stamp = e.timeStamp;
-      const text = stamp - typed.current.at < TYPEAHEAD_MS ? typed.current.text + e.key : e.key;
-      typed.current = { text, at: stamp };
-      to = typeahead(text, now, labels);
-    }
-    if (to === null) return;
-    e.preventDefault();
-    e.stopPropagation();
-    all[to]?.focus();
-  }
-
   function onTriggerKey(e: KeyboardEvent<HTMLButtonElement>) {
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && !open) {
       e.preventDefault();
       setOpen(true);
     }
   }
-
-  const choiceIndex = Math.max(
-    0,
-    options.findIndex((o) => o.value === value),
-  );
 
   return (
     <>
@@ -207,50 +278,7 @@ export function Picker({
           {shownPanel ? (
             <Panel render={shownPanel.panel!} done={close} />
           ) : (
-            <div id={menuId} onKeyDown={onMenuKey}>
-              {options.map((option, i) => {
-                const chosen = option.value === value;
-                return (
-                  <button
-                    key={option.value}
-                    ref={(el) => {
-                      items.current[i] = el;
-                    }}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={chosen}
-                    tabIndex={i === choiceIndex ? 0 : -1}
-                    data-autofocus={i === choiceIndex ? "" : undefined}
-                    onClick={() => choose(option.value)}
-                    className={`${ROW} ${chosen ? "font-medium" : ""}`}
-                  >
-                    <span className="grid w-4 flex-none place-items-center text-ink">{chosen && <Check />}</span>
-                    {option.icon && <span className="grid w-[22px] flex-none place-items-center">{option.icon}</span>}
-                    <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                  </button>
-                );
-              })}
-              {actions.length > 0 && <div role="separator" className="mx-2 my-1 border-t border-rule-soft" />}
-              {actions.map((action, j) => {
-                const i = options.length + j;
-                return (
-                  <button
-                    key={action.id}
-                    ref={(el) => {
-                      items.current[i] = el;
-                    }}
-                    type="button"
-                    role="menuitem"
-                    tabIndex={-1}
-                    onClick={() => act(action)}
-                    className={`${ROW} text-ink-2 hover:text-ink focus-visible:text-ink`}
-                  >
-                    <span className="grid w-4 flex-none place-items-center">{action.icon}</span>
-                    <span className="min-w-0 flex-1 truncate">{action.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <PickerMenu id={menuId} value={value} options={options} actions={actions} onChoose={choose} onAct={act} onLeave={() => close()} />
           )}
         </Floating>
       )}

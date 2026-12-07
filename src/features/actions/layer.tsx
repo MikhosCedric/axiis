@@ -51,6 +51,9 @@ import { ACTION_KEY, ACTION_LABEL } from "./cluster";
 import { backNews, deletedNews } from "./delete-news";
 import { copyAsText } from "./copy";
 import { useTemplates } from "@/features/templates/context";
+import { useGoalChoices } from "@/features/goals/context";
+import { Swatch } from "@/components/color-picker";
+import { PickerMenu } from "@/components/picker";
 
 export default function Layer({ layer }: { layer: OpenLayer }) {
   const quick = useQuick();
@@ -64,6 +67,8 @@ export default function Layer({ layer }: { layer: OpenLayer }) {
       return <PlanPanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "due":
       return <DuePanel quick={quick} layer={layer} onClosed={onClosed} />;
+    case "goal":
+      return <GoalPanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "labels":
       return <LabelsPanel quick={quick} layer={layer} onClosed={onClosed} />;
     case "delete":
@@ -85,6 +90,7 @@ const MORE_LABEL: Record<MoreEntry, string> = {
   copy: "Copy as text",
   due: "Due…",
   template: "Save as template",
+  goal: "Add to goal…",
   "make-event": "Make it an event",
   "make-task": "Make it a task",
   inbox: "Move to the Inbox",
@@ -98,6 +104,7 @@ const MORE_ICON: Record<MoreEntry, QuickIconName> = {
   copy: "copy",
   due: "due",
   template: "template",
+  goal: "goal",
   "make-event": "event",
   "make-task": "task",
   inbox: "inbox",
@@ -123,6 +130,8 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   const [active, setActive] = useState(0);
   // Null until the account has the templates table (and in a harness), so Save as template stays hidden.
   const templates = useTemplates();
+  // Null without the goals tables (and in a harness), empty with no open goal: either way Add to goal stays hidden.
+  const goals = useGoalChoices();
 
   const swap = (kind: OpenLayer["kind"]) =>
     quick.open(kind, item, hooks, layer.at, row);
@@ -136,6 +145,7 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
   const more = (entry: MoreEntry) => {
     if (entry === "delete-all") return swap("delete-all");
     if (entry === "due") return swap("due");
+    if (entry === "goal") return swap("goal");
     quick.close(true);
     runMore(quick, item, entry, hooks.onOpen);
   };
@@ -161,7 +171,13 @@ function ActionMenu({ quick, layer, onClosed }: PanelProps) {
     (m !== "note" || quick.actions.addNote) &&
     (m !== "copy" || quick.actions.copyText) &&
     (m !== "due" || quick.actions.setDues) &&
-    (m !== "template" || (templates !== null && !!quick.actions.saveTemplate));
+    (m !== "template" || (templates !== null && !!quick.actions.saveTemplate)) &&
+    (m !== "goal" ||
+      (goals !== null &&
+        goals.length > 0 &&
+        !!quick.actions.currentGoal &&
+        !!quick.actions.linkGoal &&
+        !!quick.actions.unlinkGoal));
   const rest: Entry[] = moreEntries(item)
     .filter(offered)
     .map((m, i) => ({
@@ -593,6 +609,86 @@ function DuePanel({ quick, layer, onClosed }: PanelProps) {
           Set
         </button>
       </form>
+    </Floating>
+  );
+}
+
+/**
+ * The goals an item can be put in, as the detail panel's Goal chip lists them: No goal, then each open goal,
+ * with a check by the one it is in (a completed or archived one too, while the item is in it). Drawn once the
+ * item's own goal is known, so the check and the first focus are right.
+ */
+function GoalPanel({ quick, layer, onClosed }: PanelProps) {
+  const { item } = layer;
+  const goals = useGoalChoices() ?? [];
+  const [current, setCurrent] = useState<
+    { id: string; title: string } | null | undefined
+  >(undefined);
+  const { currentGoal, linkGoal, unlinkGoal } = quick.actions;
+
+  useEffect(() => {
+    let live = true;
+    if (!currentGoal) return;
+    currentGoal(item.key)
+      .then((c) => live && setCurrent(c))
+      .catch(() => live && setCurrent(null));
+    return () => {
+      live = false;
+    };
+  }, [currentGoal, item.key]);
+
+  if (current === undefined || !linkGoal || !unlinkGoal) return null;
+  const known =
+    current && !goals.some((g) => g.id === current.id)
+      ? [{ id: current.id, title: current.title, areaColor: null }]
+      : [];
+  const listed = [...known, ...goals];
+  const titleOf = (id: string) => listed.find((g) => g.id === id)?.title ?? "";
+  const was = current?.id ?? "";
+  const put = (to: string) => (to ? linkGoal(to, [item.key]) : unlinkGoal([item.key]));
+
+  function choose(to: string) {
+    quick.close(true);
+    if (to === was) return;
+    quick.batch([], async () => {
+      const result = await reach(put(to));
+      if (!result.ok) return { news: result.error };
+      return {
+        news: to
+          ? `${item.title} is part of ${titleOf(to)} now.`
+          : `${item.title} is out of ${titleOf(was)}. It is still in your lists.`,
+        undo: () =>
+          quick.batch([], async () => {
+            const back = await reach(put(was));
+            return {
+              news: back.ok ? `${item.title} is back as it was.` : back.error,
+            };
+          }),
+      };
+    });
+  }
+
+  return (
+    <Floating
+      at={layer.at}
+      label={`Goal for ${item.title}`}
+      role="menu"
+      onClosed={onClosed}
+      className="w-max min-w-[208px] max-w-[min(320px,calc(100vw-32px))] p-1"
+    >
+      <PickerMenu
+        value={was}
+        options={[
+          { value: "", label: "No goal", icon: <Swatch color={null} size={10} /> },
+          ...listed.map((g) => ({
+            value: g.id,
+            label: g.title,
+            icon: <Swatch color={g.areaColor} size={10} />,
+          })),
+        ]}
+        onChoose={choose}
+        onLeave={() => quick.close(true)}
+      />
     </Floating>
   );
 }

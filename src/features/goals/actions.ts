@@ -59,8 +59,12 @@ export async function addStepAction(goalId: string, text: string): Promise<StepR
   return refreshed(await addStep(await getGoalsRepo(), await getItemsRepo(), goalId, text, await getNow(), await getTimeZone()));
 }
 
+/**
+ * Not refreshed here: the page it is asked from is the goal's own, which would redraw as "not here" before it
+ * moves to Goals. The page goes to Goals and refreshes from there.
+ */
 export async function deleteGoalAction(id: string): Promise<DeleteGoalResult> {
-  return refreshed(await deleteGoal(await getGoalsRepo(), id));
+  return deleteGoal(await getGoalsRepo(), id);
 }
 
 export async function restoreGoalAction(deleted: DeletedGoal): Promise<GoalResult> {

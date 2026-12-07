@@ -1,12 +1,15 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { startTransition, useId, useRef, useState, type ReactNode } from "react";
 import { AreaLabel } from "@/components/area-mark";
 import { BackLink } from "@/components/back-link";
+import { tellNews } from "@/components/news-bus";
 import { Swatch } from "@/components/color-picker";
 import { Picker } from "@/components/picker";
 import { ProgressLine } from "@/components/progress-line";
 import { GOAL_TITLE_MAX, type GoalItem } from "@/domain/goal";
+import { ConfirmDelete } from "@/features/detail/confirm-delete";
 import { DetailAside } from "@/features/detail/detail-aside";
 import { InlineTitle } from "@/features/detail/inline-title";
 import { useItemSelection } from "@/features/detail/use-item-selection";
@@ -14,8 +17,8 @@ import { setDoneAction } from "@/features/today/actions";
 import type { ActionResult } from "@/features/today/commands";
 import { DoneToggle, useDoneToggles, type SetDone } from "@/features/today/done-toggle";
 import { reach } from "@/lib/reach";
-import { addStepAction, archiveGoalAction, completeGoalAction, unlinkFromGoalAction, updateGoalAction } from "./actions";
-import type { GoalPage, StepResult } from "./commands";
+import { addStepAction, archiveGoalAction, completeGoalAction, deleteGoalAction, restoreGoalAction, unlinkFromGoalAction, updateGoalAction } from "./actions";
+import type { DeletedGoal, DeleteGoalResult, GoalPage, GoalResult, StepResult } from "./commands";
 import { GoalMark } from "./goal-mark";
 import { GOALS_PATH, progressShare, progressWords } from "./model";
 
@@ -26,6 +29,8 @@ export type GoalPageActions = {
   unlink: (keys: string[]) => Promise<ActionResult>;
   addStep: (goalId: string, text: string) => Promise<StepResult>;
   setDone: SetDone;
+  remove: (id: string) => Promise<DeleteGoalResult>;
+  restore: (deleted: DeletedGoal) => Promise<GoalResult>;
 };
 
 const serverActions: GoalPageActions = {
@@ -35,6 +40,8 @@ const serverActions: GoalPageActions = {
   unlink: unlinkFromGoalAction,
   addStep: addStepAction,
   setDone: setDoneAction,
+  remove: deleteGoalAction,
+  restore: restoreGoalAction,
 };
 
 const field =
@@ -62,12 +69,34 @@ export function GoalPageView({
   const completed = goal.state === "completed";
   const archived = goal.state === "archived";
   const dateId = useId();
+  const router = useRouter();
 
   function run(op: () => Promise<ActionResult>, said: string) {
     setStatus(null);
     startTransition(async () => {
       const result = await reach(op());
       setStatus(result.ok ? said : result.error);
+    });
+  }
+
+  // The goal goes and its items stay; the note that says so, with Undo, is the rows' own, so it lasts on the way back to Goals.
+  function remove() {
+    setStatus(null);
+    startTransition(async () => {
+      const result = await reach(actions.remove(goal.id));
+      if (!result.ok) return setStatus(result.error);
+      const { deleted } = result;
+      const undo = () =>
+        void reach(actions.restore(deleted)).then((back) => {
+          const said = back.ok ? `${deleted.title} is back.` : back.error;
+          if (!tellNews(said)) setStatus(said);
+        });
+      const said = `${deleted.title} is deleted. Its items stay in your lists.`;
+      if (!tellNews(said, undo)) setStatus(said);
+      // The action does not refresh (this page would redraw as "not here" first); Goals, and the shell's list of
+      // goals for Add to goal, are drawn fresh once there.
+      router.push(backHref);
+      router.refresh();
     });
   }
 
@@ -178,6 +207,11 @@ export function GoalPageView({
             {renderGroup("Done", done)}
           </>
         )}
+
+        {/* Kept apart at the foot, away from the everyday controls, so it is found when wanted and not hit by chance. */}
+        <div className="mt-12 border-t border-rule-soft pt-4">
+          <ConfirmDelete label="Delete goal" prompt="Delete this goal? Its items stay in your lists; only the goal goes." onConfirm={remove} />
+        </div>
       </div>
       {selectedParam && <DetailAside pending={selectedId !== selectedParam}>{detail}</DetailAside>}
     </div>

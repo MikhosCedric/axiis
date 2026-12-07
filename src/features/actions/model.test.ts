@@ -69,7 +69,7 @@ describe("what a row can do", () => {
     expect(canDo(note, "done")).toBe(false);
     expect(canDo(note, "plan")).toBe(false);
     expect(canDo(note, "rename")).toBe(true);
-    expect(moreEntries(note)).toEqual(["duplicate", "copy", "open"]);
+    expect(moreEntries(note)).toEqual(["duplicate", "copy", "goal", "open"]);
   });
 
   it("does not plan a series' own row, which moves by its first day", () => {
@@ -77,9 +77,9 @@ describe("what a row can do", () => {
   });
 
   it("offers a planned one-off the Inbox and an event, and an event a task", () => {
-    expect(moreEntries(task)).toEqual(["duplicate", "copy", "due", "make-event", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "make-task", "inbox", "note", "open"]);
-    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "due", "make-event", "note", "open"]);
+    expect(moreEntries(task)).toEqual(["duplicate", "copy", "due", "goal", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "event" })).toEqual(["duplicate", "copy", "goal", "make-task", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, day: null })).toEqual(["duplicate", "copy", "due", "goal", "make-event", "note", "open"]);
   });
 
   it("offers Due… to whatever can carry a due date, and to nothing else", () => {
@@ -98,13 +98,19 @@ describe("what a row can do", () => {
   });
 
   it("never offers an occurrence the Inbox, and offers it Delete every time", () => {
-    expect(moreEntries({ ...task, series: "occurrence" })).toEqual(["duplicate", "copy", "make-event", "delete-all", "open"]);
+    expect(moreEntries({ ...task, series: "occurrence" })).toEqual(["duplicate", "copy", "goal", "make-event", "delete-all", "open"]);
   });
 
   it("offers a checklist Save as template, and a subtask never", () => {
-    expect(moreEntries({ ...task, type: "checklist" })).toEqual(["duplicate", "copy", "due", "template", "make-event", "inbox", "note", "open"]);
+    expect(moreEntries({ ...task, type: "checklist" })).toEqual(["duplicate", "copy", "due", "template", "goal", "make-event", "inbox", "note", "open"]);
     expect(moreEntries({ ...task, type: "checklist", subtask: true })).not.toContain("template");
     expect(moreEntries(task)).not.toContain("template");
+  });
+
+  it("offers Add to goal to any top-level item, a note and a repeating one included, and never to a subtask", () => {
+    expect(moreEntries(note)).toContain("goal");
+    expect(moreEntries({ ...task, series: "series" })).toContain("goal");
+    expect(moreEntries({ ...task, subtask: true })).not.toContain("goal");
   });
 
   it("keeps a subtask a task", () => {
