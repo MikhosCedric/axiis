@@ -119,7 +119,7 @@ export const PLACES: readonly Place[] = [
     here: at(DONE_PATH),
   },
   { id: "lists", label: "Lists", href: LISTS_PATH, hint: "Checklists and how far along each is", group: "Library", tab: false, go: "l", also: ["checklists"], here: at(LISTS_PATH) },
-  { id: "goals", label: "Goals", href: GOALS_PATH, hint: "Bigger things, and what rolls up into them", group: "Library", tab: false, go: "o", also: ["goal", "targets"], here: under(GOALS_PATH) },
+  { id: "goals", label: "Goals", href: GOALS_PATH, hint: "Bigger things, and what feeds them", group: "Library", tab: false, go: "o", also: [], here: under(GOALS_PATH) },
   { id: "notes", label: "Notes", href: "/notes", hint: "Writing", group: "Library", tab: false, go: "n", also: [], here: under("/notes") },
   {
     id: "tags",

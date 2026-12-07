@@ -225,7 +225,7 @@ export function GoalPageView({
                     </p>
                   )}
                 </div>
-                <button type="button" className={textButton} onClick={() => takeOut(item)} aria-label={`Take ${item.title} out of this goal`}>
+                <button type="button" className={textButton} onClick={() => takeOut(item)} aria-label={`Take out ${item.title}`}>
                   Take out
                 </button>
               </li>

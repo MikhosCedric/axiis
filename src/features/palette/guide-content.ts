@@ -51,6 +51,7 @@ export const WORDS: [string, string][] = [
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
+  ["Goals", "Something bigger than a task, such as finishing a thesis. Make one under Goals, then choose it in the Goal menu of any item’s details, or add the next step from the goal’s own page. Each goal says how many of its items are done, never how far behind. Complete, archive or restore it from its page."],
   ["Linked from", "The notes and items that link to this one, in its details or beside a note. In a note, type [[ and a title to link a task or note, or to make a new note."],
   [
     "Lately",

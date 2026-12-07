@@ -100,7 +100,7 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 grid gap-3" aria-label="New goal">
+    <form onSubmit={submit} className="mt-2 grid gap-3" aria-label="Add a goal">
       <div className="grid gap-1">
         <label htmlFor={titleId} className="text-[13px] font-medium text-ink-2">
           New goal
