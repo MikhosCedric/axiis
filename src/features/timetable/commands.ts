@@ -250,7 +250,7 @@ export async function updateClass(items: ItemsRepo, tt: TimetableRepo, rawId: un
     await clearUntouchedSkips(items, meta.id, stored.breaks, timeZone);
     await items.update(meta.id, seriesShape(input, stored.term, timeZone));
     await syncSkips(items, meta.id, input.days, stored.term, stored.breaks, stored.breaks, timeZone);
-    const classes: ClassMeta[] = stored.classes.map((c) => (c.id === meta.id ? { id: c.id, room: input.room } : c));
+    const classes: ClassMeta[] = stored.classes.map((c) => (c.id === meta.id ? { ...c, room: input.room } : c));
     await tt.save({ ...stored, classes });
   });
 }
