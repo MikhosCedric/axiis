@@ -92,6 +92,32 @@ const itemTagRow = z
   .object({ item_id: z.string(), tag_id: z.string(), created_at: timestamp, updated_at: timestamp })
   .transform((r) => ({ itemId: r.item_id, tagId: r.tag_id, createdAt: r.created_at, updatedAt: r.updated_at }));
 
+const goalRow = z
+  .object({
+    id: z.string(),
+    title: z.string(),
+    target_on: z.string().nullable(),
+    area_id: z.string().nullable(),
+    completed_at: timestamp.nullable(),
+    archived_at: timestamp.nullable(),
+    created_at: timestamp,
+    updated_at: timestamp,
+  })
+  .transform((r) => ({
+    id: r.id,
+    title: r.title,
+    targetOn: r.target_on,
+    areaId: r.area_id,
+    completedAt: r.completed_at,
+    archivedAt: r.archived_at,
+    createdAt: r.created_at,
+    updatedAt: r.updated_at,
+  }));
+
+const goalItemRow = z
+  .object({ goal_id: z.string(), item_id: z.string(), created_at: timestamp, updated_at: timestamp })
+  .transform((r) => ({ goalId: r.goal_id, itemId: r.item_id, createdAt: r.created_at, updatedAt: r.updated_at }));
+
 const templateRow = z
   .object({ id: z.string(), name: z.string(), kind: z.string(), payload: z.unknown(), created_at: timestamp, updated_at: timestamp })
   .transform((r) => ({ id: r.id, name: r.name, kind: r.kind, payload: r.payload, createdAt: r.created_at, updatedAt: r.updated_at }));
@@ -111,6 +137,8 @@ export const EXPORT_TABLES = {
   tags: { columns: "id,name,color,created_at,updated_at", orderBy: ["id"] },
   item_tags: { columns: "item_id,tag_id,created_at,updated_at", orderBy: ["item_id", "tag_id"] },
   templates: { columns: "id,name,kind,payload,created_at,updated_at", orderBy: ["id"] },
+  goals: { columns: "id,title,target_on,area_id,completed_at,archived_at,created_at,updated_at", orderBy: ["id"] },
+  goal_items: { columns: "goal_id,item_id,created_at,updated_at", orderBy: ["item_id"] },
 } as const;
 
 export type ExportTable = keyof typeof EXPORT_TABLES;
@@ -149,6 +177,9 @@ export type AxiisExport = {
   itemTags: z.output<typeof itemTagRow>[];
   /** Empty when the account has no templates table yet (migration 0019). */
   templates: z.output<typeof templateRow>[];
+  /** Empty when the account has no goals tables yet (migration 0025). */
+  goals: z.output<typeof goalRow>[];
+  goalItems: z.output<typeof goalItemRow>[];
 };
 
 /** Each table's key in the document and its row parser, in document order. */
@@ -159,6 +190,8 @@ const SECTIONS: Record<ExportTable, { key: keyof AxiisExport; row: z.ZodType }> 
   tags: { key: "tags", row: tagRow },
   item_tags: { key: "itemTags", row: itemTagRow },
   templates: { key: "templates", row: templateRow },
+  goals: { key: "goals", row: goalRow },
+  goal_items: { key: "goalItems", row: goalItemRow },
 };
 
 /**

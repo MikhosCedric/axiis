@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { startTransition, useEffect, useOptimistic, useRef, useState } from "react";
+import { startTransition, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
 import type { AreaId, ItemType } from "@/domain/item";
 import type { ActionResult } from "@/features/today/commands";
 import { Picker, type PickerAction } from "@/components/picker";
@@ -121,6 +121,7 @@ export function DetailSheet({
   actions,
   linkedNotes = [],
   backlinks = [],
+  goalSlot = null,
 }: {
   view: DetailView;
   actions: DetailActions;
@@ -128,6 +129,8 @@ export function DetailSheet({
   linkedNotes?: ConnectedRow[];
   /** Live notes and items linking to this one: "Linked from". */
   backlinks?: ConnectedRow[];
+  /** The Goal chip, drawn by the server where the account has goals; null leaves it out. */
+  goalSlot?: ReactNode;
 }) {
   const clock = useClock();
   const router = useRouter();
@@ -375,6 +378,7 @@ export function DetailSheet({
           onChange={changeArea}
           actions={areaActions}
         />
+        {goalSlot}
       </div>
 
       {isSeries && (
