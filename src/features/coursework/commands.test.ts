@@ -5,6 +5,7 @@ import { memoryCountdownStore } from "@/features/countdowns/store";
 import { area, fakeRepo, makeItem } from "@/features/today/test-support";
 import { addClass, saveBreaks, saveTerm, updateClass } from "@/features/timetable/commands";
 import { WORK_MAX } from "@/features/timetable/model";
+import { CLASSES_BYTES_MAX, classesBytes } from "./model";
 import { fakeTimetableRepo } from "@/lib/timetable/fake";
 import { addClassStep, classFieldFor, linkToClass, loadClassPage, setExam, unlinkFromClass } from "./commands";
 import { countdownPins } from "./pins";
@@ -201,5 +202,65 @@ describe("the detail panel's class row", () => {
     const essay = makeItem({ title: "Essay" });
     items.items.push(essay);
     expect(await classFieldFor(items.repo, fakeTimetableRepo().repo, essay.id, TZ)).toBeNull();
+  });
+});
+
+describe("writes that overlap", () => {
+  it("keeps a link made while a class is being edited", async () => {
+    const w = await world();
+    const essay = await w.task("Essay");
+    const [edited, linked] = await Promise.all([
+      updateClass(w.repo, w.tt.repo, w.mathsId, { ...maths, room: "C3" }, TZ),
+      linkToClass(w.repo, w.tt.repo, essay.id, w.mathsId, TZ),
+    ]);
+    expect([edited, linked]).toEqual([{ ok: true }, { ok: true }]);
+    const after = w.tt.box.row!.classes.find((c) => c.id === w.mathsId)!;
+    expect(after.room).toBe("C3");
+    expect(after.work?.map((l) => l.id)).toEqual([essay.id]);
+  });
+
+  it("keeps a link made while a class is being added", async () => {
+    const w = await world();
+    const essay = await w.task("Essay");
+    const art = { name: "Art", days: ["TH"], start: 780, length: 60, room: "", areaId: null };
+    const [added, linked] = await Promise.all([addClass(w.repo, w.tt.repo, art, TZ), linkToClass(w.repo, w.tt.repo, essay.id, w.historyId, TZ)]);
+    expect([added, linked]).toEqual([{ ok: true }, { ok: true }]);
+    expect(w.tt.box.row!.classes).toHaveLength(3);
+    expect(w.tt.box.row!.classes.find((c) => c.id === w.historyId)!.work?.map((l) => l.id)).toEqual([essay.id]);
+  });
+});
+
+describe("the size the database stores", () => {
+  /** Fills Maths with links until the class list is within `room` bytes of what migration 0023 takes. */
+  function fill(w: Awaited<ReturnType<typeof world>>, room: number) {
+    const row = w.tt.box.row!;
+    const work: { id: ItemId }[] = [];
+    const classes = () => row.classes.map((c) => (c.id === w.mathsId ? { ...c, work } : c));
+    while (classesBytes(classes()) < CLASSES_BYTES_MAX - room) work.push({ id: crypto.randomUUID() as ItemId });
+    work.pop();
+    w.tt.box.row = { ...row, classes: classes() };
+  }
+
+  const liveEvents = async (w: Awaited<ReturnType<typeof world>>) => (await w.repo.listSeries()).length;
+
+  it("refuses a class the list has no room for, before making its event", async () => {
+    const w = await world();
+    fill(w, 60);
+    const events = await liveEvents(w);
+    const art = { name: "Art", days: ["TH"], start: 780, length: 60, room: "A room with a long name here", areaId: null };
+    const result = await addClass(w.repo, w.tt.repo, art, TZ);
+    expect(result.ok).toBe(false);
+    expect(await liveEvents(w)).toBe(events);
+    expect(w.tt.box.row!.classes).toHaveLength(2);
+  });
+
+  it("refuses a longer room the list has no room for, before changing the class", async () => {
+    const w = await world();
+    fill(w, 20);
+    const before = (await w.repo.get(w.mathsId as ItemId))!.title;
+    const result = await updateClass(w.repo, w.tt.repo, w.mathsId, { ...maths, name: "Further maths", room: "The long lecture theatre, east" }, TZ);
+    expect(result.ok).toBe(false);
+    expect((await w.repo.get(w.mathsId as ItemId))!.title).toBe(before);
+    expect(classesBytes(w.tt.box.row!.classes)).toBeLessThanOrEqual(CLASSES_BYTES_MAX);
   });
 });
