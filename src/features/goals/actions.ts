@@ -5,7 +5,22 @@ import { getNow, getTimeZone } from "@/features/day/server";
 import type { ActionResult } from "@/features/today/commands";
 import { getGoalsRepo } from "@/lib/goals";
 import { getItemsRepo } from "@/lib/items";
-import { addStep, createGoal, linkToGoal, setGoalArchived, setGoalCompleted, unlinkFromGoal, updateGoal, type GoalResult, type StepResult } from "./commands";
+import {
+  addStep,
+  createGoal,
+  currentGoal,
+  deleteGoal,
+  linkToGoal,
+  restoreGoal,
+  setGoalArchived,
+  setGoalCompleted,
+  unlinkFromGoal,
+  updateGoal,
+  type DeletedGoal,
+  type DeleteGoalResult,
+  type GoalResult,
+  type StepResult,
+} from "./commands";
 
 // The repos are bound to the signed-in user's session and RLS scopes every write, so ids from the client can
 // only reach the caller's own rows. Inputs arrive untyped and are parsed by the commands.
@@ -42,4 +57,21 @@ export async function unlinkFromGoalAction(keys: string[]): Promise<ActionResult
 
 export async function addStepAction(goalId: string, text: string): Promise<StepResult> {
   return refreshed(await addStep(await getGoalsRepo(), await getItemsRepo(), goalId, text, await getNow(), await getTimeZone()));
+}
+
+/**
+ * Not refreshed here: the page it is asked from is the goal's own, which would redraw as "not here" before it
+ * moves to Goals. The page goes to Goals and refreshes from there.
+ */
+export async function deleteGoalAction(id: string): Promise<DeleteGoalResult> {
+  return deleteGoal(await getGoalsRepo(), id);
+}
+
+export async function restoreGoalAction(deleted: DeletedGoal): Promise<GoalResult> {
+  return refreshed(await restoreGoal(await getGoalsRepo(), await getItemsRepo(), deleted));
+}
+
+/** The goal an item is in, by its key, with its name; null when it is in none or goals are not there. */
+export async function currentGoalAction(key: string): Promise<{ id: string; title: string } | null> {
+  return currentGoal(await getGoalsRepo(), await getItemsRepo(), key, await getTimeZone());
 }

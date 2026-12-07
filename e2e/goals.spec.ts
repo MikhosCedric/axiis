@@ -87,6 +87,84 @@ signedIn.describe("goals", () => {
     await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" }).getByText(/Completed/)).toBeVisible();
   });
 
+  signedIn("a row's menu puts an item in a goal from the keyboard, with Undo, and offers nothing while there are no goals", async ({ page }) => {
+    const passport = () => main(page).getByRole("button", { name: /^Renew passport/ });
+    // No goals yet: the menu has no Add to goal.
+    await page.goto("/inbox");
+    await hydrated(page);
+    await passport().click({ button: "right" });
+    const menu = page.getByRole("menu", { name: "Actions for Renew passport" });
+    await expect(menu.getByRole("menuitem", { name: "Duplicate" })).toBeVisible();
+    await expect(menu.getByRole("menuitem", { name: "Add to goal…" })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await page.goto("/goals");
+    await hydrated(page);
+    await main(page).getByRole("textbox", { name: "New goal" }).fill("Finish thesis");
+    await main(page).getByRole("button", { name: "Add goal" }).click();
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" })).toBeVisible();
+
+    await page.goto("/inbox");
+    await hydrated(page);
+    await passport().focus();
+    await page.keyboard.press(".");
+    await page.getByRole("menuitem", { name: "Add to goal…" }).focus();
+    await page.keyboard.press("Enter");
+    const goals = page.getByRole("menu", { name: "Goal for Renew passport" });
+    await expect(goals.getByRole("menuitemradio")).toHaveText(["No goal", "Finish thesis"]);
+    await expect(goals.getByRole("menuitemradio", { name: "No goal" })).toHaveAttribute("aria-checked", "true");
+    await expect(goals.getByRole("menuitemradio", { name: "No goal" })).toBeFocused();
+    expect(await axe(page)).toEqual([]);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("status").filter({ hasText: "Renew passport is part of Finish thesis now." })).toBeVisible();
+
+    // Opened again, it shows the goal it is in.
+    await passport().click({ button: "right" });
+    await page.getByRole("menuitem", { name: "Add to goal…" }).click();
+    await expect(goals.getByRole("menuitemradio", { name: "Finish thesis" })).toHaveAttribute("aria-checked", "true");
+    await page.keyboard.press("Escape");
+
+    // Undo takes it back out.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Renew passport is back as it was." })).toBeVisible();
+    await page.goto("/goals");
+    await hydrated(page);
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" }).getByText("Nothing linked yet")).toBeVisible();
+  });
+
+  signedIn("delete a goal from its page: it says the items stay, goes back to Goals, and Undo brings goal and links back", async ({ page }) => {
+    await page.goto("/goals");
+    await hydrated(page);
+    await main(page).getByRole("textbox", { name: "New goal" }).fill("Finish thesis");
+    await main(page).getByRole("button", { name: "Add goal" }).click();
+    await main(page).getByRole("link", { name: "Finish thesis" }).click();
+    await main(page).getByLabel("Next step").fill("Draft chapter 2");
+    await main(page).getByRole("button", { name: "Add", exact: true }).click();
+    await expect(main(page).getByText("0 of 1 done")).toBeVisible();
+
+    // Asking first, with No focused so a stray Enter keeps it.
+    await main(page).getByRole("button", { name: "Delete goal" }).click();
+    const ask = main(page).getByRole("group", { name: /^Delete this goal\?/ });
+    await expect(ask).toContainText("Its items stay in your lists; only the goal goes.");
+    await expect(ask.getByRole("button", { name: "No" })).toBeFocused();
+    expect(await axe(page)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(main(page).getByRole("button", { name: "Delete goal" })).toBeFocused();
+
+    await main(page).getByRole("button", { name: "Delete goal" }).click();
+    await main(page).getByRole("button", { name: "Yes" }).click();
+    await expect(page).toHaveURL(/\/goals$/);
+    await expect(page.getByRole("status").filter({ hasText: "Finish thesis is deleted. Its items stay in your lists." })).toBeVisible();
+    await expect(main(page).getByRole("listitem").filter({ hasText: "Finish thesis" })).toHaveCount(0);
+
+    // Undo: the goal is back with its link, so its progress reads as before.
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Finish thesis is back." })).toBeVisible();
+    const row = main(page).getByRole("listitem").filter({ hasText: "Finish thesis" });
+    await expect(row.getByText("0 of 1 done")).toBeVisible();
+  });
+
   signedIn("the Goals page and a goal fit a phone and read without exclamation or guilt", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 760 });
     await page.goto("/goals");

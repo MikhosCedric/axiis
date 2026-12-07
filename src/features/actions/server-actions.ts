@@ -9,6 +9,7 @@ import { setDoneAction } from "@/features/today/actions";
 import { duplicateItemAction, itemsTextAction, restoreItemsAction, setDuesAction, tagChoicesAction } from "./actions";
 import { setCountdownAction } from "@/features/countdowns/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
+import { currentGoalAction, linkToGoalAction, unlinkFromGoalAction } from "@/features/goals/actions";
 import type { QuickActions } from "./context";
 
 export const serverActions: QuickActions = {
@@ -33,4 +34,7 @@ export const serverActions: QuickActions = {
   setDues: setDuesAction,
   saveTemplate: saveTemplateAction,
   setCountdown: setCountdownAction,
+  currentGoal: currentGoalAction,
+  linkGoal: linkToGoalAction,
+  unlinkGoal: unlinkFromGoalAction,
 };

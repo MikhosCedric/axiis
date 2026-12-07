@@ -27,4 +27,10 @@ export interface GoalsRepo {
   link(goalId: GoalId, itemIds: readonly ItemId[]): Promise<void>;
   /** Takes items out of whatever goal they are in. One in none counts as out. */
   unlink(itemIds: readonly ItemId[]): Promise<void>;
+  /** Every item id linked to the goal, whatever state the item is in, so a delete can be undone. */
+  linkedIds(goalId: GoalId): Promise<ItemId[]>;
+  /** Deletes the goal row; its links go with it (a cascade) and its items stay. */
+  remove(id: GoalId): Promise<void>;
+  /** Puts a deleted goal back under its own id, with its stamps. The database sets a new creation time. */
+  restore(goal: Goal): Promise<Goal>;
 }
