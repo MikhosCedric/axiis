@@ -102,7 +102,7 @@ export function breakProblem(b: Break): string | null {
   return null;
 }
 
-/** Breaks in date order, the ones that touch merged is left to the person: each is its own named row. */
+/** Breaks in date order. Overlapping ones are kept as they are, each its own named row. */
 export const sortedBreaks = (breaks: readonly Break[]): Break[] => [...breaks].sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 
 /** Plain words for what is wrong with a class, or null. */
