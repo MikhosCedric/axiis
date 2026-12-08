@@ -11,7 +11,11 @@ const now = new Date("2026-12-07T09:00:00Z");
 function setup() {
   const work = area("Work");
   const items = fakeRepo([], [work]);
-  const goals = fakeGoalsRepo({ facts: (id) => { const item = items.items.find((i) => i.id === id); return item ? { item, archived: items.archived.has(id) } : null; } });
+  const goals = fakeGoalsRepo({
+    facts: (id) => { const item = items.items.find((i) => i.id === id); return item ? { item, archived: items.archived.has(id) } : null; },
+    // Soft-deleted items are still stored; a purged one is gone.
+    exists: (id) => items.items.some((i) => i.id === id) || items.trash.some((i) => i.id === id),
+  });
   return { items, goals, work };
 }
 
@@ -200,6 +204,33 @@ describe("deleteGoal and restoreGoal", () => {
     // Twice changes nothing.
     expect(await restoreGoal(s.goals.repo, s.items.repo, gone.deleted)).toEqual({ ok: true, id: g });
     expect(s.goals.rows).toHaveLength(1);
+  });
+
+  it("relinks every item still stored when one was purged from the Bin in between", async () => {
+    const s = setup();
+    const [a, b, c] = ["Chapter 1", "Chapter 2", "Chapter 3"].map((title) => makeItem({ title }));
+    s.items.items.push(a, b, c);
+    const g = await oneGoal(s);
+    await linkToGoal(s.goals.repo, s.items.repo, g, [a.id, b.id, c.id], TZ);
+    const gone = await deleteGoal(s.goals.repo, g);
+    if (!gone.ok) throw new Error(gone.error);
+    await s.items.repo.softDelete(b.id);
+    s.items.trash.splice(s.items.trash.findIndex((i) => i.id === b.id), 1);
+    expect(await restoreGoal(s.goals.repo, s.items.repo, gone.deleted)).toEqual({ ok: true, id: g });
+    expect((await s.goals.repo.linkedIds(g)).sort()).toEqual([a.id, c.id].sort());
+  });
+
+  it("keeps a soft-deleted item in the goal on Undo, so restoring it from the Bin restores the link", async () => {
+    const s = setup();
+    const a = makeItem({ title: "Chapter 1" });
+    s.items.items.push(a);
+    const g = await oneGoal(s);
+    await linkToGoal(s.goals.repo, s.items.repo, g, [a.id], TZ);
+    const gone = await deleteGoal(s.goals.repo, g);
+    if (!gone.ok) throw new Error(gone.error);
+    await s.items.repo.softDelete(a.id);
+    expect(await restoreGoal(s.goals.repo, s.items.repo, gone.deleted)).toEqual({ ok: true, id: g });
+    expect(await s.goals.repo.linkedIds(g)).toEqual([a.id]);
   });
 
   it("leaves an item in the goal it was moved to since, and drops an area deleted meanwhile", async () => {

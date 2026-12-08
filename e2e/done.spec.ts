@@ -100,10 +100,11 @@ signedIn.describe("Done", () => {
     const plan = page.getByRole("button", { name: "Plan the rest of today for tomorrow" });
     await expect(plan).toBeVisible();
     await plan.click();
-    // Send the invoice, Groceries and, before 18:00, Call the plumber (timed 18:00 today): the events, the live block and
-    // what is done stay. The busy account is seeded around the real now, and CI runs in UTC, so the count follows the hour.
+    // Send the invoice, Groceries and Call the plumber (timed 18:00-18:15 today), except during 18:00-18:15, while Call the
+    // plumber is live: the events, the live block and what is done stay. The busy account is seeded around the real now,
+    // and CI runs in UTC, so the count follows the hour.
     const hhmm = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: zone }).format(new Date()).replace(":", ""));
-    const planned = hhmm < 1800 ? 3 : 2;
+    const planned = hhmm >= 1800 && hhmm < 1815 ? 2 : 3;
     await expect(page.getByText(`${planned} things are planned for tomorrow.`)).toBeVisible();
     await expect(plan).toHaveCount(0);
     await expect(page.getByRole("checkbox", { name: "Done: Send the invoice" })).toHaveCount(0);

@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import { TZ_COOKIE } from "@/components/shell/cookies";
-import { EXPORT_TABLES, exportChunks, exportFilename, missingArchive, missingEstimateColumn, withoutArchive, withoutEstimate, type ExportUser, type PageReader } from "@/features/account/export";
+import { EXPORT_TABLES, exportChunks, exportFilename, missingArchive, missingCountdownPin, missingEstimateColumn, withoutArchive, withoutCountdownPin, withoutEstimate, type ExportUser, type PageReader } from "@/features/account/export";
 import { resolveTimeZone, toLocalDate } from "@/lib/dates";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
 import { createClient } from "@/lib/supabase/server";
@@ -24,12 +24,14 @@ async function signedInSource(): Promise<{ user: ExportUser; read: PageReader } 
   const createdAt = (await supabase.auth.getUser().catch(() => null))?.data.user?.created_at ?? null;
 
   // Until migration 0018 is applied items have no estimate column, and until 0020 areas and items have no
-  // archive column; the export then reads without whichever is missing.
+  // archive column, and until 0024 no countdown pin column; the export then reads without whichever is missing.
   let estimates = true;
   let archive = true;
+  let pins = true;
   const page = (table: keyof typeof EXPORT_TABLES, from: number, to: number) => {
     const { columns, orderBy } = EXPORT_TABLES[table];
-    const named = estimates ? columns : withoutEstimate(columns);
+    const pinned = pins ? columns : withoutCountdownPin(columns);
+    const named = estimates ? pinned : withoutEstimate(pinned);
     let query = supabase.from(table).select(archive ? named : withoutArchive(named));
     for (const column of orderBy) query = query.order(column);
     return query.range(from, to);
@@ -37,8 +39,9 @@ async function signedInSource(): Promise<{ user: ExportUser; read: PageReader } 
   const read: PageReader = async (table, from, to) => {
     let { data: rows, error } = await page(table, from, to);
     // Each missing column costs one more try, at most once each.
-    for (let tries = 0; tries < 2 && error; tries++) {
+    for (let tries = 0; tries < 3 && error; tries++) {
       if (estimates && missingEstimateColumn(error)) estimates = false;
+      else if (pins && missingCountdownPin(error)) pins = false;
       else if (archive && missingArchive(error)) archive = false;
       else break;
       ({ data: rows, error } = await page(table, from, to));

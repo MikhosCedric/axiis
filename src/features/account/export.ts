@@ -50,6 +50,8 @@ const itemRow = z
     original_on: z.string().nullable(),
     // Missing when migration 0018 is not applied: the export then reads without it.
     estimate_minutes: z.number().nullable().optional(),
+    // Missing when migration 0024 is not applied (`withoutCountdownPin`). When the item was pinned as a countdown.
+    countdown_pinned_at: optionalTimestamp.optional(),
     completed_at: optionalTimestamp,
     created_at: timestamp,
     updated_at: timestamp,
@@ -73,6 +75,7 @@ const itemRow = z
     seriesId: r.series_id,
     originalOn: r.original_on,
     estimateMinutes: r.estimate_minutes ?? null,
+    countdownPinnedAt: r.countdown_pinned_at ?? null,
     completedAt: r.completed_at,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
@@ -135,7 +138,7 @@ export const EXPORT_TABLES = {
   areas: { columns: "id,name,position,color,created_at,updated_at,deleted_at,archived_at", orderBy: ["id"] },
   items: {
     columns:
-      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,estimate_minutes,completed_at,created_at,updated_at,deleted_at,archived_at",
+      "id,type,title,body,status,area_id,parent_id,position,start_at,end_at,scheduled_on,due_on,rrule,series_id,original_on,estimate_minutes,countdown_pinned_at,completed_at,created_at,updated_at,deleted_at,archived_at",
     orderBy: ["id"],
   },
   links: { columns: "id,from_id,to_id,kind,created_at,updated_at", orderBy: ["id"] },
@@ -164,6 +167,13 @@ export function withoutEstimate(columns: string): string {
 export function missingEstimateColumn(error: { code?: string; message?: string } | null): boolean {
   return !!error && (error.code === "42703" || error.code === "PGRST204") && (error.message ?? "").includes("estimate_minutes");
 }
+/** A table's columns without migration 0024's `countdown_pinned_at`, for a database that does not have it yet. */
+export const withoutCountdownPin = (columns: string) => columns.replace(",countdown_pinned_at", "");
+
+/** True for the error a read naming `countdown_pinned_at` gets before migration 0024 is applied. */
+export const missingCountdownPin = (error: { code?: string; message?: string } | null) =>
+  !!error && (error.code === "42703" || error.code === "PGRST204") && (error.message ?? "").includes("countdown_pinned_at");
+
 const EXPORT_TABLE_NAMES = Object.keys(EXPORT_TABLES) as ExportTable[];
 
 /** Reads rows `[from, to]` inclusive, in the table's `orderBy` order. */

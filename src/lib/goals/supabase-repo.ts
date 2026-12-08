@@ -162,6 +162,13 @@ export class SupabaseGoalsRepo implements GoalsRepo {
     unwrap("unlink", result, () => undefined);
   }
 
+  async storedItems(itemIds: readonly ItemId[]): Promise<ItemId[]> {
+    if (itemIds.length === 0) return [];
+    // No `deleted_at` filter: a soft-deleted item can still be linked.
+    const result = await this.db.from("items").select("id").in("id", [...itemIds]);
+    return unwrap("storedItems", result, (raw) => z.array(z.object({ id: z.uuid() })).parse(raw).map((r) => r.id as ItemId));
+  }
+
   async linkedIds(goalId: GoalId): Promise<ItemId[]> {
     const result = await this.db.from("goal_items").select("item_id").eq("goal_id", goalId).limit(GOAL_LINKS_PER_USER);
     return unwrap("linkedIds", result, (raw) => z.array(z.object({ item_id: z.uuid() })).parse(raw).map((r) => r.item_id as ItemId));
