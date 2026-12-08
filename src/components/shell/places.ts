@@ -7,12 +7,13 @@ import { LISTS_PATH } from "@/features/lists/model";
 import { MONTH_PATH } from "@/features/month/model";
 import { REVIEW_PATH } from "@/features/review/model";
 import { TAGS_PATH } from "@/features/tags/model";
+import { YEAR_PATH } from "@/features/year/model";
 
 /** The side panel's headings, in the order they stand (ADR-0004). */
 export const PLACE_GROUPS = ["Calendar", "Tasks", "Library"] as const;
 export type PlaceGroup = (typeof PLACE_GROUPS)[number];
 
-export type PlaceId = "today" | "week" | "month" | "due" | "countdowns" | "inbox" | "lists" | "goals" | "notes" | "tags" | "timetable" | "done" | "review" | "search" | "settings";
+export type PlaceId = "today" | "week" | "month" | "year" | "due" | "countdowns" | "inbox" | "lists" | "goals" | "notes" | "tags" | "timetable" | "done" | "review" | "search" | "settings";
 
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
@@ -23,13 +24,13 @@ export type Place = {
   id: PlaceId;
   label: string;
   /**
-   * The name in the side panel and the phone bar, where it differs. The three calendar places are
-   * the only switch between the day, the week and the month there, so Today is called Day: from a
+   * The name in the side panel and the phone bar, where it differs. The calendar places are the
+   * only switch between the day, the week, the month and the year there, so Today is called Day: from a
    * calendar view it opens the day that view is about, not always today.
    */
   navLabel?: string;
   /** The calendar span this place shows, and the key that switches to it from another calendar view. */
-  span?: { is: "day" | "week" | "month"; key: string };
+  span?: { is: "day" | "week" | "month" | "year"; key: string };
   href: string;
   /** What the place holds, in a few plain words: the panel's tooltip, the More sheet's second line, the palette's aside. */
   hint: string;
@@ -85,6 +86,18 @@ export const PLACES: readonly Place[] = [
     go: "m",
     also: ["calendar"],
     here: under(MONTH_PATH),
+  },
+  {
+    id: "year",
+    label: "Year",
+    span: { is: "year", key: "y" },
+    href: YEAR_PATH,
+    hint: "Twelve months, how full each day is",
+    group: "Calendar",
+    tab: false,
+    go: "y",
+    also: ["annual", "twelve months"],
+    here: at(YEAR_PATH),
   },
   {
     id: "inbox",

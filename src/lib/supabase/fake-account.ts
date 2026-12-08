@@ -9,8 +9,7 @@ import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
-import { fakeTimetableRepo } from "@/lib/timetable/fake";
-import {
+import { fakeTimetableRepo } from "@/lib/timetable/fake";import {
   addDays,
   instantAt,
   localMinutes,
@@ -132,6 +131,31 @@ function countdownsFixtures(now: Date): Item[] {
     }),
     make(3, { title: "Read a paper" }),
     make(4, { type: "note", title: "Reading list" }),
+  ];
+}
+
+/** The year the Year test opens: this one, in the machine's own zone, which the browser takes too. */
+function yearOfNow(now: Date): string {
+  return toLocalDate(now, Intl.DateTimeFormat().resolvedOptions().timeZone).slice(0, 4);
+}
+
+/**
+ * For the Year test, in this year: three items on 10 March (one done), six on 11 March, one done on 12 March, and a
+ * task due today with no day (the test pins it as a countdown). The term and a goal are seeded too.
+ */
+function yearFixtures(now: Date): Item[] {
+  const y = yearOfNow(now);
+  const make = (n: number, over: Partial<Item>) => makeItem({ id: id(600 + n), createdAt: created, updatedAt: created, ...over });
+  const on = (md: string) => ({ kind: "day", on: `${y}-${md}` as LocalDate }) as const;
+  const done = { status: "done", completedAt: created } as const;
+  return [
+    make(1, { title: "Seed order", schedule: on("03-10") }),
+    make(2, { title: "Pay the rent", schedule: on("03-10"), ...done }),
+    make(3, { title: "Call the plumber", schedule: on("03-10") }),
+    ...Array.from({ length: 6 }, (_, i) => make(10 + i, { title: `Busy day ${i + 1}`, schedule: on("03-11") })),
+    make(20, { title: "Return the library books", schedule: on("03-12"), ...done }),
+    // Due today, the one day of this year a new pin is always ahead of.
+    make(30, { title: "Chemistry exam", dueOn: toLocalDate(now, Intl.DateTimeFormat().resolvedOptions().timeZone) }),
   ];
 }
 
@@ -554,7 +578,8 @@ export type FakeAccountKind =
   | "countdowns"
   | "pickers"
   | "timetable"
-  | "coursework";
+  | "coursework"
+  | "year";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -616,7 +641,9 @@ function createAccount(kind: FakeAccountKind) {
                       ? habitsFixtures(new Date())
                       : kind === "countdowns"
                         ? countdownsFixtures(new Date())
-                        : [];
+                        : kind === "year"
+                          ? yearFixtures(new Date())
+                          : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
   fake.repo.listAreaSets = async () => ({
@@ -641,7 +668,18 @@ function createAccount(kind: FakeAccountKind) {
       notesStore.bodyText.set(i.id, bodyText(i.body as DocNode | null));
 
   const templates = fakeTemplatesRepo();
-  const timetable = fakeTimetableRepo();
+  const y = yearOfNow(new Date());
+  const timetable = fakeTimetableRepo(
+    kind === "year"
+      ? {
+          seed: {
+            term: { start: `${y}-01-11` as LocalDate, end: `${y}-07-16` as LocalDate },
+            breaks: [{ from: `${y}-02-15` as LocalDate, to: `${y}-02-19` as LocalDate, name: "Half term" }],
+            classes: [],
+          },
+        }
+      : {},
+  );
   const goals = fakeGoalsRepo({
     facts: (itemId) => {
       const item = items.find((i) => i.id === itemId);
@@ -649,6 +687,11 @@ function createAccount(kind: FakeAccountKind) {
     },
     exists: (itemId) => items.some((i) => i.id === itemId) || fake.trash.some((i) => i.id === itemId),
   });
+  if (kind === "year") {
+    // In memory, done before any page asks. The countdown is pinned by the test itself, through the detail panel:
+    // the pin store is held per module, which a route bundle may not share with this one.
+    void goals.repo.create({ title: "Finish the thesis", targetOn: `${y}-09-30` as LocalDate, areaId: null });
+  }
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
