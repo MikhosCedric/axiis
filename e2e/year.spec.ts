@@ -126,8 +126,11 @@ signedIn.describe("year", () => {
     await expect(page.getByRole("link", { name: monthOf(today), exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(day(page, today)).toBeFocused();
-    // Every other month name stays reachable: move into that month, and its name is the stop before the day.
-    await page.keyboard.press("PageDown");
+    // Every other month name stays reachable: move into the next (or, in December, the last) month, and its name is the stop before the day.
+    // The year streams in after the page reports hydrated: wait for React to own the day before pressing its keys.
+    await expect.poll(() => day(page, today).evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
+    await page.keyboard.press(today.slice(5, 7) === "12" ? "PageUp" : "PageDown");
+    await expect(day(page, today)).not.toBeFocused();
     const next = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.date!);
     await page.keyboard.press("Shift+Tab");
     await expect(page.getByRole("link", { name: monthOf(next), exact: true })).toBeFocused();
@@ -141,9 +144,14 @@ signedIn.describe("year", () => {
       await page.goto("/year");
       await hydrated(page);
       const cell = day(page, today);
+      // The year streams in after the page reports hydrated: wait for React to own the day before pressing keys.
+      await expect.poll(() => cell.evaluate((el) => Object.keys(el).some((k) => k.startsWith("__reactProps")))).toBe(true);
       await cell.focus();
-      await page.keyboard.press("ArrowRight");
-      await page.keyboard.press("ArrowLeft");
+      // Step away and back by keyboard, so focus is keyboard focus (`:focus-visible`), waiting for each move to land.
+      const [away, back] = today.endsWith("-12-31") ? ["ArrowLeft", "ArrowRight"] : ["ArrowRight", "ArrowLeft"];
+      await page.keyboard.press(away);
+      await expect(cell).not.toBeFocused();
+      await page.keyboard.press(back);
       await expect(cell).toBeFocused();
       const look = await cell.evaluate((a) => {
         const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim();
