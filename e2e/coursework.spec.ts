@@ -21,21 +21,21 @@ async function axe(page: Page) {
 }
 
 /** A term that runs from this week for twelve weeks, so the class always has a next session. */
-async function setUpMaths(page: Page) {
+async function setUpMaths(page: Page, name = "Maths") {
   await page.goto("/timetable");
   await hydrated(page);
   // The page suggests a term starting on the next Monday; keep it.
   await page.getByRole("button", { name: "Set term" }).click();
   await page.getByRole("button", { name: "Add a class" }).click();
   const form = page.getByRole("form", { name: "New class" });
-  await form.getByLabel("Class", { exact: true }).fill("Maths");
+  await form.getByLabel("Class", { exact: true }).fill(name);
   await form.getByLabel("Room (optional)").fill("B12");
   await form.getByRole("button", { name: "Monday" }).click();
   await form.getByLabel("Starts").fill("09:00");
   await form.getByLabel("Ends").fill("10:00");
   await form.getByRole("button", { name: "Add class" }).click();
-  await page.getByRole("link", { name: "Maths" }).click();
-  await expect(page.getByRole("heading", { name: "Maths", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name }).click();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await hydrated(page);
 }
 
@@ -99,5 +99,19 @@ signedIn.describe("coursework", () => {
     await details.getByRole("link", { name: "Open the class" }).click();
     await expect(page.getByRole("heading", { name: "Maths", level: 1 })).toBeVisible();
     await expect(page.getByRole("region", { name: "Open coursework" }).getByRole("button", { name: "Read chapter 2", exact: true })).toBeVisible();
+  });
+
+  signedIn("a long class name stays inside the details panel", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const name = "Advanced Organic Chemistry and Molecular Spectroscopy";
+    await setUpMaths(page, name);
+    await page.getByLabel("Next step").fill("Problem set 1");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("region", { name: "Open coursework" }).getByRole("button", { name: "Problem set 1", exact: true }).click();
+    const details = page.getByRole("complementary");
+    await expect(details.getByRole("button", { name: `Class: ${name}` })).toBeVisible();
+    // The chip truncates the name. It used to widen the chip row, so the panel ran past the window and hid Close.
+    expect(await details.evaluate((el) => el.firstElementChild!.scrollWidth - el.firstElementChild!.clientWidth)).toBeLessThanOrEqual(1);
+    await expect(details.getByRole("link", { name: "Close details" })).toBeInViewport({ ratio: 1 });
   });
 });

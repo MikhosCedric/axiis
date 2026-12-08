@@ -61,6 +61,10 @@ signedIn.describe("countdowns", () => {
     await expect(rows.nth(1)).toContainText("Chemistry exam");
     await expect(rows.nth(1)).toContainText("12 days left");
     expect(await axe(page)).toEqual([]);
+    // Neither item has a coloured area, so no empty dot column pushes the titles in from the heading.
+    const headingX = (await strip(page).getByRole("heading", { name: "Countdowns" }).boundingBox())!.x;
+    const titleX = (await rows.nth(0).getByRole("button").boundingBox())!.x;
+    expect(Math.abs(titleX - headingX)).toBeLessThanOrEqual(1);
 
     // A row opens the item in the detail panel.
     await rows.nth(1).getByRole("button").click();
