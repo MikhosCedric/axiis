@@ -39,6 +39,13 @@ signedIn.describe("the saved-pages worker", () => {
       .toEqual([]);
   });
 
+  signedIn("keeps the Year, Goals, Countdowns and Timetable pages it is shown", async ({ page }) => {
+    for (const path of ["/year", "/goals", "/countdowns", "/timetable"]) await visit(page, path);
+    await expect
+      .poll(() => saved(page), { timeout: 15000 })
+      .toEqual(expect.arrayContaining(["/year", "/goals", "/countdowns", "/timetable"]));
+  });
+
   signedIn("a copy older than seven days is removed on the next save", async ({ page }) => {
     await visit(page, "/inbox");
     await expect.poll(() => saved(page), { timeout: 15000 }).toContain("/inbox");
