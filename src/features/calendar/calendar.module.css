@@ -236,7 +236,7 @@
 .chip {
   position: relative;
   height: 24px;
-  margin-bottom: 3px;
+  margin-bottom: var(--chip-gap);
 }
 
 .plain {
@@ -257,7 +257,7 @@
   display: flex;
   align-items: flex-start;
   width: 100%;
-  padding: 3px 6px 3px 25px;
+  padding: var(--block-y) 6px var(--block-y) 25px;
   border-radius: inherit;
   text-align: left;
   font-size: 12.5px;

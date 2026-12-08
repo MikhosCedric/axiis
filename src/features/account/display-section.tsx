@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState, useSyncExternalStore } from "react";
 import {
   CLOCK_COOKIE,
   CLOCK_SETTINGS,
@@ -18,6 +18,16 @@ import {
   type Density,
   type Theme,
 } from "@/components/shell/cookies";
+import {
+  ACCENTS,
+  PAPERS,
+  readAccent,
+  readPaper,
+  saveAccent,
+  savePaper,
+  type Accent,
+  type Paper,
+} from "@/components/shell/appearance";
 import { saveDensity, saveWeekStart } from "@/components/shell/prefs";
 import { applyTheme, useTheme } from "@/components/shell/theme-toggle";
 import { deviceClock, type Clock } from "@/lib/clock";
@@ -87,6 +97,68 @@ function Choice<T extends string>({
   );
 }
 
+const ACCENT_LABEL: Record<Accent, { name: string }> = {
+  verdigris: { name: "Verdigris" },
+  cobalt: { name: "Cobalt" },
+  violet: { name: "Violet" },
+  magenta: { name: "Magenta" },
+};
+
+const PAPER_LABEL: Record<Paper, { name: string }> = {
+  chalk: { name: "Chalk" },
+  cream: { name: "Cream" },
+  grey: { name: "Grey" },
+};
+
+function subscribeAppearance(onChange: () => void) {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-accent", "data-paper"] });
+  return () => observer.disconnect();
+}
+
+/** The accent or paper on this page now, kept current when Reset or another tab's choice changes it. */
+function useAppearance<T>(read: (value: string | undefined) => T, attr: "accent" | "paper", initial: T): T {
+  return useSyncExternalStore(
+    subscribeAppearance,
+    () => read(document.documentElement.getAttribute(`data-${attr}`) ?? undefined),
+    () => initial,
+  );
+}
+
+/**
+ * The accents as a native radio group, like the area colour picker: arrow keys move and choose, Tab leaves. Each
+ * swatch is drawn from its own token; the chosen one is ringed in Ink (selection is ink), focus keeps the global ring.
+ */
+function AccentPicker({ value, onChoose }: { value: Accent; onChoose: (next: Accent) => void }) {
+  const group = useId();
+  return (
+    <fieldset className="mt-2 flex flex-wrap items-center gap-1">
+      <legend className="sr-only">Accent</legend>
+      {ACCENTS.map((accent) => (
+        <label
+          key={accent}
+          title={ACCENT_LABEL[accent].name}
+          className="relative grid size-9 cursor-pointer place-items-center rounded-full hover:bg-hover has-checked:shadow-[inset_0_0_0_1.5px_var(--ink)] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent pointer-coarse:size-11"
+        >
+          <input
+            type="radio"
+            name={group}
+            value={accent}
+            checked={value === accent}
+            onChange={() => onChoose(accent)}
+            className="absolute inset-0 m-0 size-full cursor-pointer appearance-none rounded-full opacity-0"
+          />
+          <span className="sr-only">{ACCENT_LABEL[accent].name}</span>
+          <span aria-hidden="true" className="size-5 rounded-full" style={{ background: `var(--accent-${accent})` }} />
+        </label>
+      ))}
+      <span aria-hidden="true" className="ml-2 text-[13px] text-ink-2">
+        {ACCENT_LABEL[value].name}
+      </span>
+    </fieldset>
+  );
+}
+
 /**
  * Theme, row spacing and time format, each kept for this device in a cookie, so the first paint already has them.
  * The rail's toggle changes the same theme; this section follows it.
@@ -97,9 +169,13 @@ export function DisplaySection({
   clock,
   weekStart = 1,
   startPage = "today",
+  accent = "verdigris",
+  paper = "chalk",
 }: {
   theme: Theme;
   density: Density;
+  accent?: Accent;
+  paper?: Paper;
   clock: { setting: ClockSetting; clock: Clock };
   weekStart?: WeekStart;
   startPage?: StartPage;
@@ -107,6 +183,18 @@ export function DisplaySection({
   const router = useRouter();
   const shownTheme = useTheme(theme);
   const [shownDensity, setDensity] = useState(density);
+  const shownAccent = useAppearance(readAccent, "accent", accent);
+  const shownPaper = useAppearance(readPaper, "paper", paper);
+  const isDefault = shownAccent === "verdigris" && shownPaper === "chalk" && shownDensity === "spacious";
+
+  /** Back to Verdigris on Chalk at Spacious; the theme (light or dark) is its own choice and stays. */
+  function resetLook() {
+    saveAccent("verdigris");
+    savePaper("chalk");
+    saveDensity("spacious");
+    setDensity("spacious");
+    setSaved("Accent, paper and density are back to the defaults on this device.");
+  }
   const [shownClock, setClock] = useState(clock);
   const [shownWeekStart, setWeekStart] = useState(weekStartSetting(weekStart));
   const [shownStartPage, setStartPage] = useState(startPage);
@@ -150,8 +238,31 @@ export function DisplaySection({
         }}
       />
 
+      <h3 className="mt-6 font-medium text-ink">Accent</h3>
+      <p className="mt-1 max-w-[60ch] text-ink-2">The colour of now, focus and a drop target. Areas keep their own colours.</p>
+      <AccentPicker
+        value={shownAccent}
+        onChoose={(next) => {
+          saveAccent(next);
+          setSaved("Accent saved on this device.");
+        }}
+      />
+
+      <h3 className="mt-6 font-medium text-ink">Paper</h3>
+      <p className="mt-1 max-w-[60ch] text-ink-2">The page&apos;s tone, by day and by night.</p>
+      <Choice
+        label="Paper"
+        options={PAPERS}
+        names={PAPER_LABEL}
+        value={shownPaper}
+        onChoose={(next) => {
+          savePaper(next);
+          setSaved("Paper saved on this device.");
+        }}
+      />
+
       <h3 className="mt-6 font-medium text-ink">Density</h3>
-      <p className="mt-1 max-w-[60ch] text-ink-2">Compact tightens list rows only, not the time grid.</p>
+      <p className="mt-1 max-w-[60ch] text-ink-2">Compact tightens list rows and calendar blocks. An hour keeps its height.</p>
       <Choice
         label="Density"
         options={DENSITIES}
@@ -163,6 +274,16 @@ export function DisplaySection({
           setSaved("Density saved on this device.");
         }}
       />
+      <div className="mt-3">
+        <button
+          type="button"
+          onClick={resetLook}
+          disabled={isDefault}
+          className="rounded-lg px-2 py-1.5 -ml-2 font-medium text-ink-2 underline decoration-rule underline-offset-4 hover:bg-hover hover:text-ink active:bg-press disabled:cursor-default disabled:no-underline disabled:text-ink-3 disabled:hover:bg-transparent pointer-coarse:min-h-11"
+        >
+          Reset accent, paper and density
+        </button>
+      </div>
 
       <h3 className="mt-6 font-medium text-ink">Time format</h3>
       <p className="mt-1 max-w-[60ch] text-ink-2">How times are written. Either way can be typed.</p>

@@ -5,7 +5,8 @@ import { Bricolage_Grotesque, Hanken_Grotesk } from "next/font/google";
 import { ClockProvider } from "@/components/shell/clock-context";
 import { HydratedMark } from "@/components/shell/hydrated-mark";
 import { TitleKeeper } from "@/components/shell/title-keeper";
-import { DENSITY_COOKIE, readDensity, readWeekStart, THEME_COOKIE, WEEK_START_COOKIE } from "@/components/shell/cookies";
+import { ACCENT_COOKIE, accentAttr, appearanceScript, PAPER_COOKIE, paperAttr, readAccent, readPaper } from "@/components/shell/appearance";
+import { DENSITY_COOKIE, readDensity, readWeekStart, WEEK_START_COOKIE } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import { WeekStartProvider } from "@/components/shell/week-start-context";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
@@ -43,9 +44,9 @@ export const viewport: Viewport = {
   ],
 };
 
-// Runs before first paint so a saved theme never flashes the other one.
-// The string is a constant; no request data reaches it.
-const themeScript = `(function(){try{var m=document.cookie.match(/(?:^|; )${THEME_COOKIE}=(light|dark)(?:;|$)/);if(m)document.documentElement.setAttribute("data-theme",m[1])}catch(e){}})()`;
+// Runs before first paint so a saved theme never flashes the other one, and a page from the read cache takes
+// today's accent, paper and density. The string is a constant; no request data reaches it.
+const themeScript = appearanceScript();
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   // Reading the request's nonce also makes every page render per request, which a nonce needs.
@@ -54,11 +55,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const density = readDensity(saved.get(DENSITY_COOKIE)?.value);
   const { clock } = await getRequestClock();
   const weekStart = readWeekStart(saved.get(WEEK_START_COOKIE)?.value);
+  const accent = accentAttr(readAccent(saved.get(ACCENT_COOKIE)?.value));
+  const paper = paperAttr(readPaper(saved.get(PAPER_COOKIE)?.value));
   return (
     <html
       lang="en"
       className={`${bricolage.variable} ${hanken.variable}`}
       data-density={density === "compact" ? "compact" : undefined}
+      data-accent={accent}
+      data-paper={paper}
       suppressHydrationWarning
     >
       <head>

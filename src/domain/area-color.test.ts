@@ -91,7 +91,7 @@ describe("area colour tokens", () => {
   });
 
   it.each(["light", "dark"] as const)("never read as verdigris in %s", (theme) => {
-    const accent = token("accent")[theme];
+    const accent = token("accent-verdigris")[theme];
     for (const color of palette) expect(distance(color[theme], accent), color.name).toBeGreaterThanOrEqual(0.08);
   });
 
