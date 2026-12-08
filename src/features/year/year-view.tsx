@@ -45,12 +45,13 @@ function GoalMark({ className = "" }: { className?: string }) {
 /**
  * A whole year at a glance: twelve small months, each day tinted by how much is planned on it (ink only, in four
  * steps), drawn hollow once all of it is done, with a line under the timetable's term days (the breaks are its
- * gaps) and a mark on countdown days and goal targets. Today is ringed in Verdigris, the colour of now.
+ * gaps) and a mark on countdown days and goal targets. Today's number sits on a Verdigris disc, the colour of now.
  *
  * Every day is a plain link to that Day, with one set of handlers on the year, as the small month does: a click goes
  * by `router.push`, and a day is fetched ahead only once a pointer rests on it or focus reaches it. One day takes
  * Tab; arrows, Home, End, Page Up and Page Down move as they do on the Month, inside the year (`[` and `]` step the
- * year itself). A month's name opens that Month.
+ * year itself). A month's name opens that Month; only the focused day's month name takes Tab (just before the day),
+ * so the grid is two stops away, not thirteen. Another month's name takes Tab once a day in it has focus.
  */
 export function YearView({ data, nav, filter = NO_FILTER, controls }: { data: YearData; nav: ReactNode; filter?: ViewFilter; controls?: ReactNode }) {
   const { year, today } = data;
@@ -192,6 +193,7 @@ function SmallMonth({
           id={id}
           href={monthHrefFor(month)}
           prefetch={false}
+          tabIndex={focused.startsWith(month) ? 0 : -1}
           title={`Open ${formatMonthHeading(month)}`}
           className="-mx-1.5 inline-flex rounded-md px-1.5 py-1 hover:bg-hover active:bg-press"
         >
@@ -242,9 +244,19 @@ function Day({ date, day, today, tabStop, href }: { date: LocalDate; day: YearDa
         title={label}
         className={`relative inline-flex h-7.5 w-full max-w-11 items-center justify-center rounded-md text-[12px] leading-none tabular pointer-coarse:h-9.5 pointer-coarse:text-[14px] ${
           allDone ? "text-ink-2 ring-[1.5px] ring-ink-3 ring-inset" : density > 0 ? `${FILL[density]} text-ink` : "text-ink-2 hover:bg-hover"
-        } ${isToday ? "font-semibold text-ink ring-2 ring-accent ring-inset" : ""} hover:text-ink active:bg-press`}
+        } hover:text-ink active:bg-press`}
       >
-        {Number(date.slice(-2))}
+        {/* Today is a Verdigris disc inside the day, so the focus ring, an outline outside it, reads apart from it. */}
+        {isToday ? (
+          <span
+            data-today=""
+            className="inline-flex size-[22px] items-center justify-center rounded-full bg-accent font-semibold text-on-accent pointer-coarse:size-[26px]"
+          >
+            {Number(date.slice(-2))}
+          </span>
+        ) : (
+          Number(date.slice(-2))
+        )}
         {day && (day.goals.length > 0 || day.countdowns.length > 0) && (
           <span aria-hidden="true" className="absolute top-[3px] right-[3px] flex items-center gap-[3px]">
             {day.goals.length > 0 && <GoalMark />}

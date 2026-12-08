@@ -116,7 +116,53 @@ signedIn.describe("year", () => {
     await expect(page).toHaveURL(new RegExp(`/month/${Y + 1}-03$`));
   });
 
+  signedIn("reaches the day grid in two Tab stops: the focused day's month name, then the day", async ({ page }) => {
+    await page.goto("/year");
+    await hydrated(page);
+    const monthOf = (date: string) => new Intl.DateTimeFormat("en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+    // Start from the Guide button, the last control of the page's header, just before the months.
+    await page.getByRole("button", { name: /Guide/ }).focus();
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: monthOf(today), exact: true })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(day(page, today)).toBeFocused();
+    // Every other month name stays reachable: move into that month, and its name is the stop before the day.
+    await page.keyboard.press("PageDown");
+    const next = await page.evaluate(() => (document.activeElement as HTMLElement).dataset.date!);
+    await page.keyboard.press("Shift+Tab");
+    await expect(page.getByRole("link", { name: monthOf(next), exact: true })).toBeFocused();
+    // The other month names are left out of Tab, so the grid is not thirteen stops away.
+    await expect(page.locator('[data-year-grid] h2 a[tabindex="0"]')).toHaveCount(1);
+  });
+
   for (const scheme of ["light", "dark"] as const) {
+    signedIn(`marks today with a Verdigris disc, apart from the focus ring, ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/year");
+      await hydrated(page);
+      const cell = day(page, today);
+      await cell.focus();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowLeft");
+      await expect(cell).toBeFocused();
+      const look = await cell.evaluate((a) => {
+        const accent = getComputedStyle(document.body).getPropertyValue("--accent").trim();
+        const probe = document.createElement("span");
+        probe.style.color = accent;
+        document.body.append(probe);
+        const accentRgb = getComputedStyle(probe).color;
+        probe.remove();
+        const disc = a.querySelector<HTMLElement>("[data-today]");
+        const cs = getComputedStyle(a);
+        return { accentRgb, disc: disc ? getComputedStyle(disc).backgroundColor : null, ring: cs.boxShadow, outline: cs.outlineStyle, outlineColor: cs.outlineColor };
+      });
+      // Today: a filled disc behind the number. Focus: the app's outline outside the day. No Verdigris ring of today's own.
+      expect(look.disc).toBe(look.accentRgb);
+      expect(look.ring).not.toContain(look.accentRgb);
+      expect(look.outline).toBe("solid");
+      expect(look.outlineColor).toBe(look.accentRgb);
+    });
+
     signedIn(`has no serious axe findings, ${scheme}`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/year");

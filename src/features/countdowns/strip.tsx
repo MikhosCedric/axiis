@@ -15,18 +15,9 @@ export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSe
   const dots = data.rows.some((row) => row.areaColor !== null);
   return (
     <section aria-labelledby="countdowns-h" className="surface side-part mb-3 px-4 py-3" data-countdowns-strip>
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="countdowns-h" className="text-[13px] font-semibold text-ink-2">
-          Countdowns
-        </h2>
-        <Link
-          href={keep(COUNTDOWNS_PATH)}
-          className="tap-y text-xs font-medium text-ink-2 underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-ink"
-        >
-          {data.total > data.rows.length ? `All ${data.total}` : "All"}
-          <span className="sr-only"> countdowns</span>
-        </Link>
-      </div>
+      <h2 id="countdowns-h" className="text-[13px] font-semibold text-ink-2">
+        Countdowns
+      </h2>
       <ul className="mt-0.5">
         {data.rows.map((row) => (
           <li key={row.id} className="flex items-center gap-2.5">
@@ -51,6 +42,13 @@ export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSe
           </li>
         ))}
       </ul>
+      {/* The way to all of them closes the card, worded and set like Due soon's beside it. */}
+      <p className="mt-1 text-xs text-ink-3">
+        {data.total > data.rows.length && <>And {data.total - data.rows.length} more. </>}
+        <Link href={keep(COUNTDOWNS_PATH)} className="font-medium text-ink-2 underline decoration-rule underline-offset-2 hover:text-ink hover:decoration-ink">
+          All countdowns
+        </Link>
+      </p>
     </section>
   );
 }
