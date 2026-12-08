@@ -419,9 +419,9 @@ Twelve small months, `/year` for this one and `/year?y=2027` for another, drawn 
 - **Done:** a day whose items are all done is drawn hollow (a 1.5px Ink Quiet outline, no fill), the line form for done.
 - **Term:** a 2px Hairline line runs under the timetable's term days, unbroken along a week; a break is a gap in it.
 - **Marks:** a countdown day has a 5px Ink dot at its top right; a goal's target day a 5px Ink diamond, beside the dot when both fall on it.
-- **Today:** a 2px Verdigris ring and semibold figures: the colour of now (the Month marks today with an Ink disc; the Year has no item marks for an Ink disc to stand apart from, and the fills are Ink).
+- **Today:** its number, semibold, on a 22px Verdigris disc (26px under a coarse pointer) with On Verdigris text: the colour of now (the Month marks today with an Ink disc; the Year's fills are Ink, so an Ink disc would sink into a full day). A disc, not a ring, so the focus outline outside the day reads apart from it, and both read when today has focus.
 - **Key:** under the months, a Hairline Soft rule and the marks it uses, each beside a drawn sample: the four steps, All done, Term (breaks are gaps), Countdown, Goal target.
-- **Keys and pointer:** each day is a link to that Day named in full ("Tuesday 10 March, 3 items, 1 done, in term, countdown: Chemistry exam"); one day takes Tab, and arrows, Home, End, Page Up and Page Down move as on the Month, held inside the year. `[` and `]` step the year.
+- **Keys and pointer:** each day is a link to that Day named in full ("Tuesday 10 March, 3 items, 1 done, in term, countdown: Chemistry exam"); one day takes Tab, and only that day's month name before it (the other names leave Tab, as the Month's cell links do, and take it once a day in their month has focus), so the grid is two stops from the header; arrows, Home, End, Page Up and Page Down move as on the Month, held inside the year. `[` and `]` step the year.
 - **Empty and full:** a year with nothing in it says "Nothing planned in 2027 yet." with what will show; a year whose read hit the cap says some days may look quieter than they are.
 
 ### Note Toolbar

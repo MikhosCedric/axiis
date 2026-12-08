@@ -65,6 +65,11 @@ signedIn.describe("countdowns", () => {
     const headingX = (await strip(page).getByRole("heading", { name: "Countdowns" }).boundingBox())!.x;
     const titleX = (await rows.nth(0).getByRole("button").boundingBox())!.x;
     expect(Math.abs(titleX - headingX)).toBeLessThanOrEqual(1);
+    // The way to all of them closes the card, as "All due dates" closes Due soon's.
+    const all = strip(page).getByRole("link", { name: "All countdowns", exact: true });
+    await expect(all).toHaveText("All countdowns");
+    const rowsBottom = (await rows.nth(1).boundingBox())!;
+    expect((await all.boundingBox())!.y).toBeGreaterThanOrEqual(rowsBottom.y + rowsBottom.height - 1);
 
     // A row opens the item in the detail panel.
     await rows.nth(1).getByRole("button").click();
