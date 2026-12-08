@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LocalDate } from "@/domain/item";
-import { EXPORT_TABLES, exportChunks, missingEstimateColumn, withoutEstimate, exportFilename, pages, type AxiisExport, type ExportTable, type ExportUser, type PageReader } from "./export";
+import { EXPORT_TABLES, exportChunks, missingCountdownPin, missingEstimateColumn, withoutCountdownPin, withoutEstimate, exportFilename, pages, type AxiisExport, type ExportTable, type ExportUser, type PageReader } from "./export";
 
 const USER = "6f1c2a9e-4b7d-4c8e-9a1f-2d3e4f5a6b7c";
 const AREA = "0b6e1c5d-2f3a-4e8b-8c7d-1a2b3c4d5e6f";
@@ -33,6 +33,7 @@ const rows: Record<ExportTable, unknown[]> = {
       series_id: null,
       original_on: null,
       estimate_minutes: 30,
+      countdown_pinned_at: "2026-10-05T10:00:00+02:00",
       completed_at: T,
       created_at: T,
       updated_at: T,
@@ -97,6 +98,16 @@ describe("the estimate column", () => {
   });
 });
 
+describe("the countdown pin column", () => {
+  it("is read with items, and left out for a database without migration 0024", () => {
+    expect(EXPORT_TABLES.items.columns.split(",")).toContain("countdown_pinned_at");
+    expect(withoutCountdownPin(EXPORT_TABLES.items.columns).split(",")).not.toContain("countdown_pinned_at");
+    expect(missingCountdownPin({ code: "42703", message: "column items.countdown_pinned_at does not exist" })).toBe(true);
+    expect(missingCountdownPin({ code: "42703", message: "column items.other does not exist" })).toBe(false);
+    expect(missingCountdownPin(null)).toBe(false);
+  });
+});
+
 describe("exportChunks", () => {
   it("writes every table in camelCase with ISO timestamps and names the account", async () => {
     const doc: AxiisExport = JSON.parse(await text(exportChunks(source(rows).read, { user: OWNER, exportedAt })));
@@ -123,6 +134,7 @@ describe("exportChunks", () => {
           seriesId: null,
           originalOn: null,
           estimateMinutes: 30,
+          countdownPinnedAt: "2026-10-05T08:00:00.000Z",
           completedAt: ISO,
           createdAt: ISO,
           updatedAt: ISO,
@@ -130,7 +142,7 @@ describe("exportChunks", () => {
           // The rows carry no archived_at, as before migration 0020: nothing is archived.
           archivedAt: null,
         },
-        expect.objectContaining({ id: NOTE, body: { type: "doc", content: [] }, startAt: null, seriesId: ITEM, originalOn: "2026-10-13", estimateMinutes: null }),
+        expect.objectContaining({ id: NOTE, body: { type: "doc", content: [] }, startAt: null, seriesId: ITEM, originalOn: "2026-10-13", estimateMinutes: null, countdownPinnedAt: null }),
       ],
       links: [{ id: LINK, fromId: NOTE, toId: ITEM, kind: "reference", createdAt: ISO, updatedAt: ISO }],
       tags: [{ id: TAG, name: "deep", color: "indigo", createdAt: ISO, updatedAt: ISO }],

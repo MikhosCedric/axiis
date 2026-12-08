@@ -685,6 +685,7 @@ function createAccount(kind: FakeAccountKind) {
       const item = items.find((i) => i.id === itemId);
       return item ? { item, archived: fake.archived.has(itemId) } : null;
     },
+    exists: (itemId) => items.some((i) => i.id === itemId) || fake.trash.some((i) => i.id === itemId),
   });
   if (kind === "year") {
     // In memory, done before any page asks. The countdown is pinned by the test itself, through the detail panel:

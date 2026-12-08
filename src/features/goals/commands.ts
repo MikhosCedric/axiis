@@ -285,7 +285,7 @@ const deletedSchema = z.object({
 
 /**
  * Undoes a delete: the goal comes back under its own id with its date, area and stamps, and its items go back in
- * it, except any that were put in another goal since. Asking twice changes nothing.
+ * it, except any that were put in another goal since or purged from the Bin. Asking twice changes nothing.
  */
 export async function restoreGoal(goals: GoalsRepo, items: ItemsRepo, raw: unknown): Promise<GoalResult> {
   const parsed = deletedSchema.safeParse(raw);
@@ -306,7 +306,8 @@ export async function restoreGoal(goals: GoalsRepo, items: ItemsRepo, raw: unkno
         createdAt: new Date(),
       });
     }
-    const ids = d.itemIds as ItemId[];
+    // An item purged from the Bin meanwhile would fail the foreign key and keep every other item out.
+    const ids = await goals.storedItems(d.itemIds as ItemId[]);
     const elsewhere = await goals.goalOf(ids);
     const back = ids.filter((i) => elsewhere[i] === undefined || elsewhere[i] === id);
     try {

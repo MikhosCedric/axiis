@@ -27,6 +27,8 @@ export interface GoalsRepo {
   link(goalId: GoalId, itemIds: readonly ItemId[]): Promise<void>;
   /** Takes items out of whatever goal they are in. One in none counts as out. */
   unlink(itemIds: readonly ItemId[]): Promise<void>;
+  /** Those of these items still stored, soft-deleted ones included; one purged from the Bin is gone and left out. */
+  storedItems(itemIds: readonly ItemId[]): Promise<ItemId[]>;
   /** Every item id linked to the goal, whatever state the item is in, so a delete can be undone. */
   linkedIds(goalId: GoalId): Promise<ItemId[]>;
   /** Deletes the goal row; its links go with it (a cascade) and its items stay. */
