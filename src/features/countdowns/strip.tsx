@@ -11,6 +11,8 @@ import { COUNTDOWNS_PATH, type CountdownStrip } from "./model";
  */
 export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSelect: (id: string) => void }) {
   const keep = useKeepFilter();
+  // The dot column is kept only while some row has a coloured area, so titles start under the heading otherwise.
+  const dots = data.rows.some((row) => row.areaColor !== null);
   return (
     <section aria-labelledby="countdowns-h" className="surface side-part mb-3 px-4 py-3" data-countdowns-strip>
       <div className="flex items-baseline justify-between gap-3">
@@ -28,9 +30,11 @@ export function CountdownsStrip({ data, onSelect }: { data: CountdownStrip; onSe
       <ul className="mt-0.5">
         {data.rows.map((row) => (
           <li key={row.id} className="flex items-center gap-2.5">
-            <span aria-hidden="true" className="grid w-2 flex-none place-items-center">
-              <AreaMark color={row.areaColor} />
-            </span>
+            {dots && (
+              <span aria-hidden="true" className="grid w-2 flex-none place-items-center">
+                <AreaMark color={row.areaColor} />
+              </span>
+            )}
             <button
               type="button"
               onClick={() => onSelect(row.id)}

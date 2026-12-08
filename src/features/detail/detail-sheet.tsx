@@ -353,7 +353,8 @@ export function DetailSheet({
         />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      {/* min-w-0: a long class or goal name truncates in its chip instead of widening the panel past its edge. */}
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {view.retype ? (
           <Picker
             label="Type"
