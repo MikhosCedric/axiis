@@ -41,8 +41,13 @@ signedIn.describe("year", () => {
 
     await page.goto("/week");
     await hydrated(page);
-    await page.keyboard.press("y");
-    await expect(page).toHaveURL(/\/year$/);
+    // The Week's bar answers the span keys from an effect, and it streams in and hydrates on its own after the page,
+    // so a press can land before it listens. Press again until the Year opens.
+    await expect(page.locator('[data-calendar-bar="week"]')).toBeVisible();
+    await expect(async () => {
+      if (!/\/year$/.test(page.url())) await page.keyboard.press("y");
+      await expect(page).toHaveURL(/\/year$/, { timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
     // A move inside the app keeps the page hydrated, so wait for the Year's own bar (its title and its year links)
     // before pressing a key it answers, or the Week's bar, still up for a moment, takes it.
     await expect(page.locator('[data-calendar-bar="year"]')).toBeVisible();
