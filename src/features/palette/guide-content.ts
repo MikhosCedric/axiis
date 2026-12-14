@@ -65,6 +65,10 @@ export const WORDS: [string, string][] = [
     "Archived",
     "Put away, not deleted, on every device. A checklist is archived from its More menu on Lists and waits under Archived at the foot of the page; an area is archived in Settings, and its items leave your views. Search still finds both. Hiding an area with its tick in the side panel is for this device only.",
   ],
+  [
+    "Accent and paper",
+    "In Settings, Display, for this device: the accent is the colour of now, focus and a drop target (Verdigris, Cobalt, Violet or Magenta), and the paper is the page's tone (Chalk, Cream or Grey), each with its night side. Compact tightens rows and calendar blocks. Reset brings back Verdigris on Chalk.",
+  ],
   ["Search", "Finds any task, event, checklist or note by its words. The first results show; Show more at the foot brings the next ones."],
   [
     "Calendar feed",
