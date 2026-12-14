@@ -100,12 +100,18 @@ signedIn.describe("signed-in flows", () => {
 
     signedIn("keyboard only: Alt Down moves a block a quarter hour and Shift Down lengthens it, kept after a reload", async ({ page }) => {
       await openGrid(page, `/day/${WED}`);
+      // Saves go one at a time, so the second is only sent once the first is answered: a reload before that drops it for good.
+      let saves = 0;
+      page.on("requestfinished", (r) => {
+        if (r.method() === "POST") saves += 1;
+      });
       await block(page, /^Review the draft 10:00 to 11:00/).focus();
       await page.keyboard.press("Alt+ArrowDown");
       await expect(block(page, /^Review the draft 10:15 to 11:15/)).toBeFocused();
       await page.keyboard.press("Shift+ArrowDown");
       const moved = block(page, /^Review the draft 10:15 to 11:30, Wednesday 13 March/);
       await expect(moved).toBeFocused();
+      await expect.poll(() => saves).toBe(2);
       await afterReload(page, () => expect(moved).toBeVisible({ timeout: 2000 }));
     });
   });
