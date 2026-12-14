@@ -12,6 +12,7 @@ import { isOnlyShown, onlyShown } from "./area-ticks";
 import { DAY_VIEW_PARAM } from "@/features/day/types";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { filterable } from "@/features/filter/href";
+import { writeMark } from "@/features/reminders/mark";
 import { useOpenPalette } from "@/features/palette/palette";
 import { CAPTURE_KEY } from "@/features/palette/shortcuts";
 import { useIsMac } from "@/features/palette/use-is-mac";
@@ -597,7 +598,8 @@ function Wordmark() {
 
 function SignOut({ className }: { className: string }) {
   return (
-    <form action="/auth/signout" method="post">
+    // The worker ends this device's reminders as it sees the form go; without the mark nothing turns them on again.
+    <form action="/auth/signout" method="post" onSubmit={() => writeMark(null)}>
       <button type="submit" className={className}>
         <SignOutIcon />
         <span>Sign out</span>

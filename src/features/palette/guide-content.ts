@@ -71,6 +71,10 @@ export const WORDS: [string, string][] = [
   ],
   ["Search", "Finds any task, event, checklist or note by its words. The first results show; Show more at the foot brings the next ones."],
   [
+    "Reminders",
+    "In Settings, for each phone or browser by itself: a message ten minutes before a timed item starts, and one at 8:00 with what is due today and tomorrow, even with Axiis closed. Tap one to open its item. On an iPhone, add Axiis to the Home Screen first. Signing out ends them on that device.",
+  ],
+  [
     "Calendar feed",
     "A private link, made in Settings, that Google Calendar, Apple Calendar or Outlook can subscribe to. It shows the titles of your timed and day-only items, read-only. Anyone with the link can see them; make a new link or turn it off there.",
   ],

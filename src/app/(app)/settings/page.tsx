@@ -53,6 +53,9 @@ import {
   turnOffFeedAction,
 } from "@/features/feed/actions";
 import { getFeedStatus } from "@/lib/feed";
+import { removeDeviceAction, saveDeviceAction, sendTestAction } from "@/features/reminders/actions";
+import { getOutboxOwner } from "@/lib/account";
+import { getPushKey, getReminderEndpoints } from "@/lib/reminders";
 import { resolveTimeZone } from "@/lib/dates";
 import { createClient } from "@/lib/supabase/server";
 
@@ -78,7 +81,7 @@ export default async function SettingsPage() {
   const saved = await cookies();
   const items = await getItemsRepo();
   const areasRepo = await getAreasRepo();
-  const [email, areas, archivedAreas, tags, deletesOn, deleted, templates, feedStatus] = await Promise.all([
+  const [email, areas, archivedAreas, tags, deletesOn, deleted, templates, feedStatus, pushKey, endpoints, owner] = await Promise.all([
     signedInEmail(),
     areasRepo.list(),
     areasRepo.listArchived(),
@@ -91,6 +94,9 @@ export default async function SettingsPage() {
     ),
     getTemplates(),
     getFeedStatus(),
+    getPushKey(),
+    getReminderEndpoints(),
+    getOutboxOwner(),
   ]);
   const zone = resolveTimeZone(saved.get(TZ_COOKIE)?.value);
   const feed =
@@ -106,6 +112,11 @@ export default async function SettingsPage() {
   const desktop =
     saved.get(DESKTOP_COOKIE)?.value === "1"
       ? { reminders: readReminders(saved.get(REMINDERS_COOKIE)?.value) }
+      : null;
+  // The desktop app speaks its own reminders while it runs, and its window cannot receive these.
+  const reminders =
+    pushKey && endpoints && owner && !desktop
+      ? { owner, pushKey, saved: endpoints, actions: { save: saveDeviceAction, remove: removeDeviceAction, test: sendTestAction } }
       : null;
 
   return (
@@ -155,6 +166,7 @@ export default async function SettingsPage() {
         }
       }
       feed={feed}
+      reminders={reminders}
     />
   );
 }

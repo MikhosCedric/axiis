@@ -62,6 +62,24 @@ export async function signInWithEmail(_prev: EmailSignInState, formData: FormDat
   return { status: "sent", email: parsed.data };
 }
 
+export type CodeSignInState = { status: "idle" } | { status: "error"; message: string };
+
+/**
+ * Finishes a sign-in with the code from the email. An app on a phone's Home Screen needs it: the link opens in the
+ * browser, which keeps its own cookies, so it would sign in there instead. Supabase limits the guesses.
+ */
+export async function signInWithCode(_prev: CodeSignInState, formData: FormData): Promise<CodeSignInState> {
+  const email = emailSchema.safeParse(formData.get("email")?.toString());
+  const token = (formData.get("code")?.toString() ?? "").replace(/\s/g, "");
+  if (!email.success || !/^\d{6,10}$/.test(token)) return { status: "error", message: "Enter the code from the email, digits only." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ email: email.data, token, type: "email" });
+  if (error?.status === 429) return { status: "error", message: "Too many tries in a short time. Wait a minute and try again." };
+  if (error) return { status: "error", message: "That code is wrong or has expired. Check it, or send a new email." };
+  redirect(safeNextPath(formData.get("next")?.toString()));
+}
+
 export async function signInWithGoogle(formData: FormData): Promise<void> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({

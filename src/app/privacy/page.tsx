@@ -50,6 +50,11 @@ export default function PrivacyPage() {
           subtasks, areas and the other details you add.
         </li>
         <li>
+          <strong>Devices with reminders on.</strong> If you turn on reminders, the address your browser gives us to
+          reach that device, the keys that keep its messages private, its time zone and its clock. Turning reminders
+          off or signing out there ends them.
+        </li>
+        <li>
           <strong>Sign-in records.</strong> Our database provider keeps records of sign-ins and requests, such as
           times and IP addresses, to keep accounts secure. Our hosting provider, <Blank>Hosting provider</Blank>,
           keeps similar request logs.
@@ -63,7 +68,8 @@ export default function PrivacyPage() {
         <li>No analytics, no tracking pixels, no third-party trackers.</li>
         <li>
           No fonts or scripts loaded from other companies&rsquo; servers. The only outside service your browser talks
-          to is our database and sign-in provider, plus Google if you sign in with it.
+          to is our database and sign-in provider, plus Google if you sign in with it and your browser&rsquo;s own
+          notification service if you turn on reminders.
         </li>
       </ul>
 
@@ -111,6 +117,11 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Google</strong>, only if you choose to sign in with Google.
+        </li>
+        <li>
+          <strong>Apple, Google, Mozilla or Microsoft</strong>, only if you turn on reminders: whichever of them made
+          your browser delivers its notifications. Each reminder is encrypted for your device, so they carry it
+          without being able to read it.
         </li>
         <li>
           <strong>

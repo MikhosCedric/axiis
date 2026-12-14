@@ -21,6 +21,8 @@ import { TemplatesProvider } from "@/features/templates/context";
 import { getTemplates } from "@/features/templates/server";
 import { GoalsProvider } from "@/features/goals/context";
 import { getGoalChoices } from "@/features/goals/server";
+import { RemindersSync } from "@/features/reminders/reminders-sync";
+import { getPushKey } from "@/lib/reminders";
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
@@ -29,7 +31,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const desktop = jar.get(DESKTOP_COOKIE)?.value === "1";
   // Settings can turn reminders off; the shell then simply finds none to speak.
   const remind = desktop && readReminders(jar.get(REMINDERS_COOKIE)?.value);
-  const [today, areas, deletesOn, badges, owner, tray, reminders, hidden, templates, goals] = await Promise.all([
+  const [today, areas, deletesOn, badges, owner, tray, reminders, hidden, templates, goals, pushKey] = await Promise.all([
     getTodayDate(),
     getRailAreas(),
     getDeletionDay(),
@@ -40,6 +42,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     getHiddenAreas(),
     getTemplates(),
     getGoalChoices(),
+    getPushKey(),
   ]);
 
   return (
@@ -75,6 +78,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         </main>
         <TimeZoneSync />
         <ServiceWorkerRegistration />
+        {pushKey && owner && !desktop && <RemindersSync owner={owner} />}
         {desktop && <DesktopRefresh />}
         <QuickIconSprite />
       </div>

@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-15",
+    title: "Reminders on your phone",
+    body: "Turn them on in Settings, Reminders, on each phone or browser you use. Ten minutes before a class or timed item you get its name and time, and at 8:00 one message with what is due today and tomorrow. On an iPhone, add Axiis to the Home Screen first.",
+  },
+  {
     date: "2026-12-14",
     title: "A warning before unsaved changes are lost",
     body: "If you close or reload the page while a change is still being saved, the browser now asks you first. Before, a second quick change could be lost without a word.",

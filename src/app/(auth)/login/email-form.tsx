@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { ActionBeam, primaryAction } from "@/components/public/site-chrome";
-import { signInWithEmail, type EmailSignInState } from "./actions";
+import { signInWithCode, signInWithEmail, type CodeSignInState, type EmailSignInState } from "./actions";
 import styles from "./login.module.css";
 import { TurnstileWidget } from "./turnstile-widget";
 
@@ -20,6 +20,8 @@ function EmailFormAttempt({ next, captcha, onRestart }: { next: string; captcha:
   const [state, formAction, pending] = useActionState(signInWithEmail, initialState);
 
   if (state.status === "sent") {
+    // Only ever drawn after a press, so the server never has to know which this is.
+    const installed = window.matchMedia("(display-mode: standalone)").matches;
     return (
       <div role="status" className={styles.sent}>
         <svg className={styles.letter} viewBox="0 0 64 44" width="64" height="44" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
@@ -27,10 +29,14 @@ function EmailFormAttempt({ next, captcha, onRestart }: { next: string; captcha:
           <path d="M4 9l28 21L60 9" pathLength="1" />
         </svg>
         <h2 className="font-display text-xl text-ink">Check your email</h2>
-        <p className="text-ink-2">
-          We sent a sign-in link to <span className="text-ink">{state.email}</span>. Open it in this browser. It works
-          once and expires after a while.
-        </p>
+        {installed ? (
+          <CodeForm email={state.email} next={next} />
+        ) : (
+          <p className="text-ink-2">
+            We sent a sign-in link to <span className="text-ink">{state.email}</span>. Open it in this browser. It works
+            once and expires after a while.
+          </p>
+        )}
         <button type="button" onClick={onRestart} className="text-accent underline underline-offset-4">
           Use a different email
         </button>
@@ -70,5 +76,49 @@ function EmailFormAttempt({ next, captcha, onRestart }: { next: string; captcha:
         <ActionBeam />
       </button>
     </form>
+  );
+}
+
+/** For the app on a phone's Home Screen, where the link in the email would sign in the browser instead. */
+function CodeForm({ email, next }: { email: string; next: string }) {
+  const [state, formAction, pending] = useActionState<CodeSignInState, FormData>(signInWithCode, { status: "idle" });
+  const error = state.status === "error" ? state.message : null;
+  return (
+    <>
+      <p className="text-ink-2">
+        We sent an email to <span className="text-ink">{email}</span>. Type the code from it here. Its link would open in
+        your browser, not in this app.
+      </p>
+      <form action={formAction} noValidate className="w-full space-y-3">
+        <input type="hidden" name="email" value={email} />
+        <input type="hidden" name="next" value={next} />
+        <label htmlFor="code" className="block text-sm text-ink-2">
+          Code from the email
+        </label>
+        <span className={styles.field}>
+          <input
+            id="code"
+            name="code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={12}
+            required
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "code-error" : undefined}
+            className="w-full rounded-xl border border-rule bg-sheet px-3.5 py-2.5 text-ink tabular-nums"
+          />
+        </span>
+        {error && (
+          <p id="code-error" role="alert" className="text-sm text-ink">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={pending} className={`${primaryAction} w-full disabled:opacity-60`}>
+          {pending ? "Signing in" : "Sign in"}
+          <ActionBeam />
+        </button>
+      </form>
+    </>
   );
 }

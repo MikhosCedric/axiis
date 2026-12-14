@@ -4,6 +4,8 @@ Status: reminders accepted 2026-11-10 (the owner said to start on them, taking t
 
 Update 2026-11-10: reminders open their item on a click (while the toast is on screen; Windows reports nothing for a click from the Action Center). Export is built as a Save dialog driven from Rust (`save_export`, see below and `docs/desktop-plan.md`); import is not built and still waits on question 2.
 
+Update 2026-12-15: reminders with Axiis closed now reach phones and browsers through web push (`docs/phone-reminders.md`). The desktop app keeps the reminders described here.
+
 ## Context
 
 Phase 3 of `docs/desktop-plan.md` adds what the web could not do. Multi-window (`/item/<id>` as its own window) and the tray Today list are built. Two features are left that were planned as "needs the local store from Phase 2": reminders, and files (export and import). The local store (stage 2c) is not built and waits on a client-rendered UI, so reminders should not wait for it if there is a cheaper way.
