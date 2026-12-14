@@ -19,8 +19,17 @@
   --rule: light-dark(rgba(20, 21, 27, 0.26), rgba(236, 235, 230, 0.3));
   --rule-soft: light-dark(rgba(20, 21, 27, 0.1), rgba(236, 235, 230, 0.11));
   --field: light-dark(rgba(20, 21, 27, 0.55), rgba(236, 235, 230, 0.5));
-  --accent: light-dark(#066a5b, #47d3b8);
-  --accent-wash: light-dark(rgba(6, 106, 91, 0.12), rgba(71, 211, 184, 0.16));
+  /*
+   * The accents a person can choose in Settings, Display (src/components/shell/appearance.ts), Verdigris the default.
+   * Each holds 4.5:1 on every paper's three grounds and keeps apart from every area colour (theme-tokens.test.ts).
+   * `--accent` is the one in use; `data-accent` on <html> swaps it, below.
+   */
+  --accent-verdigris: light-dark(#066a5b, #47d3b8);
+  --accent-cobalt: light-dark(#263dcc, #26b6ff);
+  --accent-violet: light-dark(#773ac1, #b58bf9);
+  --accent-magenta: light-dark(#ab2368, #f379ad);
+  --accent: var(--accent-verdigris);
+  --accent-wash: light-dark(color-mix(in srgb, var(--accent) 12%, transparent), color-mix(in srgb, var(--accent) 16%, transparent));
   /* Neutral ink tints for hover and press, so verdigris stays for now, drag, focus and selection. */
   --hover: light-dark(rgba(20, 21, 27, 0.055), rgba(236, 235, 230, 0.07));
   --press: light-dark(rgba(20, 21, 27, 0.1), rgba(236, 235, 230, 0.12));
@@ -71,6 +80,9 @@
   --area-stone: light-dark(#796e63, #b2a59a);
   /* Vertical padding of a list row; the Density setting tightens it. */
   --row-y: 0.625rem;
+  /* A calendar block's padding above and below its words, and the gap between any-time chips; Compact tightens both. */
+  --block-y: 3px;
+  --chip-gap: 3px;
   /* The public pages' side margin: it grows with the window, so a wide screen is used, not banded. */
   --gutter: clamp(16px, 4vw, 96px);
   /* The public pages' column: it spans the window between the gutters up to here, then sits centred. */
@@ -107,8 +119,53 @@
   color-scheme: dark;
 }
 
+/*
+ * The chosen accent and paper (Settings, Display). Each block is declared on the night parts of a page too, so the
+ * tokens are worked out again there, as above. Ink, Hairline and the area colours stay as they are on every paper.
+ */
+:root[data-accent="cobalt"],
+:root[data-accent="cobalt"] [data-scheme="night"] {
+  --accent: var(--accent-cobalt);
+  --on-accent: light-dark(#fcfcf9, #07182a);
+}
+
+:root[data-accent="violet"],
+:root[data-accent="violet"] [data-scheme="night"] {
+  --accent: var(--accent-violet);
+  --on-accent: light-dark(#fcfcf9, #170e26);
+}
+
+:root[data-accent="magenta"],
+:root[data-accent="magenta"] [data-scheme="night"] {
+  --accent: var(--accent-magenta);
+  --on-accent: light-dark(#fcfcf9, #240b18);
+}
+
+/* Cream: a warmer paper by day, a warm umber night. */
+:root[data-paper="cream"],
+:root[data-paper="cream"] [data-scheme="night"] {
+  --paper: light-dark(#f3eee1, #15120d);
+  --paper-2: light-dark(#e9e2d1, #0e0c08);
+  --sheet: light-dark(#fdfaf3, #1e1a14);
+  --bar: light-dark(rgb(243 238 225 / 0.78), rgb(21 18 13 / 0.76));
+  --bar-rail: light-dark(rgb(233 226 209 / 0.82), rgb(14 12 8 / 0.8));
+}
+
+/* Grey: a cooler paper by day, a neutral graphite night. */
+:root[data-paper="grey"],
+:root[data-paper="grey"] [data-scheme="night"] {
+  --paper: light-dark(#eceef0, #131416);
+  --paper-2: light-dark(#e1e4e7, #0c0d0e);
+  --sheet: light-dark(#fafbfc, #1a1c1f);
+  --bar: light-dark(rgb(236 238 240 / 0.78), rgb(19 20 22 / 0.76));
+  --bar-rail: light-dark(rgb(225 228 231 / 0.82), rgb(12 13 14 / 0.8));
+}
+
+/* Compact tightens list rows and the padding inside calendar blocks; an hour keeps its height. */
 :root[data-density="compact"] {
   --row-y: 0.25rem;
+  --block-y: 1px;
+  --chip-gap: 2px;
 }
 
 @theme inline {
