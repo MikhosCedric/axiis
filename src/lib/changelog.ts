@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-08",
+    title: "Choose an accent and a paper",
+    body: "Settings, Display now offers four accents for now and focus, and three papers, Chalk, Cream and Grey, each with a night side. Compact also tightens calendar blocks. The choice is kept on this device and shows from the first moment a page opens.",
+  },
+  {
+    date: "2026-12-08",
     title: "A year at a glance",
     body: "Year, under Day, Week and Month in the side panel (or Y), shows twelve small months with each day shaded by how much is planned on it, your term and its breaks, and the days of your countdowns and goals. Choose a day or a month to open it.",
   },

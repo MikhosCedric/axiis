@@ -30,6 +30,7 @@ import {
 } from "./delete-account-section";
 import { DesktopSection } from "./desktop-section";
 import { DisplaySection } from "./display-section";
+import type { Accent, Paper } from "@/components/shell/appearance";
 import { SectionIndex, type SettingsPart } from "./section-index";
 
 export const EXPORT_PATH = "/settings/export";
@@ -73,6 +74,7 @@ export function SettingsView({
   deletesOn = null,
   theme = "system",
   density = "spacious",
+  appearance = { accent: "verdigris", paper: "chalk" },
   clock = { setting: "auto", clock: "24" },
   colorHint = true,
   weekStart = 1,
@@ -96,6 +98,8 @@ export function SettingsView({
   /** The theme and density saved on this device. */
   theme?: Theme;
   density?: Density;
+  /** The accent and paper saved on this device. */
+  appearance?: { accent: Accent; paper: Paper };
   /** The time format chosen on this device, and the clock it comes to. */
   clock?: { setting: ClockSetting; clock: Clock };
   /** The first day of the week and the start page chosen on this device. */
@@ -159,6 +163,8 @@ export function SettingsView({
             clock={clock}
             weekStart={weekStart}
             startPage={startPage}
+            accent={appearance.accent}
+            paper={appearance.paper}
           />
         </div>
 

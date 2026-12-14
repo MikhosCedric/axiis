@@ -16,6 +16,7 @@ import {
   TZ_COOKIE,
 } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
+import { ACCENT_COOKIE, PAPER_COOKIE, readAccent, readPaper } from "@/components/shell/appearance";
 import {
   addAreaAction,
   archiveAreaAction,
@@ -137,6 +138,7 @@ export default async function SettingsPage() {
       deletesOn={deletesOn}
       theme={readTheme(saved.get(THEME_COOKIE)?.value)}
       density={readDensity(saved.get(DENSITY_COOKIE)?.value)}
+      appearance={{ accent: readAccent(saved.get(ACCENT_COOKIE)?.value), paper: readPaper(saved.get(PAPER_COOKIE)?.value) }}
       clock={await getRequestClock()}
       weekStart={readWeekStart(saved.get(WEEK_START_COOKIE)?.value)}
       startPage={readStartPage(saved.get(START_PAGE_COOKIE)?.value)}

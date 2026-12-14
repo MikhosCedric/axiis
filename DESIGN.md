@@ -284,6 +284,13 @@ An area or a tag narrows a page to what belongs to it. The filter lives in the a
 
 **The No-Type-Hue Rule.** PRODUCT.md allowed a small set of item-type hues. The shipped system uses none. Type is shown by glyph shape (see Components), so do not introduce type colours without revisiting that decision. The same holds for a colour per item: an item shows its area's and its tags' colours and has none of its own (Colour for Areas and Tags).
 
+### Theme choices (accent, paper, density)
+Settings, Display offers, per device, an accent, a paper and a density beside the light or dark theme (`src/components/shell/appearance.ts`, cookies `accent` and `paper`, read by the root layout into `data-accent` and `data-paper` on `<html>`, so the server HTML is already in the chosen look; the head script re-applies them to a page from the read cache).
+- **Accents** (`--accent-<name>`, day / night): Verdigris `#066a5b` / `#47d3b8` (default), Cobalt `#263dcc` / `#26b6ff`, Violet `#773ac1` / `#b58bf9`, Magenta `#ab2368` / `#f379ad`. `--accent` is the chosen one; `--accent-wash` is mixed from it (12% by day, 16% by night), and each block sets its own `--on-accent`. The Now Rule holds for every accent: it is the colour of now, focus and a drop target, never an area's.
+- **Papers** (a `data-paper` block re-declaring `--paper`, `--paper-2`, `--sheet`, `--bar`, `--bar-rail`): Chalk (default), Cream `#f3eee1` / `#15120d`, Grey `#eceef0` / `#131416`. Ink, Hairline and the area colours do not change. These five tokens, with `--accent` and `--on-accent`, are the one exception to the One Declaration Rule: each is re-declared only in its choice's block.
+- **Checked** (`src/lib/theme-tokens.test.ts`, every accent on every paper, both themes): 4.5:1 on Rail Paper, Paper and Sheet; 3:1 over its own wash; 4.5:1 for On Accent on the accent; 0.08 OKLab from every area colour, 0.09 from a status red and green, 0.1 from each other. On each paper: the three inks 4.5:1, Field Stroke 3:1, area marks 3:1, Ink 5.6:1 on every area block.
+- **Density** tokens: `--row-y` (list rows), `--block-y` (a calendar block's padding) and `--chip-gap` (between any-time chips). Compact tightens all three; an hour's height and the 24px chip stay.
+
 ## Typography
 
 **Display Font:** Bricolage Grotesque (with system-ui, sans-serif), loaded through `next/font/google` with its `opsz` axis as `--font-bricolage`.
