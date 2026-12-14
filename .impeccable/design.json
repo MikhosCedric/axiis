@@ -1,53 +1,341 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-10-06T00:00:00Z",
+  "generatedAt": "2026-12-08T10:28:40Z",
   "title": "Design System: Axiis",
   "extensions": {
     "colorMeta": {
-      "verdigris": { "role": "primary", "displayName": "Verdigris", "canonical": "#0a675a", "tonalRamp": ["oklch(22% 0.05 180)", "oklch(32% 0.07 180)", "oklch(44% 0.08 180)", "oklch(54% 0.10 180)", "oklch(64% 0.11 178)", "oklch(74% 0.11 178)", "oklch(84% 0.08 178)", "oklch(94% 0.03 178)"] },
-      "night-verdigris": { "role": "primary", "displayName": "Night Verdigris", "canonical": "#45c7b0" },
-      "verdigris-wash": { "role": "primary", "displayName": "Verdigris Wash", "canonical": "rgba(10, 103, 90, 0.14)" },
-      "music-paper": { "role": "neutral", "displayName": "Music Paper", "canonical": "#ebe4d4", "tonalRamp": ["oklch(20% 0.012 85)", "oklch(32% 0.014 85)", "oklch(45% 0.016 85)", "oklch(58% 0.018 85)", "oklch(70% 0.02 85)", "oklch(82% 0.022 85)", "oklch(91.5% 0.024 85)", "oklch(95.5% 0.016 85)"] },
-      "rail-paper": { "role": "neutral", "displayName": "Rail Paper", "canonical": "#e2dac6" },
-      "sheet": { "role": "neutral", "displayName": "Sheet", "canonical": "#f3eee1" },
-      "engraving-ink": { "role": "neutral", "displayName": "Engraving Ink", "canonical": "#1c1b22", "tonalRamp": ["#1c1b22", "#2e2c33", "#4a4741", "#625e55", "#7e796e", "#9d978a", "#bdb7a8", "#ece5d3"] },
-      "ink-secondary": { "role": "neutral", "displayName": "Ink Secondary", "canonical": "#4a4741" },
-      "ink-quiet": { "role": "neutral", "displayName": "Ink Quiet", "canonical": "#625e55" },
-      "hairline": { "role": "neutral", "displayName": "Hairline", "canonical": "rgba(28, 27, 34, 0.28)" },
-      "hairline-soft": { "role": "neutral", "displayName": "Hairline Soft", "canonical": "rgba(28, 27, 34, 0.12)" },
-      "field-stroke": { "role": "neutral", "displayName": "Field Stroke", "canonical": "rgba(28, 27, 34, 0.55)" },
-      "night-paper": { "role": "neutral", "displayName": "Night Paper", "canonical": "#14131a" },
-      "night-ink": { "role": "neutral", "displayName": "Night Ink", "canonical": "#ece5d3" }
+      "verdigris": {
+        "role": "primary",
+        "displayName": "Verdigris",
+        "canonical": "#066a5b",
+        "tonalRamp": [
+          "oklch(15% 0.08 178)",
+          "oklch(26% 0.08 178)",
+          "oklch(37% 0.08 178)",
+          "oklch(48% 0.08 178)",
+          "oklch(59% 0.08 178)",
+          "oklch(70% 0.08 178)",
+          "oklch(82% 0.08 178)",
+          "oklch(95% 0.08 178)"
+        ]
+      },
+      "verdigris-wash": {
+        "role": "primary",
+        "displayName": "Verdigris Wash",
+        "canonical": "rgba(6, 106, 91, 0.12)"
+      },
+      "on-verdigris": {
+        "role": "primary",
+        "displayName": "On Verdigris",
+        "canonical": "#fcfcf9"
+      },
+      "night-verdigris": {
+        "role": "primary",
+        "displayName": "Night Verdigris",
+        "canonical": "#47d3b8"
+      },
+      "night-verdigris-wash": {
+        "role": "primary",
+        "displayName": "Night Verdigris Wash",
+        "canonical": "rgba(71, 211, 184, 0.16)"
+      },
+      "on-night-verdigris": {
+        "role": "primary",
+        "displayName": "On Night Verdigris",
+        "canonical": "#0b1f1b"
+      },
+      "music-paper": {
+        "role": "neutral",
+        "displayName": "Music Paper",
+        "canonical": "#efeee8",
+        "tonalRamp": [
+          "oklch(15% 0.006 100)",
+          "oklch(26% 0.006 100)",
+          "oklch(37% 0.006 100)",
+          "oklch(48% 0.006 100)",
+          "oklch(59% 0.006 100)",
+          "oklch(70% 0.006 100)",
+          "oklch(82% 0.006 100)",
+          "oklch(95% 0.006 100)"
+        ]
+      },
+      "rail-paper": {
+        "role": "neutral",
+        "displayName": "Rail Paper",
+        "canonical": "#e5e4dc"
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Sheet",
+        "canonical": "#fcfcf9"
+      },
+      "engraving-ink": {
+        "role": "neutral",
+        "displayName": "Engraving Ink",
+        "canonical": "#14151b",
+        "tonalRamp": [
+          "#14151b",
+          "#2a2b33",
+          "#44454e",
+          "#5a5c66",
+          "#7a7c85",
+          "#9b9b96",
+          "#bcbcb6",
+          "#ecebe6"
+        ]
+      },
+      "ink-secondary": {
+        "role": "neutral",
+        "displayName": "Ink Secondary",
+        "canonical": "#44454e"
+      },
+      "ink-quiet": {
+        "role": "neutral",
+        "displayName": "Ink Quiet",
+        "canonical": "#5a5c66"
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "rgba(20, 21, 27, 0.26)"
+      },
+      "hairline-soft": {
+        "role": "neutral",
+        "displayName": "Hairline Soft",
+        "canonical": "rgba(20, 21, 27, 0.1)"
+      },
+      "field-stroke": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "canonical": "rgba(20, 21, 27, 0.55)"
+      },
+      "hover-tint": {
+        "role": "neutral",
+        "displayName": "Hover Tint",
+        "canonical": "rgba(20, 21, 27, 0.055)"
+      },
+      "press-tint": {
+        "role": "neutral",
+        "displayName": "Press Tint",
+        "canonical": "rgba(20, 21, 27, 0.1)"
+      },
+      "density-1": {
+        "role": "neutral",
+        "displayName": "Density 1 (one item)",
+        "canonical": "rgba(20, 21, 27, 0.07)"
+      },
+      "density-2": {
+        "role": "neutral",
+        "displayName": "Density 2 (two or three)",
+        "canonical": "rgba(20, 21, 27, 0.14)"
+      },
+      "density-3": {
+        "role": "neutral",
+        "displayName": "Density 3 (four or five)",
+        "canonical": "rgba(20, 21, 27, 0.24)"
+      },
+      "density-4": {
+        "role": "neutral",
+        "displayName": "Density 4 (six or more)",
+        "canonical": "rgba(20, 21, 27, 0.36)"
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Scrim",
+        "canonical": "rgb(8 7 10 / 0.48)"
+      },
+      "night-paper": {
+        "role": "neutral",
+        "displayName": "Night Paper",
+        "canonical": "#111218"
+      },
+      "night-rail": {
+        "role": "neutral",
+        "displayName": "Night Rail",
+        "canonical": "#0b0c10"
+      },
+      "night-sheet": {
+        "role": "neutral",
+        "displayName": "Night Sheet",
+        "canonical": "#1b1c24"
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#ecebe6"
+      },
+      "night-ink-secondary": {
+        "role": "neutral",
+        "displayName": "Night Ink Secondary",
+        "canonical": "#bcbcb6"
+      },
+      "night-ink-quiet": {
+        "role": "neutral",
+        "displayName": "Night Ink Quiet",
+        "canonical": "#9b9b96"
+      }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "The landing headline only." },
-      "headline": { "displayName": "Headline", "purpose": "Every app page title." },
-      "title": { "displayName": "Title", "purpose": "Section heads, staff names, the wordmark." },
-      "body": { "displayName": "Body", "purpose": "Default app text at 14px." },
-      "label": { "displayName": "Label", "purpose": "Beam labels, secondary actions, helper copy at 13px." },
-      "caption": { "displayName": "Caption", "purpose": "Hour numerals, the now flag, counts, kbd keys; tabular." },
-      "overline": { "displayName": "Overline", "purpose": "The rail's Areas heading." }
+      "display": {
+        "displayName": "Display",
+        "purpose": "The landing headline only, never past 8rem."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Every app page title, through the headline utility."
+      },
+      "headline-public": {
+        "displayName": "Public Headline",
+        "purpose": "Section heads on the public pages (--fs-h2)."
+      },
+      "headline-legal": {
+        "displayName": "Legal Headline",
+        "purpose": "Privacy and Terms titles."
+      },
+      "title-large": {
+        "displayName": "Title Large",
+        "purpose": "The wordmark and larger section heads."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heads inside a page (Past, a goal's Open and Done)."
+      },
+      "staff-name": {
+        "displayName": "Staff Name",
+        "purpose": "Area names beside the landing score."
+      },
+      "staff-name-wide": {
+        "displayName": "Staff Name Wide",
+        "purpose": "Staff names at rail width."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The landing lead paragraph."
+      },
+      "reading": {
+        "displayName": "Reading",
+        "purpose": "Note bodies, 68ch."
+      },
+      "body-large": {
+        "displayName": "Body Large",
+        "purpose": "Page summaries and public body copy."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Inline code in notes only."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default app text at 14px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Status lines, secondary actions and helper copy at 13px."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Hour numerals, counts, kbd keys, row metadata; tabular."
+      },
+      "overline": {
+        "displayName": "Overline",
+        "purpose": "The side panel's group headings and Areas heading. Nowhere else."
+      }
     },
     "shadows": [
-      { "name": "dialog-lift", "value": "0 24px 56px -16px rgb(14 12 10 / 0.38), 0 2px 6px rgb(14 12 10 / 0.12)", "purpose": "The command palette dialog." },
-      { "name": "drag-lift", "value": "0 6px 18px rgba(28, 27, 34, 0.22)", "purpose": "The floating copy of a dragged chip." },
-      { "name": "selected-ring", "value": "inset 0 0 0 1px var(--accent)", "purpose": "Doubles a selected chip's verdigris border." }
+      {
+        "name": "float",
+        "value": "0 24px 56px -16px rgb(14 12 10 / 0.38), 0 2px 6px rgb(14 12 10 / 0.12), 0 0 0 1px rgb(14 12 10 / 0.06)",
+        "purpose": "What floats over the page: the palette, the Guide, the More sheet, the account menu, the undo note. Deeper at night."
+      },
+      {
+        "name": "lift",
+        "value": "0 6px 18px rgb(28 27 34 / 0.22)",
+        "purpose": "A thing held under the pointer: a dragged chip or block."
+      },
+      {
+        "name": "raise",
+        "value": "0 1px 2px rgb(14 12 10 / 0.07), 0 10px 28px -14px rgb(14 12 10 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.6)",
+        "purpose": "A card a little off the page (surface): Next up, the lists, the time grid, Goals, Countdowns, the Timetable."
+      },
+      {
+        "name": "edge",
+        "value": "-18px 0 38px -28px rgb(14 12 10 / 0.4)",
+        "purpose": "The detail panel standing at the page edge."
+      },
+      {
+        "name": "selected-ring",
+        "value": "inset 0 0 0 1.5px var(--accent)",
+        "purpose": "A picked row's Verdigris inner edge over its wash; a state mark, not depth."
+      }
     ],
     "motion": [
-      { "name": "ease-axiis", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "The house curve for every movement." },
-      { "name": "beam-glide", "value": "left/top/width 0.28s ease-axiis", "purpose": "A beam settling into a new time or area." },
-      { "name": "morph", "value": "view-transition-group 0.46s ease-axiis", "purpose": "Items morphing between Score and List." },
-      { "name": "done-sweep", "value": "0.56s ease-axiis", "purpose": "Ink sweeping through a beam on mark-done." },
-      { "name": "playhead-play", "value": "1.9s ease-axiis, 0.3s delay", "purpose": "The landing playhead sweeping from morning to now once." },
-      { "name": "dialog-rise", "value": "200ms ease-axiis", "purpose": "The palette rising in." },
-      { "name": "state-fade", "value": "0.16s", "purpose": "Opacity and drop-target wash changes." }
+      {
+        "name": "ease-axiis",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The house curve for arriving and moving."
+      },
+      {
+        "name": "ease-exit",
+        "value": "cubic-bezier(0.4, 0, 1, 1)",
+        "purpose": "Leaving, which goes faster than arriving."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.34, 1.56, 0.64, 1)",
+        "purpose": "Only for something let go under a hand (a pressed control springing back)."
+      },
+      {
+        "name": "ease-drop",
+        "value": "cubic-bezier(0.3, 1.12, 0.5, 1)",
+        "purpose": "A thing set down by a hand: one quiet overshoot of about 3%. Never on a page, text or a time reading."
+      },
+      {
+        "name": "dur-quick",
+        "value": "120ms",
+        "purpose": "An exit or feedback."
+      },
+      {
+        "name": "dur-settle",
+        "value": "200ms",
+        "purpose": "A popover, a state change, the undo note arriving."
+      },
+      {
+        "name": "dur-travel",
+        "value": "320ms",
+        "purpose": "A sheet, a panel, an item crossing the page."
+      },
+      {
+        "name": "dur-spring",
+        "value": "360ms",
+        "purpose": "The spring back after a press."
+      },
+      {
+        "name": "breathe",
+        "value": "2.4s ease-in-out infinite",
+        "purpose": "A loading page breathing; still under reduced motion."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "rail", "value": "760px" },
-      { "name": "landing-measures", "value": "820px" },
-      { "name": "landing-score-wide", "value": "1000px" },
-      { "name": "lg", "value": "1024px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "rail",
+        "value": "760px"
+      },
+      {
+        "name": "landing-measures",
+        "value": "820px"
+      },
+      {
+        "name": "landing-score-wide",
+        "value": "1000px"
+      },
+      {
+        "name": "detail-beside",
+        "value": "1180px"
+      }
     ]
   },
   "components": [
@@ -57,31 +345,47 @@
       "refersTo": "glyph",
       "description": "An item's head and beam; line form shows state: dashed planned, solid live, hollow done.",
       "html": "<div class=\"ds-glyph-row\"><span class=\"ds-glyph ds-planned\"><span class=\"ds-beam\"></span><span class=\"ds-head\"></span></span><span class=\"ds-glyph ds-live\"><span class=\"ds-beam\"></span><span class=\"ds-head\"></span></span><span class=\"ds-glyph ds-done\"><span class=\"ds-beam\"></span><span class=\"ds-head\"></span></span></div>",
-      "css": ".ds-glyph-row { display: flex; gap: 16px; } .ds-glyph { position: relative; display: block; width: 44px; height: 16px; color: var(--ink, #1c1b22); } .ds-beam { position: absolute; left: 6px; right: 0; top: 5px; height: 7px; border: 1.5px solid currentColor; border-radius: 4px; } .ds-head { position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: currentColor; } .ds-planned .ds-beam { border: 0; height: 6px; top: 5.5px; border-radius: 0; background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 11px); } .ds-live { color: var(--accent, #0a675a); } .ds-live .ds-beam { background: currentColor; height: 9px; top: 4px; } .ds-done { color: var(--ink-3, #625e55); } .ds-done .ds-head { background: var(--paper, #ebe4d4); border: 1.5px solid currentColor; box-sizing: border-box; }"
+      "css": ".ds-glyph-row { display: flex; gap: 16px; } .ds-glyph { position: relative; display: block; width: 44px; height: 16px; color: var(--ink, #14151b); } .ds-beam { position: absolute; left: 6px; right: 0; top: 5px; height: 7px; border: 1.5px solid currentColor; border-radius: 4px; } .ds-head { position: absolute; left: 0; top: 2px; width: 12px; height: 12px; border-radius: 50%; background: currentColor; } .ds-planned .ds-beam { border: 0; height: 6px; top: 5.5px; border-radius: 0; background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 11px); } .ds-live { color: var(--accent, #066a5b); } .ds-live .ds-beam { background: currentColor; height: 9px; top: 4px; } .ds-done { color: var(--ink-3, #5a5c66); } .ds-done .ds-head { background: var(--paper, #efeee8); border: 1.5px solid currentColor; box-sizing: border-box; }"
+    },
+    {
+      "name": "Calendar Block",
+      "kind": "custom",
+      "refersTo": "block",
+      "description": "A timed item on the Day or Week: washed 24% with its area's colour over Sheet, Ink text, a dashed state mark at its leading edge while planned.",
+      "html": "<div class=\"ds-block\" tabindex=\"0\"><span class=\"ds-mark\"></span><span class=\"ds-block-text\"><span class=\"ds-block-title\">Chemistry lab</span><span class=\"ds-block-time\">09:00 to 10:30</span></span></div>",
+      "css": ".ds-block { --area: var(--area-slate, #597b99); display: flex; width: 200px; height: 78px; padding: 4px 8px 4px 4px; border-radius: 6px; background: color-mix(in srgb, var(--area) 24%, var(--sheet, #fcfcf9)); color: var(--ink, #14151b); font: 600 12.5px/1.3 var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); cursor: pointer; } .ds-block:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; } .ds-mark { flex: none; width: 3px; margin: 4px 8px 4px 4px; background: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--area) 45%, var(--ink, #14151b)) 0 5px, transparent 5px 8px); } .ds-block-text { display: grid; align-content: start; gap: 2px; } .ds-block-time { font-weight: 500; font-size: 12px; color: color-mix(in srgb, var(--ink, #14151b) 86%, transparent); font-variant-numeric: tabular-nums; }"
     },
     {
       "name": "Public Primary Button",
       "kind": "button",
       "refersTo": "button-primary-public",
-      "description": "Verdigris Start with today; the only accent-filled button.",
+      "description": "Verdigris Start with today, a full pill; the only accent-filled button.",
       "html": "<button class=\"ds-btn-primary\">Start with today</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; padding: 12px 20px; border: 0; border-radius: 6px; background: var(--accent, #0a675a); color: var(--on-accent, #f3eee1); font: 600 15px var(--font-sans, 'Hanken Grotesk', sans-serif); transition: background-color 150ms; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, var(--accent, #0a675a) 86%, var(--ink, #1c1b22)); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; }"
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; min-height: 48px; padding: 12px 20px; border: 0; border-radius: 999px; background: var(--accent, #066a5b); color: var(--on-accent, #fcfcf9); font: 600 16px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); transition: background-color 150ms, transform 90ms; cursor: pointer; } .ds-btn-primary:hover { background: color-mix(in oklab, var(--accent, #066a5b) 86%, var(--ink, #14151b)); } .ds-btn-primary:active { transform: translateY(1px) scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
     },
     {
       "name": "Ink Button",
       "kind": "button",
       "refersTo": "button-ink",
-      "description": "The in-app primary action.",
+      "description": "The in-app primary action (Create, New note).",
       "html": "<button class=\"ds-btn-ink\">New note</button>",
-      "css": ".ds-btn-ink { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--ink, #1c1b22); color: var(--paper, #ebe4d4); font: 500 14px var(--font-sans, 'Hanken Grotesk', sans-serif); cursor: pointer; } .ds-btn-ink:hover { opacity: 0.9; } .ds-btn-ink:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; }"
+      "css": ".ds-btn-ink { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--ink, #14151b); color: var(--paper, #efeee8); font: 500 14px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); cursor: pointer; } .ds-btn-ink:hover { opacity: 0.9; } .ds-btn-ink:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
     },
     {
       "name": "Outline Button",
       "kind": "button",
       "refersTo": "button-outline",
-      "description": "Secondary in-app action.",
-      "html": "<button class=\"ds-btn-outline\">Plan for today</button>",
-      "css": ".ds-btn-outline { padding: 6px 12px; border: 1px solid var(--rule, rgba(28,27,34,0.28)); border-radius: 6px; background: transparent; color: var(--ink, #1c1b22); font: 500 14px var(--font-sans, 'Hanken Grotesk', sans-serif); cursor: pointer; } .ds-btn-outline:hover { background: var(--accent-wash, rgba(10,103,90,0.14)); } .ds-btn-outline:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; }"
+      "description": "Secondary in-app action; Hover Tint under the pointer, Press Tint held.",
+      "html": "<button class=\"ds-btn-outline\">Tomorrow</button>",
+      "css": ".ds-btn-outline { padding: 6px 12px; border: 1px solid var(--rule, rgba(20,21,27,0.26)); border-radius: 6px; background: transparent; color: var(--ink, #14151b); font: 500 14px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); cursor: pointer; transition: background-color 140ms; } .ds-btn-outline:hover { background: var(--hover, rgba(20,21,27,0.055)); } .ds-btn-outline:active { background: var(--press, rgba(20,21,27,0.1)); } .ds-btn-outline:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
+    },
+    {
+      "name": "Pill",
+      "kind": "button",
+      "refersTo": "button-pill",
+      "description": "The one small action beside a line of text (Unpin, Restore, Plan for today); inverts to Ink while pressed.",
+      "html": "<span class=\"ds-pill-row\"><button class=\"ds-pill\">Unpin</button><button class=\"ds-pill\" aria-pressed=\"true\">Exam</button></span>",
+      "css": ".ds-pill-row { display: inline-flex; gap: 8px; } .ds-pill { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 0; border-radius: 9999px; background: var(--hover, rgba(20,21,27,0.055)); color: var(--ink-2, #44454e); font: 500 13px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); white-space: nowrap; cursor: pointer; } .ds-pill:hover, .ds-pill:active { background: var(--press, rgba(20,21,27,0.1)); color: var(--ink, #14151b); } .ds-pill[aria-pressed=\"true\"] { background: var(--ink, #14151b); color: var(--paper, #efeee8); } .ds-pill:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
     },
     {
       "name": "Capture Field",
@@ -89,67 +393,120 @@
       "refersTo": "input-capture",
       "description": "The two-second capture input with its C key hint.",
       "html": "<div class=\"ds-capture\"><input class=\"ds-capture-input\" placeholder=\"Capture anything, then place it later\"><kbd class=\"ds-kbd\">C</kbd></div>",
-      "css": ".ds-capture { position: relative; max-width: 440px; } .ds-capture-input { width: 100%; box-sizing: border-box; padding: 10px 40px 10px 14px; border: 1px solid var(--field, rgba(28,27,34,0.55)); border-radius: 8px; background: var(--sheet, #f3eee1); color: var(--ink, #1c1b22); font: 14px var(--font-sans, 'Hanken Grotesk', sans-serif); caret-color: var(--accent, #0a675a); } .ds-capture-input::placeholder { color: var(--ink-3, #625e55); } .ds-capture-input:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; } .ds-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 0 6px; border: 1px solid var(--rule, rgba(28,27,34,0.28)); border-radius: 4px; font: 600 12px var(--font-sans, sans-serif); color: var(--ink-3, #625e55); }"
+      "css": ".ds-capture { position: relative; max-width: 440px; } .ds-capture-input { width: 100%; box-sizing: border-box; padding: 10px 40px 10px 14px; border: 1px solid var(--field, rgba(20,21,27,0.55)); border-radius: 8px; background: var(--sheet, #fcfcf9); color: var(--ink, #14151b); font: 14px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); caret-color: var(--accent, #066a5b); } .ds-capture-input::placeholder { color: var(--ink-3, #5a5c66); } .ds-capture-input:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; } .ds-kbd { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); padding: 0 6px; border: 1px solid var(--rule, rgba(20,21,27,0.26)); border-radius: 4px; font: 600 12px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); color: var(--ink-3, #5a5c66); }"
     },
     {
-      "name": "Item Chip",
-      "kind": "chip",
-      "refersTo": "chip-item",
-      "description": "An untimed item in Any time or Waiting; draggable onto a staff.",
-      "html": "<div class=\"ds-chip\" tabindex=\"0\"><span class=\"ds-chip-glyph\"></span>Renew passport</div>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--rule, rgba(28,27,34,0.28)); border-radius: 8px; background: var(--sheet, #f3eee1); color: var(--ink, #1c1b22); font: 500 14px var(--font-sans, sans-serif); cursor: grab; } .ds-chip:hover { border-color: var(--field, rgba(28,27,34,0.55)); } .ds-chip:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; border-color: var(--accent, #0a675a); box-shadow: inset 0 0 0 1px var(--accent, #0a675a); } .ds-chip-glyph { width: 28px; height: 6px; background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 11px); border-radius: 0; }"
-    },
-    {
-      "name": "Nav Rail Link",
+      "name": "Side Panel Link",
       "kind": "nav",
       "refersTo": "nav-link-current",
-      "description": "Places in three groups under overline headings (Plan, Capture, Library). The current place is a raised Sheet tab with Ink text at 600, a Hairline Soft edge, a 1px shadow and a 3px Ink tick at its leading edge; the others are quiet, with Hover Tint on hover.",
-      "html": "<nav class=\"ds-nav\"><h2 class=\"ds-nav-head\">Plan</h2><ul><li><a class=\"ds-nav-link\" href=\"#\">Today</a></li><li><a class=\"ds-nav-link\" href=\"#\">Week</a></li><li><a class=\"ds-nav-link ds-current\" href=\"#\" aria-current=\"page\">Month</a></li><li><a class=\"ds-nav-link\" href=\"#\">Due</a></li></ul><h2 class=\"ds-nav-head\">Capture</h2><ul><li><a class=\"ds-nav-link\" href=\"#\">Inbox</a></li></ul></nav>",
-      "css": ".ds-nav { padding: 16px; background: var(--paper-2, #e2dac6); width: 180px; } .ds-nav ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 2px; } .ds-nav-head { margin: 0 8px 6px; font: 600 12px var(--font-sans, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3, #625e55); } .ds-nav-link { position: relative; display: flex; padding: 8px; border-radius: 6px; color: var(--ink-2, #4a4741); font: 500 14px var(--font-sans, sans-serif); text-decoration: none; } .ds-nav-link:hover { background: var(--hover, rgba(28,27,34,0.06)); color: var(--ink, #1c1b22); } .ds-nav-link.ds-current { background: var(--sheet, #f3eee1); color: var(--ink, #1c1b22); font-weight: 600; box-shadow: 0 1px 2px rgb(14 12 10 / 0.08), inset 0 0 0 1px var(--rule-soft, rgba(28,27,34,0.12)); } .ds-nav-link.ds-current::before { content: \"\"; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 999px; background: var(--ink, #1c1b22); } .ds-nav-link:focus-visible { outline: 2px solid var(--accent, #0a675a); outline-offset: 3px; }"
+      "description": "Places in three groups under overline headings (Calendar, Tasks, Library). The current place is a raised Sheet tab with Ink text at 600 and a 3px Ink tick; the others are quiet, Hover Tint on hover.",
+      "html": "<nav class=\"ds-nav\"><h2 class=\"ds-nav-head\">Calendar</h2><ul><li><a class=\"ds-nav-link\" href=\"#\">Day</a></li><li><a class=\"ds-nav-link\" href=\"#\">Week</a></li><li><a class=\"ds-nav-link\" href=\"#\">Month</a></li><li><a class=\"ds-nav-link ds-current\" href=\"#\" aria-current=\"page\">Year</a></li></ul><h2 class=\"ds-nav-head\">Library</h2><ul><li><a class=\"ds-nav-link\" href=\"#\">Goals</a></li><li><a class=\"ds-nav-link\" href=\"#\">Timetable</a></li></ul></nav>",
+      "css": ".ds-nav { padding: 16px; background: var(--paper-2, #e5e4dc); width: 180px; } .ds-nav ul { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 2px; } .ds-nav-head { margin: 0 8px 6px; font: 600 12px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3, #5a5c66); } .ds-nav-link { position: relative; display: flex; padding: 8px; border-radius: 6px; color: var(--ink-2, #44454e); font: 500 14px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); text-decoration: none; } .ds-nav-link:hover { background: var(--hover, rgba(20,21,27,0.055)); color: var(--ink, #14151b); } .ds-nav-link.ds-current { background: var(--sheet, #fcfcf9); color: var(--ink, #14151b); font-weight: 600; box-shadow: 0 1px 2px rgb(14 12 10 / 0.08), inset 0 0 0 1px var(--rule-soft, rgba(20,21,27,0.1)); } .ds-nav-link.ds-current::before { content: \"\"; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 999px; background: var(--ink, #14151b); } .ds-nav-link:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
     },
     {
-      "name": "Now Flag and Playhead",
+      "name": "Raised Card of Rows",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "The surface utility: Sheet with an 18px radius, a Hairline Soft edge and the Raise shadow, holding ruled rows (here, Countdowns, the second row selected).",
+      "html": "<ul class=\"ds-card\"><li class=\"ds-row\"><span class=\"ds-row-text\"><span class=\"ds-row-title\">Chemistry exam</span><span class=\"ds-row-meta\">12 days left, 20 December</span></span><button class=\"ds-row-pill\">Unpin</button></li><li class=\"ds-row ds-selected\"><span class=\"ds-row-text\"><span class=\"ds-row-title\">Flight to Lisbon</span><span class=\"ds-row-meta\">30 days left, 7 January</span></span><button class=\"ds-row-pill\">Unpin</button></li></ul>",
+      "css": ".ds-card { list-style: none; margin: 0; width: 360px; padding: 6px 12px; border: 1px solid var(--rule-soft, rgba(20,21,27,0.1)); border-radius: 18px; background: var(--sheet, #fcfcf9); box-shadow: 0 1px 2px rgb(14 12 10 / 0.07), 0 10px 28px -14px rgb(14 12 10 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.6); } .ds-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--rule-soft, rgba(20,21,27,0.1)); } .ds-row:last-child { border-bottom: 0; } .ds-selected { margin-inline: -6px; padding-inline: 6px; border-radius: 12px; border-bottom-color: transparent; background: var(--press, rgba(20,21,27,0.1)); } .ds-row-text { flex: 1; display: grid; gap: 2px; } .ds-row-title { font: 500 14px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); color: var(--ink, #14151b); } .ds-row-meta { font: 12px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); color: var(--ink-3, #5a5c66); font-variant-numeric: tabular-nums; } .ds-row-pill { height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--hover, rgba(20,21,27,0.055)); color: var(--ink-2, #44454e); font: 500 12px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); cursor: pointer; } .ds-row-pill:hover { background: var(--press, rgba(20,21,27,0.1)); color: var(--ink, #14151b); } .ds-row-pill:focus-visible { outline: 2px solid var(--accent, #066a5b); outline-offset: 3px; border-radius: 3px; }"
+    },
+    {
+      "name": "Goal Mark",
       "kind": "custom",
-      "refersTo": "now-flag",
-      "description": "The clock flag on the hour axis and the verdigris rule through the staves.",
-      "html": "<div class=\"ds-axis\"><span class=\"ds-tick\" style=\"left:0\">13</span><span class=\"ds-tick\" style=\"left:76px\">14</span><span class=\"ds-flag\" style=\"left:52px\">13:41</span><div class=\"ds-playhead\" style=\"left:52px\"></div></div>",
-      "css": ".ds-axis { position: relative; height: 90px; width: 200px; border-top: 1px solid var(--rule, rgba(28,27,34,0.28)); } .ds-tick { position: absolute; top: 0; height: 34px; padding: 9px 0 0 6px; border-left: 1px solid var(--rule, rgba(28,27,34,0.28)); font: 500 12px/1 var(--font-sans, sans-serif); color: var(--ink-3, #625e55); font-variant-numeric: tabular-nums; } .ds-flag { position: absolute; top: 5px; transform: translateX(-50%); padding: 4px 6px; border-radius: 4px; background: var(--accent, #0a675a); color: var(--on-accent, #f3eee1); font: 600 12px/1 var(--font-sans, sans-serif); font-variant-numeric: tabular-nums; z-index: 1; } .ds-playhead { position: absolute; top: 34px; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent, #0a675a); }"
+      "refersTo": "goal-mark",
+      "description": "A goal's progress in line form: a ring filling from the centre; dashed and hollow while nothing is linked, solid once all is done.",
+      "html": "<span class=\"ds-goals\"><svg viewBox=\"0 0 20 20\" width=\"24\" height=\"24\"><circle cx=\"10\" cy=\"10\" r=\"8.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2.4 2.4\"/></svg><svg viewBox=\"0 0 20 20\" width=\"24\" height=\"24\"><circle cx=\"10\" cy=\"10\" r=\"8.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"10\" cy=\"10\" r=\"5.2\" fill=\"currentColor\"/></svg><svg viewBox=\"0 0 20 20\" width=\"24\" height=\"24\"><circle cx=\"10\" cy=\"10\" r=\"8.25\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"10\" cy=\"10\" r=\"8.25\" fill=\"currentColor\"/></svg></span>",
+      "css": ".ds-goals { display: inline-flex; gap: 14px; color: var(--ink-2, #44454e); }"
+    },
+    {
+      "name": "Year Density",
+      "kind": "custom",
+      "refersTo": "year-day",
+      "description": "Year days: four plain-ink density steps, a hollow all-done day, and today on a Verdigris disc.",
+      "html": "<div class=\"ds-year\"><span class=\"ds-day\">3</span><span class=\"ds-day ds-d1\">4</span><span class=\"ds-day ds-d2\">5</span><span class=\"ds-day ds-d3\">6</span><span class=\"ds-day ds-d4\">7</span><span class=\"ds-day ds-done\">8</span><span class=\"ds-day ds-today\"><span>9</span></span></div>",
+      "css": ".ds-year { display: grid; grid-template-columns: repeat(7, 36px); gap: 2px; font: 13px var(--font-sans, 'Hanken Grotesk', system-ui, sans-serif); font-variant-numeric: tabular-nums; color: var(--ink, #14151b); } .ds-day { display: grid; place-items: center; height: 36px; border-radius: 6px; } .ds-d1 { background: var(--density-1, rgba(20,21,27,0.07)); } .ds-d2 { background: var(--density-2, rgba(20,21,27,0.14)); } .ds-d3 { background: var(--density-3, rgba(20,21,27,0.24)); } .ds-d4 { background: var(--density-4, rgba(20,21,27,0.36)); } .ds-done { box-shadow: inset 0 0 0 1.5px var(--ink-3, #5a5c66); } .ds-today span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent, #066a5b); color: var(--on-accent, #fcfcf9); font-weight: 600; }"
     }
   ],
   "narrative": {
     "northStar": "The Day as a Printed Score",
-    "overview": "Axiis draws a day the way an engraver sets a page of chamber music. Each area of life (Work, Home, Health) is a staff of five faint ruled lines. One hour axis runs across every staff, with a barline on each hour and a double barline where the day ends. Items are beams laid on those lines, and their line form, not a colour, says where they stand: dashed while planned, solid while happening, hollow once done. A single verdigris playhead marks now.\n\nThe surface is warm music paper in light and a deep ink-blue night in dark, both on one set of shared tokens. Depth comes from hairlines and tonal paper steps, almost never from shadow. Type pairs Besley, a bookish serif with high contrast, for headings, staff names and the wordmark, with Hanken Grotesk for everything a hand operates. The interface is quiet by default and spacious, and its one loud moment is the colour of now.",
+    "overview": "Axiis began by drawing a day the way an engraver sets a page of chamber music: each area a staff of ruled lines, items as beams whose line form, not a colour, says where they stand: dashed while planned, solid while happening, hollow once done, and one verdigris playhead for now. Since ADR-0004 the planning views in the app are a calendar: a vertical time grid, hours down and days across, with each item a soft block tinted by its area. The printed-score world is still the paper, the hairlines, the type and the voice, and its line forms live on as the small state mark inside every block and as the done tick. The horizontal Score itself is retired; the public landing page draws the calendar too.\n\nThe surface is chalk-white paper in light and a deep ink-blue night in dark, both on one set of shared tokens, each declared once as `light-dark(day, night)`. Depth comes from hairlines and tonal paper steps; cards take one soft Raise, and a heavier shadow is kept for what floats. Type pairs Bricolage Grotesque, a characterful grotesque with an optical-size axis, for headings, staff names and the wordmark, with Hanken Grotesk for everything a hand operates. The interface is quiet by default and spacious, and its one loud moment is the colour of now.\n\nThis is the incumbent system as shipped in `src/app/globals.css`, `src/features/**` and `src/components/**`, extracted from code. It rejects the blank-canvas SaaS look, blue or purple gradients, guilt badges and per-type colour coding.",
     "keyCharacteristics": [
       "One hour axis shared by every area, read left to right.",
       "State is drawn as line form; colour is reserved.",
       "Verdigris appears only for now, a drag target, the focused or selected thing, and the one public call to start (Start with today).",
       "Engraved hairlines and paper tones carry structure; shadows are rare and functional.",
-      "Serif for what you read, sans for what you operate, tabular figures for every time and count."
+      "The display face for what you read, Hanken Grotesk for what you operate, tabular figures for every time and count."
     ],
     "rules": [
-      { "name": "The Now Rule", "body": "Verdigris means now, a drag target, or the focused or selected thing. It never marks an item type, an area, a category or a success message. A screen with no now and nothing focused carries almost no verdigris.", "section": "colors" },
-      { "name": "The Ink-for-Selection Rule", "body": "The current navigation item and the active segment of a toggle are filled with ink, not verdigris. Place in the app is shown in ink; verdigris is kept for time and focus.", "section": "colors" },
-      { "name": "The No-Type-Hue Rule", "body": "PRODUCT.md allowed a small set of item-type hues. The shipped system uses none. Type is shown by glyph shape (see Components), so do not introduce type colours without revisiting that decision.", "section": "colors" },
-      { "name": "The Tabular Time Rule", "body": "Every <time>, clock, count and date numeral uses tabular figures (font-variant-numeric: tabular-nums, set globally on time and .tabular). Times never jitter as they change.", "section": "typography" },
-      { "name": "The Serif Reads, Sans Operates Rule", "body": "Besley is for names and headings a person reads. Buttons, inputs, labels and metadata are always Hanken Grotesk.", "section": "typography" },
-      { "name": "The Engraved Line Rule", "body": "If a boundary is needed, draw a hairline. A double barline (3px double Hairline) closes the end of the day and the landing's three-measure strip. Never use a shadow to separate two things that sit on the same page.", "section": "elevation" }
+      {
+        "name": "The One Declaration Rule",
+        "body": "Every colour token is declared once on `:root` as `light-dark(day, night)`, and `color-scheme` picks the side: `light dark` by default (the device decides), forced by `data-theme=\"light\"` or `\"dark\"` from the theme cookie. A token never has a second dark block to keep in sync. `src/lib/theme-colors.test.ts` reads the paper token from that one declaration.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tonal Depth Rule",
+        "body": "Depth is three tones, not lines or shadows: Rail Paper below the page, Music Paper the page, Sheet above it. At night the steps are wider than by day (recessed rail `#0b0c10`, page `#111218`, sheet `#1b1c24`), because a hairline carries less at night.",
+        "section": "colors"
+      },
+      {
+        "name": "The Now Rule",
+        "body": "Verdigris means now, a drag target, or the focused or selected thing. It never marks an item type, an area, a category or a success message. A screen with no now and nothing focused carries almost no verdigris.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-for-Selection Rule",
+        "body": "The current navigation item is marked in ink (an ink tick on a raised sheet) and the active segment of a toggle is filled with ink, never verdigris. Place in the app is shown in ink; verdigris is kept for time and focus.",
+        "section": "colors"
+      },
+      {
+        "name": "The No-Type-Hue Rule",
+        "body": "PRODUCT.md allowed a small set of item-type hues. The shipped system uses none. Type is shown by glyph shape (see Components), so do not introduce type colours without revisiting that decision. The same holds for a colour per item: an item shows its area's and its tags' colours and has none of its own (Colour for Areas and Tags).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Time Rule",
+        "body": "Every `<time>`, clock, count and date numeral uses tabular figures (`font-variant-numeric: tabular-nums`, set globally on `time` and `.tabular`). Times never jitter as they change.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Clock Rule",
+        "body": "Every time of day on screen is written by `src/lib/clock.ts` on the reader's Time format: the Score's axis and now flag, beams, the List, Week and Month marks, the detail panel's When and Time rows, Due, Lists, tag pages, notes' edited line, and capture's preview and status lines. 24-hour reads `09:30`, its axis hours `09`. 12-hour reads `9:30 AM`, its axis hours `9 AM` (midnight `12 AM`, noon `12 PM`), always with a no-break space before AM or PM, so a label never breaks and a 76px hour holds its label. The strings are built by hand, not by `Intl`, whose 12-hour spacing differs between ICU versions on the server and in browsers. Anything typed reads either clock: `9am`, `9:30 pm`, `9.30 p.m.`, `21:30`, `2130`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Display Reads, Hanken Operates Rule",
+        "body": "Bricolage Grotesque is for names and headings a person reads. Buttons, inputs, labels and metadata are always Hanken Grotesk.",
+        "section": "typography"
+      },
+      {
+        "name": "The Lifted Sheet (public pages only)",
+        "body": "On the signed-out landing, the hero's Score, each demo and the close are sheets of paper laid on the page: a Rule Soft edge, 6px corners (8px for the close and the night tiles), and a three-step ink shadow (`0 1px 1px`, then a near and a far one). The hero sheet has a darker Rail Paper sheet under it, set 0.5deg off square. A demo sheet shows the edge of a second sheet 6px below it and a turned-down top corner, sits over the edge of its movement's under sheet, and lifts 3px under a fine pointer while a deeper shadow fades in. The app keeps its flat paper.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Engraved Line Rule",
+        "body": "If a boundary is needed, draw a hairline. A double barline (`3px double` Hairline) closes the end of the day and the landing's story. The public footer opens on a final barline: a Hairline over a 3px Ink rule, the way a score ends. Never use a shadow to separate two things that sit on the same page.",
+        "section": "elevation"
+      }
     ],
     "dos": [
-      "Do show an item's state with its line form: dashed planned, solid live, hollow done.",
-      "Do reserve Verdigris (#0a675a, dark #45c7b0) for now, a drag target, focus or selection, and the public Start with today.",
-      "Do fill the current navigation item with Engraving Ink, not verdigris.",
-      "Do draw structure with Hairline (28% ink) and Hairline Soft (12% ink), and close the end of a sequence with a 3px double rule.",
-      "Do set every time, count and date numeral in tabular figures.",
-      "Do use the house curve cubic-bezier(0.16, 1, 0.3, 1) for movement, and drop the movement under prefers-reduced-motion.",
-      "Do keep copy quiet and plain: sentence case, no exclamation marks, no guilt about overdue items (\"Waiting\", \"For things that belong to the day but not to an hour.\")."
+      "**Do** show an item's state with its line form: dashed planned, solid live, hollow done.",
+      "**Do** reserve Verdigris (`#066a5b`, dark `#47d3b8`) for now, a drag target, focus or selection, and the public Start with today.",
+      "**Do** mark the current navigation item in Engraving Ink (its tick), not verdigris.",
+      "**Do** draw structure with Hairline (26% ink) and Hairline Soft (10% ink), and close the end of a sequence with a `3px double` rule.",
+      "**Do** set every time, count and date numeral in tabular figures.",
+      "**Do** use the house curve `cubic-bezier(0.16, 1, 0.3, 1)` for movement, and drop the movement under `prefers-reduced-motion`.",
+      "**Do** keep copy quiet and plain: sentence case, no exclamation marks, no guilt about overdue items (\"Past due\", never a count of days late; \"For things that belong to the day but not to an hour.\"). One name for one thing: the pile with no day is the Inbox everywhere."
     ],
     "donts": [
-      "Don't colour-code item types or areas; type is the glyph's head shape.",
-      "Don't use verdigris for success, decoration, icons or headings.",
-      "Don't add shadows to cards or rows; only floating layers (the palette, a dragged chip) are lifted.",
-      "Don't set controls, labels or metadata in Besley.",
-      "Don't add gradients beyond the ruled-line patterns that draw staves and dashes.",
-      "Don't use exclamation marks, streaks, overdue reds or productivity-guru copy."
+      "**Don't** colour-code item types, or give an item a colour of its own; type is the glyph's head shape. An area's or a tag's colour is the person's choice from the palette, shown only as a dot beside its name.",
+      "**Don't** add Verdigris, any hue near it, or a status red or green to the palette.",
+      "**Don't** use verdigris for success, decoration, icons or headings.",
+      "**Don't** add shadows to rows, staves or the ruled views; a list's card takes the one Raise shadow, and only floating layers (the palette, a dragged chip, a popover) are lifted further.",
+      "**Don't** set controls, labels or metadata in Bricolage Grotesque.",
+      "**Don't** add gradients beyond the ruled-line patterns that draw staves and dashes.",
+      "**Don't** use exclamation marks, streaks, overdue reds or productivity-guru copy. One exception, by the lead's decision: a repeating task's Lately section may state its run as a plain fact in body text (\"Done 3 times in a row\"), beside its share (\"22 of 30 in the last 30 days\"). No streak badges, flames, counters that celebrate, animation, or guilt copy when it breaks. Its dots use the line forms: a hollow ring done, a dashed ring skipped, a small Ink Quiet dot not done."
     ]
   }
 }
