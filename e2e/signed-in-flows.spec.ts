@@ -116,6 +116,48 @@ signedIn.describe("signed-in flows", () => {
     });
   });
 
+  signedIn("closing or reloading the page asks first while a move is still being saved, and not once it has", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("dialog", (d) => {
+      asked.push(d.type());
+      void d.dismiss();
+    });
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await openGrid(page, `/day/${WED}`);
+    await page.route("**/day/**", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    await block(page, /^Review the draft 10:00 to 11:00/).focus();
+    await page.keyboard.press("Alt+ArrowDown");
+    await expect(block(page, /^Review the draft 10:15 to 11:15/)).toBeFocused();
+    await page.keyboard.press("Shift+ArrowDown");
+    const moved = block(page, /^Review the draft 10:15 to 11:30, Wednesday 13 March/);
+    await expect(moved).toBeFocused();
+
+    // Staying keeps the page as it is, and both saves go out.
+    let saves = 0;
+    page.on("requestfinished", (r) => {
+      if (r.method() === "POST") saves += 1;
+    });
+    await page.evaluate(() => window.setTimeout(() => window.location.reload(), 0));
+    await expect.poll(() => asked).toEqual(["beforeunload"]);
+    release();
+    await expect.poll(() => saves).toBe(2);
+    await expect(moved).toBeVisible();
+
+    // Saved: a reload goes ahead with no question, and shows the move. The answer reaches the page a moment after the
+    // request ends, so wait until the page would let go.
+    await expect
+      .poll(() => page.evaluate(() => window.dispatchEvent(new Event("beforeunload", { cancelable: true }))))
+      .toBe(true);
+    await page.reload();
+    await hydrated(page);
+    await expect(moved).toBeVisible();
+    expect(asked).toEqual(["beforeunload"]);
+  });
+
   signedIn.describe("the Week calendar", () => {
     signedIn("a block dragged to another day and hour is still there after a reload", async ({ page }) => {
       await openGrid(page, `/week/${WED}`);
