@@ -13,7 +13,12 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
-    date: "2026-12-08",
+    date: "2026-12-14",
+    title: "A warning before unsaved changes are lost",
+    body: "If you close or reload the page while a change is still being saved, the browser now asks you first. Before, a second quick change could be lost without a word.",
+  },
+  {
+    date: "2026-12-14",
     title: "Choose an accent and a paper",
     body: "Settings, Display now offers four accents for now and focus, and three papers, Chalk, Cream and Grey, each with a night side. Compact also tightens calendar blocks. The choice is kept on this device and shows from the first moment a page opens.",
   },

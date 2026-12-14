@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { reach, UNREACHABLE } from "./reach";
 
 const SRC = fileURLToPath(new URL("..", import.meta.url));
@@ -38,5 +38,27 @@ describe("reach", () => {
 
   it("turns a call that never reached the server into a refusal instead of a thrown error", async () => {
     expect(await reach(Promise.reject(new TypeError("Failed to fetch")))).toEqual({ ok: false, error: UNREACHABLE });
+  });
+});
+
+describe("leaving while a save waits", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const asks = (page: EventTarget) => !page.dispatchEvent(new Event("beforeunload", { cancelable: true }));
+
+  it("asks until the last of several saves is answered, whether it worked or not", async () => {
+    const page = new EventTarget();
+    vi.stubGlobal("window", page);
+    expect(asks(page)).toBe(false);
+    const first = Promise.withResolvers<void>();
+    const second = Promise.withResolvers<void>();
+    const saves = [reach(first.promise), reach(second.promise)];
+    expect(asks(page)).toBe(true);
+    first.resolve();
+    await saves[0];
+    expect(asks(page)).toBe(true);
+    second.reject(new TypeError("Failed to fetch"));
+    await saves[1];
+    expect(asks(page)).toBe(false);
   });
 });
