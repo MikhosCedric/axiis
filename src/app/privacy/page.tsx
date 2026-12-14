@@ -1,6 +1,22 @@
 import type { Metadata } from "next";
 import { Blank, LegalPage } from "@/components/public/legal";
-import { THEME_COOKIE, TZ_COOKIE } from "@/components/shell/cookies";
+import { ACCENT_COOKIE, PAPER_COOKIE } from "@/components/shell/appearance";
+import {
+  CLOCK_COOKIE,
+  COLOR_HINT_COOKIE,
+  DENSITY_COOKIE,
+  DESKTOP_COOKIE,
+  FOCUS_COOKIE,
+  HIDDEN_AREAS_COOKIE,
+  RAIL_COOKIE,
+  REMINDERS_COOKIE,
+  START_PAGE_COOKIE,
+  THEME_COOKIE,
+  TOUR_COOKIE,
+  TZ_COOKIE,
+  WEEK_START_COOKIE,
+} from "@/components/shell/cookies";
+import { EMAIL_WAIT_COOKIE } from "../(auth)/login/cooldown";
 
 export const metadata: Metadata = {
   title: "Privacy",
@@ -52,18 +68,40 @@ export default function PrivacyPage() {
       </ul>
 
       <h2>Cookies</h2>
-      <p>Axiis sets three kinds of cookie, all needed for the app to work as you expect, and no others:</p>
+      <p>
+        Axiis sets only the cookies listed here. Each one is there to make the app work as you expect, and none is
+        used to track you.
+      </p>
       <ul>
         <li>
           <strong>Session cookies</strong> from our sign-in provider, which keep you signed in.
         </li>
         <li>
-          <code>{THEME_COOKIE}</code> remembers whether you chose the light or dark theme. It lasts a year.
+          <code>{TZ_COOKIE}</code> remembers your time zone, so each day starts at your own midnight.
         </li>
         <li>
-          <code>{TZ_COOKIE}</code> remembers your time zone, so each day starts at your own midnight. It lasts a year.
+          <strong>How Axiis looks on this device:</strong> <code>{THEME_COOKIE}</code> (light or dark),{" "}
+          <code>{ACCENT_COOKIE}</code>, <code>{PAPER_COOKIE}</code>, <code>{DENSITY_COOKIE}</code> (spacing) and{" "}
+          <code>{RAIL_COOKIE}</code> (whether the side panel is folded).
+        </li>
+        <li>
+          <strong>How it behaves on this device:</strong> <code>{CLOCK_COOKIE}</code> (12 or 24 hours),{" "}
+          <code>{WEEK_START_COOKIE}</code>, <code>{START_PAGE_COOKIE}</code>, <code>{FOCUS_COOKIE}</code> (whether
+          Focus is on), <code>{HIDDEN_AREAS_COOKIE}</code> (areas you chose to hide) and{" "}
+          <code>{REMINDERS_COOKIE}</code> (whether the desktop app reminds you).
+        </li>
+        <li>
+          <strong>What you have already seen:</strong> <code>{TOUR_COOKIE}</code> and <code>{COLOR_HINT_COOKIE}</code>,
+          so the tour and a tip about area colours do not come back.
+        </li>
+        <li>
+          <code>{EMAIL_WAIT_COOKIE}</code> spaces out sign-in emails. It lasts 30 seconds.
+        </li>
+        <li>
+          <code>{DESKTOP_COOKIE}</code> is set only by the desktop app, so Axiis knows it is running there.
         </li>
       </ul>
+      <p>The cookies that remember a choice or your time zone last a year.</p>
 
       <h2>Who processes your data</h2>
       <ul>
