@@ -26,6 +26,8 @@ signedIn.describe("goals", () => {
   });
 
   signedIn("make a goal, add a step, link an item from its details, tick, complete, archive and restore", async ({ page }) => {
+    // The whole life of a goal and three axe runs, first in its CI shard: 18 to 30 s there with every step passing.
+    signedIn.slow();
     // Empty state, in plain words, with the way to start.
     await page.goto("/goals");
     await hydrated(page);

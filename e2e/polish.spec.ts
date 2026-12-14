@@ -105,8 +105,18 @@ signedIn.describe("large titles", () => {
     await hydrated(page);
     const frame = page.locator("[data-calendar-grid]");
     const head = frame.locator("[data-head]");
-    await frame.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-    await expect.poll(() => frame.evaluate((el) => el.scrollTop)).toBeGreaterThan(100);
+    // The grid opens on now again once it has measured its height, which on a slow machine is after hydration and takes
+    // back a scroll made before it (to the top, early in the day). So scroll until it holds from one frame to the next.
+    await expect
+      .poll(() =>
+        frame.evaluate(async (el) => {
+          const held = el.scrollTop;
+          el.scrollTo(0, el.scrollHeight);
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return Math.min(held, el.scrollTop);
+        }),
+      )
+      .toBeGreaterThan(100);
     const top = (await frame.boundingBox())!.y;
     expect(Math.abs((await head.boundingBox())!.y - top)).toBeLessThan(2);
   });
