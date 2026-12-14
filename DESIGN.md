@@ -6,31 +6,39 @@ colors:
   rail-paper: "#e5e4dc"
   sheet: "#fcfcf9"
   engraving-ink: "#14151b"
-  ink-secondary: "#4a4741"
-  ink-quiet: "#625e55"
-  hairline: "rgba(28, 27, 34, 0.28)"
-  hairline-soft: "rgba(28, 27, 34, 0.12)"
-  field-stroke: "rgba(28, 27, 34, 0.55)"
+  ink-secondary: "#44454e"
+  ink-quiet: "#5a5c66"
+  hairline: "rgba(20, 21, 27, 0.26)"
+  hairline-soft: "rgba(20, 21, 27, 0.1)"
+  field-stroke: "rgba(20, 21, 27, 0.55)"
   verdigris: "#066a5b"
-  verdigris-wash: "rgba(10, 103, 90, 0.14)"
-  hover-tint: "rgba(28, 27, 34, 0.06)"
-  press-tint: "rgba(28, 27, 34, 0.11)"
+  verdigris-wash: "rgba(6, 106, 91, 0.12)"
+  hover-tint: "rgba(20, 21, 27, 0.055)"
+  press-tint: "rgba(20, 21, 27, 0.1)"
+  density-1: "rgba(20, 21, 27, 0.07)"
+  density-2: "rgba(20, 21, 27, 0.14)"
+  density-3: "rgba(20, 21, 27, 0.24)"
+  density-4: "rgba(20, 21, 27, 0.36)"
   on-verdigris: "#fcfcf9"
   scrim: "rgb(8 7 10 / 0.48)"
   night-paper: "#111218"
   night-rail: "#0b0c10"
   night-sheet: "#1b1c24"
   night-ink: "#ecebe6"
-  night-ink-secondary: "#bdb7a8"
-  night-ink-quiet: "#9d978a"
-  night-hairline: "rgba(236, 229, 211, 0.3)"
-  night-hairline-soft: "rgba(236, 229, 211, 0.12)"
-  night-field-stroke: "rgba(236, 229, 211, 0.5)"
+  night-ink-secondary: "#bcbcb6"
+  night-ink-quiet: "#9b9b96"
+  night-hairline: "rgba(236, 235, 230, 0.3)"
+  night-hairline-soft: "rgba(236, 235, 230, 0.11)"
+  night-field-stroke: "rgba(236, 235, 230, 0.5)"
   night-verdigris: "#47d3b8"
-  night-verdigris-wash: "rgba(69, 199, 176, 0.16)"
-  night-hover-tint: "rgba(236, 229, 211, 0.07)"
-  night-press-tint: "rgba(236, 229, 211, 0.12)"
-  on-night-verdigris: "#10201d"
+  night-verdigris-wash: "rgba(71, 211, 184, 0.16)"
+  night-hover-tint: "rgba(236, 235, 230, 0.07)"
+  night-press-tint: "rgba(236, 235, 230, 0.12)"
+  night-density-1: "rgba(236, 235, 230, 0.09)"
+  night-density-2: "rgba(236, 235, 230, 0.16)"
+  night-density-3: "rgba(236, 235, 230, 0.25)"
+  night-density-4: "rgba(236, 235, 230, 0.34)"
+  on-night-verdigris: "#0b1f1b"
 typography:
   display:
     fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
@@ -40,10 +48,10 @@ typography:
     letterSpacing: "-0.03em"
   headline:
     fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
-    fontSize: "clamp(28px, 3vw, 40px)"
-    fontWeight: 500
-    lineHeight: 1.1
-    letterSpacing: "-0.015em"
+    fontSize: "clamp(30px, 3.4vw, 46px)"
+    fontWeight: 600
+    lineHeight: 1.05
+    letterSpacing: "-0.03em"
   headline-public:
     fontFamily: "Bricolage Grotesque, system-ui, sans-serif"
     fontSize: "clamp(1.75rem, 1.1rem + 1.9vw, 3.25rem)"
@@ -122,6 +130,7 @@ rounded:
   md: "6px"
   lg: "8px"
   dialog: "12px"
+  card: "18px"
   pill: "9999px"
 spacing:
   "1": "4px"
@@ -134,17 +143,20 @@ spacing:
   "24": "96px"
   "32": "128px"
   hour: "76px"
+  grid-hour: "52px"
   staff-line: "6px"
 components:
   button-primary-public:
     backgroundColor: "{colors.verdigris}"
     textColor: "{colors.on-verdigris}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     padding: "12px 20px"
+    height: "48px"
   button-quiet-public:
     textColor: "{colors.engraving-ink}"
-    rounded: "{rounded.md}"
+    rounded: "{rounded.pill}"
     padding: "12px 20px"
+    height: "48px"
   button-ink:
     backgroundColor: "{colors.engraving-ink}"
     textColor: "{colors.music-paper}"
@@ -154,6 +166,16 @@ components:
     textColor: "{colors.engraving-ink}"
     rounded: "{rounded.md}"
     padding: "6px 12px"
+  button-pill:
+    backgroundColor: "{colors.hover-tint}"
+    textColor: "{colors.ink-secondary}"
+    rounded: "{rounded.pill}"
+    padding: "0 12px"
+    height: "32px"
+  button-pill-pressed:
+    backgroundColor: "{colors.engraving-ink}"
+    textColor: "{colors.music-paper}"
+    rounded: "{rounded.pill}"
   button-icon:
     textColor: "{colors.ink-secondary}"
     rounded: "{rounded.md}"
@@ -182,6 +204,10 @@ components:
     textColor: "{colors.on-verdigris}"
     rounded: "{rounded.sm}"
     padding: "4px 6px"
+  card-surface:
+    backgroundColor: "{colors.sheet}"
+    rounded: "{rounded.card}"
+    padding: "6px 12px"
   dialog-palette:
     backgroundColor: "{colors.sheet}"
     textColor: "{colors.engraving-ink}"
@@ -197,7 +223,7 @@ components:
 
 Axiis began by drawing a day the way an engraver sets a page of chamber music: each area a staff of ruled lines, items as beams whose line form, not a colour, says where they stand: dashed while planned, solid while happening, hollow once done, and one verdigris playhead for now. Since ADR-0004 the planning views in the app are a calendar: a vertical time grid, hours down and days across, with each item a soft block tinted by its area. The printed-score world is still the paper, the hairlines, the type and the voice, and its line forms live on as the small state mark inside every block and as the done tick. The horizontal Score itself is retired; the public landing page draws the calendar too.
 
-The surface is chalk-white paper in light and a deep ink-blue night in dark, both on one set of shared tokens, each declared once as `light-dark(day, night)`. Depth comes from hairlines and tonal paper steps, almost never from shadow. Type pairs Besley, a bookish serif with high contrast, for headings, staff names and the wordmark, with Hanken Grotesk for everything a hand operates. The interface is quiet by default and spacious, and its one loud moment is the colour of now.
+The surface is chalk-white paper in light and a deep ink-blue night in dark, both on one set of shared tokens, each declared once as `light-dark(day, night)`. Depth comes from hairlines and tonal paper steps; cards take one soft Raise, and a heavier shadow is kept for what floats. Type pairs Bricolage Grotesque, a characterful grotesque with an optical-size axis, for headings, staff names and the wordmark, with Hanken Grotesk for everything a hand operates. The interface is quiet by default and spacious, and its one loud moment is the colour of now.
 
 This is the incumbent system as shipped in `src/app/globals.css`, `src/features/**` and `src/components/**`, extracted from code. It rejects the blank-canvas SaaS look, blue or purple gradients, guilt badges and per-type colour coding.
 
@@ -206,7 +232,7 @@ This is the incumbent system as shipped in `src/app/globals.css`, `src/features/
 - State is drawn as line form; colour is reserved.
 - Verdigris appears only for now, a drag target, the focused or selected thing, and the one public call to start (Start with today).
 - Engraved hairlines and paper tones carry structure; shadows are rare and functional.
-- Serif for what you read, sans for what you operate, tabular figures for every time and count.
+- The display face for what you read, Hanken Grotesk for what you operate, tabular figures for every time and count.
 
 ## Colors
 
@@ -214,7 +240,7 @@ A two-ink, one-pigment palette: warm paper, near-black ink in three strengths, a
 
 ### Primary
 - **Verdigris** (`verdigris`, dark `night-verdigris`): the colour of now. It fills the playhead line, the clock flag on the hour axis and the live beam. It also draws the drag ghost (dashed outline over its wash), the selected-label underline, the focus ring, the caret, text selection, and the landing page's Start with today button.
-- **Verdigris Wash** (`verdigris-wash`): a 14% tint (16% in dark) for a drop target under a drag, a selected row in Inbox and Lists, and the active palette option. Never hover.
+- **Verdigris Wash** (`verdigris-wash`): a 12% tint (16% in dark) for a drop target under a drag, a row picked for a bulk action (`data-picked`, with a 1.5px Verdigris inner edge), a selected Month mark, and the active palette option. Never hover. A selected row in a list (`row-selected`) takes Press Tint, not the wash.
 
 ### Neutral
 - **Music Paper** (`music-paper` / `night-paper`): the page ground, also written into the browser theme colour and the manifest through `src/lib/theme-colors.ts`.
@@ -225,8 +251,9 @@ A two-ink, one-pigment palette: warm paper, near-black ink in three strengths, a
 - **Ink Quiet** (`ink-quiet`): metadata, hour numerals, placeholders, done items and their glyphs.
 - **Hairline** (`hairline`): staff borders, section rules, outlined buttons and chips at rest.
 - **Hairline Soft** (`hairline-soft`): the five staff lines, the faint hour gridlines inside a staff, and row separators.
-- **Hover Tint** (`hover-tint`, token `--hover`, utility `bg-hover`): 6% ink (7% paper in dark) under every quiet control a pointer rests on: rail links, outline and text buttons, icon buttons, rows that open. A resting pointer never puts verdigris on screen.
-- **Press Tint** (`press-tint`, `--press`, `active:bg-press`): 11% ink (12% paper in dark) while the same control is held down, so a press answers before the page does.
+- **Hover Tint** (`hover-tint`, token `--hover`, utility `bg-hover`): 5.5% ink (7% paper in dark) under every quiet control a pointer rests on: rail links, outline and text buttons, icon buttons, rows that open. A resting pointer never puts verdigris on screen.
+- **Press Tint** (`press-tint`, `--press`, `active:bg-press`): 10% ink (12% paper in dark) while the same control is held down, so a press answers before the page does.
+- **Density** (`density-1` to `density-4`, night `night-density-1` to `-4`): four steps of plain ink (7, 14, 24 and 36% by day; 9, 16, 25 and 34% at night) used only by the Year to say how full a day is (see The Year). Never an area's colour or a warning hue.
 - **Field Stroke** (`field-stroke`): input borders and the hover border of chips and quiet public buttons. It is the only stroke strong enough to mark a control boundary on its own.
 
 ### Colour for Areas and Tags
@@ -259,15 +286,15 @@ An area or a tag narrows a page to what belongs to it. The filter lives in the a
 
 ## Typography
 
-**Display Font:** Besley (with Georgia, serif), loaded through `next/font/google` as `--font-besley`.
+**Display Font:** Bricolage Grotesque (with system-ui, sans-serif), loaded through `next/font/google` with its `opsz` axis as `--font-bricolage`.
 **Body Font:** Hanken Grotesk (with system-ui, -apple-system, Segoe UI, sans-serif) as `--font-hanken`.
 
-**Character:** Besley gives headings the cut of a printed programme; Hanken Grotesk is neutral, compact and legible at 12 to 14px, where most of the app lives.
+**Character:** Bricolage Grotesque gives headings and names a printed, characterful voice that tightens at display sizes; Hanken Grotesk is neutral, compact and legible at 12 to 14px, where most of the app lives.
 
 ### Hierarchy
-- **Display** (500, `--fs-display`, line-height 1, -0.03em, balanced, max 13ch on a phone): the landing page headline only, never past 8rem. From 900px it is two lines, "Your tasks and your time," then "on one page.", and its size is also held to `(100vw - 2 * gutter) / 12.6` so the first line (12.3em in Besley) never wraps. "on one page." sits on a staff of five Hairlines drawn behind the words, so its descenders hang through the lines like notes.
-- **Headline** (500, `clamp(28px, 3vw, 40px)`, 1.1, -0.015em): every app page title (Today's date, Week, Month, Inbox, Due, Lists, Notes, Tags, Search, Settings), always through the `headline` utility in `globals.css`, which also balances the lines. In a day's title the weekday is set in Ink Secondary, so the date leads ("Thursday 15 October"). Under every title sits one `page-summary` line (15px, 1.5, Ink Secondary). The note editor's title field is the one exception (3.2vw, 1.15), because it is a growing text field. The public pages use their own scale (Landing and motion on the public pages, The public type scale).
-- **Title** (Besley 500, 18px to 22px): section heads inside a page (the Inbox tray, Subtasks, Linked notes, Due's Past due, This week and Later at 18px), staff names (16px, 19px at rail width) and the wordmark (600, 20px to 22px, -0.01em).
+- **Display** (500, `--fs-display`, line-height 1, -0.03em, balanced, max 13ch on a phone): the landing page headline only, never past 8rem. From 900px it is two lines, "Your tasks and your time," then "on one page.", and its size is also held to `(100vw - 2 * gutter) / 12.6` so the first line (12.3em, measured when the face was Bricolage Grotesque; `landing.module.css` still carries that divisor) never wraps. "on one page." sits on a staff of five Hairlines drawn behind the words, so its descenders hang through the lines like notes.
+- **Headline** (600, `clamp(30px, 3.4vw, 46px)`, 1.05, -0.03em): every app page title (Today's date, Week, Month, Year, Inbox, Due, Done, Lists, Goals, a goal, Notes, Tags, Countdowns, Timetable, a class, Weekly review, Search, Settings), always through the `headline` utility in `globals.css`, which also balances the lines. In a day's title the weekday is set in Ink Secondary, so the date leads ("Thursday 15 October"). Under every title sits one `page-summary` line (15px, 1.5, Ink Secondary). The note editor's title field is the one exception (3.2vw, 1.15), because it is a growing text field. The public pages use their own scale (Landing and motion on the public pages, The public type scale).
+- **Title** (Bricolage Grotesque 500, 18px to 22px): section heads inside a page (the Inbox tray, Subtasks, Linked notes, Due's Past due, This week and Later at 18px), staff names (16px, 19px at rail width) and the wordmark (600, 20px to 22px, -0.01em).
 - **Body** (Hanken 400, 14px, 1.45): the default for the app. Page subtitles under an app headline and public body copy step up to 15px at 1.6 (Body Large), the landing lead paragraph to 17px to 18px, held to 34ch to 36rem. Note bodies are set for reading at 16px, 1.65, 68ch.
 - **Mono** (system monospace, 0.88em on Rail Paper with a soft hairline): inline code in notes only.
 - **Label** (Hanken 500, 13px, 20px line): beam labels, secondary actions and helper copy; the most used size in the codebase. Live beam labels go to 700, done labels to 400 in Ink Quiet.
@@ -279,17 +306,17 @@ An area or a tag narrows a page to what belongs to it. The filter lives in the a
 
 **The One Clock Rule.** Every time of day on screen is written by `src/lib/clock.ts` on the reader's Time format: the Score's axis and now flag, beams, the List, Week and Month marks, the detail panel's When and Time rows, Due, Lists, tag pages, notes' edited line, and capture's preview and status lines. 24-hour reads `09:30`, its axis hours `09`. 12-hour reads `9:30 AM`, its axis hours `9 AM` (midnight `12 AM`, noon `12 PM`), always with a no-break space before AM or PM, so a label never breaks and a 76px hour holds its label. The strings are built by hand, not by `Intl`, whose 12-hour spacing differs between ICU versions on the server and in browsers. Anything typed reads either clock: `9am`, `9:30 pm`, `9.30 p.m.`, `21:30`, `2130`.
 
-**The Serif Reads, Sans Operates Rule.** Besley is for names and headings a person reads. Buttons, inputs, labels and metadata are always Hanken Grotesk.
+**The Display Reads, Hanken Operates Rule.** Bricolage Grotesque is for names and headings a person reads. Buttons, inputs, labels and metadata are always Hanken Grotesk.
 
 ## Layout
 
 The app is a two-column shell: a nav rail and a content column. At 760px and up (the `rail` breakpoint) the rail is a sticky, full-height column on Rail Paper with a hairline right edge. Below 760px it becomes a slim header and a bottom bar (see Navigation), and the small month and the areas move into the More sheet.
 
-The time grid is the organizing grid of the Day and the Week (`src/features/calendar/`). A 44px gutter (56px from 760px) holds the hour labels; each day is a column, one on the Day, seven on the Week and three on a narrow screen, where the Week's arrows step three days. An hour is 52px tall, with a Hairline Soft rule on the hour and a fainter one on the half; blocks snap to quarter hours. The day headings and the Any time row stay at the top while the hours scroll under them, and the grid opens scrolled to now, or to 07:00 on a day that is not today. The grid is one raised sheet, with the Inbox as a tray along its foot, outside what scrolls, so it is in reach of a drag from any hour. Items that overlap share a column's width side by side. On the landing's sample score the hours still run across (76px an hour), counted from the hour the visitor is in (`src/features/landing/live-day.ts`), and the window narrows instead of scrolling: two hours before now to four after under 640px, three to six, five to seven from 1000px, six to nine from 1600px, seven to eleven from 2200px and eight to twelve from 3000px.
+The time grid is the organizing grid of the Day and the Week (`src/features/calendar/`). A 44px gutter (56px from 760px) holds the hour labels; each day is a column, one on the Day, seven on the Week and three on a narrow screen, where the Week's arrows step three days. The grid draws only the hours that matter: from an hour before the earliest planned thing (07:00 at the latest) to an hour after the last (22:00 at the earliest), with now counted as planned; an "Earlier hours" or "Later hours" row (28px) at either end opens it out to midnight, and a Day with nothing timed draws a short range around now. An hour is drawn as tall as fits the window, 44px to 88px (52px when there is nothing to fit to, `grid-layout.ts`); under 44px the grid scrolls instead. A Hairline Soft rule marks the hour and a fainter one the half; blocks snap to quarter hours. The day headings and the Any time row stay at the top while the hours scroll under them. The grid is one raised sheet, with the Inbox as a tray along its foot, outside what scrolls, so it is in reach of a drag from any hour. Items that overlap share a column's width side by side. On the landing's sample score the hours still run across (76px an hour), counted from the hour the visitor is in (`src/features/landing/live-day.ts`), and the window narrows instead of scrolling: two hours before now to four after under 640px, three to six, five to seven from 1000px, six to nine from 1600px, seven to eleven from 2200px and eight to twelve from 3000px.
 
 A page head with day or week steps (Day/Week, Previous and Next, the date) is a `page-head`: the steps sit to the right of the title when the page column, a `page` container, is at least 56rem wide, and in one row under the summary otherwise, so they never stack into a tower beside a wrapped title. Under the head, the tool row (capture field, any view switch, the Guide) carries one status line under the field. The screen's own news (a move, a tick, a plan) shares that line with the capture's, through `CaptureField`'s `screenStatus`, so a page reserves one line of room for news, not two.
 
-Spacing follows Tailwind's 4px scale. Controls use 8px and 12px gaps, sections inside a page are separated by 28px (`mt-7`), and public sections by one rhythm, `--section-y` (`clamp(4rem, 6vw, 7rem)`), on an 8px scale (`--sp-1` to `--sp-7`). Settings is one column below 1180px. From 1180px it is two: a sticky index of its parts (Areas, Tags, Display, Your data) in an 11rem column on the left, and the sections on the right. Theme, Density and Time format sit together under Display; the rail's theme toggle changes the same setting. The public site sets its content in one column (`siteWrap`): the width between a gutter that grows with the window (`--gutter`, `clamp(16px, 4vw, 96px)`) up to `--content-max` (`clamp(1760px, 60vw, 2160px)`), centred; backgrounds and bands run the whole window, and prose is held to a measure (34ch to 72ch). See Landing and motion on the public pages for how the landing uses a wide screen. Density is spacious by default. Settings has a Compact choice that tightens list rows only: the rows of Inbox, Due, Lists, a tag's page and the Score's List view, through `--row-y` (cookie `density`, `data-density` on `<html>`). The Score's staves and the Week are the same in both. Time format is Auto, 12-hour or 24-hour (cookie `clock`). Auto follows the browser's language and region: the time-zone sync writes that clock into the cookie (`auto-12` or `auto-24`) and refreshes once, so the server and the browser always draw the same times. A first visit with no cookie is drawn on the 24-hour clock until that refresh.
+Spacing follows Tailwind's 4px scale. Controls use 8px and 12px gaps, sections inside a page are separated by 28px (`mt-7`), and public sections by one rhythm, `--section-y` (`clamp(4rem, 6vw, 7rem)`), on an 8px scale (`--sp-1` to `--sp-7`). Settings is one column below 1180px. From 1180px it is two: a sticky index of its parts (Areas, Tags, Templates, Display, Calendar feed, Desktop app, Your data and help; Templates, Calendar feed and Desktop app only where they apply) in an 11rem column on the left, and the sections on the right. Theme, Density and Time format sit together under Display; the rail's theme toggle changes the same setting. The public site sets its content in one column (`siteWrap`): the width between a gutter that grows with the window (`--gutter`, `clamp(16px, 4vw, 96px)`) up to `--content-max` (`clamp(1760px, 60vw, 2160px)`), centred; backgrounds and bands run the whole window, and prose is held to a measure (34ch to 72ch). See Landing and motion on the public pages for how the landing uses a wide screen. Density is spacious by default. Settings has a Compact choice that tightens list rows only: the rows of Inbox, Due, Lists, a tag's page and the Score's List view, through `--row-y` (cookie `density`, `data-density` on `<html>`). The Score's staves and the Week are the same in both. Time format is Auto, 12-hour or 24-hour (cookie `clock`). Auto follows the browser's language and region: the time-zone sync writes that clock into the cookie (`auto-12` or `auto-24`) and refreshes once, so the server and the browser always draw the same times. A first visit with no cookie is drawn on the 24-hour clock until that refresh.
 
 ## Elevation & Depth
 
@@ -303,9 +330,9 @@ Structure is drawn with hairlines and three paper tones (Rail Paper, Music Paper
 
 ### Raised cards and bars (the polish round, `docs/ux-roadmap.md`)
 - **Glow** (`--glow`, utility `ground`): the signed-in page's ground is Paper with a faint warm light at its head (a radial gradient, 5% white at most by day, 3.5% at night), so the ground is not one flat tone. **Edge** (`--edge`, `shadow-edge`): the detail panel standing at the page edge casts a soft shadow back onto the page. The Previous, Next and Today buttons are small raised pills (Sheet, Raise) that sink a pixel when pressed.
-- **Raise** (`--raise`, `--highlight`, utility `surface`, Tailwind `shadow-raise`): a card a little off the page. Sheet, a Hairline Soft edge, 12px corners, a close soft shadow (`0 1px 2px`), a far faint one (`0 10px 28px -14px`), and an inset line of light along the top edge (white at 60% by day, 4.5% at night, where the sheet is already the lightest tone). Today's Next up, the List's Planned and Inbox groups, and the Week's Inbox tray are cards. The Score's staves and the Month's grid stay ruled paper: the score is printed, not stacked. The Inbox, Due, Lists and a tag's list are cards like the List, and the Week's grid is one card with hairline columns. What sits on a card reads its ground from `--card`, so a row's actions fade into Sheet and a selected or chosen row's wash mixes over Sheet.
+- **Raise** (`--raise`, `--highlight`, utility `surface`, Tailwind `shadow-raise`): a card a little off the page. Sheet with a 2% lighter head, a Hairline Soft edge, 18px corners (a selected row inside is inset 6px with 12px corners, so the two curves share a centre), a close soft shadow (`0 1px 2px`), a far faint one (`0 10px 28px -14px`), and an inset line of light along the top edge (white at 60% by day, 4.5% at night, where the sheet is already the lightest tone). Today's Next up, the List's Planned and Inbox groups, and the Week's Inbox tray are cards. The Score's staves and the Month's grid stay ruled paper: the score is printed, not stacked. The Inbox, Due, Lists and a tag's list are cards like the List, and the Week's grid is one card with hairline columns. What sits on a card reads its ground from `--card`, so a row's actions fade into Sheet and a selected or chosen row's wash mixes over Sheet.
 - **Glass** (`--bar`, `--bar-rail`, utilities `glass`, `glass-rail`): a bar that stays on screen while the page moves under it, in the page's own tone at about 78%, with the page blurred 10px behind it (phase F cut it from 14px with a saturate: the tail of scroll frames was the cost, on a software compositor). Only bars: the phone's header (now sticky) and tab bar, and the sticky titles of Today and the Week. Never content, a card or a popover. Solid where the browser cannot blur or under `prefers-reduced-transparency`.
-- **Large titles** (`TitleBar`, `src/components/shell/title-bar.tsx`): Today, any day and the Week keep their Headline title in the page; once it scrolls under the top, a 48px glass bar holds the same words in Besley 17px at the top of the page column (under the phone's header), its ground and words arriving together over `--dur-settle` (at once under reduced motion). The bar is `aria-hidden`, takes no focus and no room, and the Score's hour axis sticks under it.
+- **Large titles** (`TitleBar`, `src/components/shell/title-bar.tsx`): Today, any day and the Week keep their Headline title in the page; once it scrolls under the top, a 48px glass bar holds the same words in Bricolage Grotesque 17px at the top of the page column (under the phone's header), its ground and words arriving together over `--dur-settle` (at once under reduced motion). The bar is `aria-hidden`, takes no focus and no room, and the Score's hour axis sticks under it.
 - **Moving rows** (`MotionList`, `src/components/motion-list.tsx`, with `motionPlan` in `motion-plan.ts`): the List's groups, Next up, the Inbox, the Week's days and its tray. A row that changes place glides there (240ms, house curve), a new row fades in from 4px above (200ms), and a row that leaves (deleted, planned away, folded under Done once ticked) fades where it stood and shrinks to 98% (160ms, the exit curve) while the rows below close up. Positions are read once per render after React draws it, and only transform and opacity move. The first render and everything under reduced motion are still.
 - **Press** (class `press`): a control gives to 97% while held (90ms) and springs back on release (`--ease-spring`, `--dur-spring`), only where motion is welcome. Opt-in, on controls (the Guide, Focus, the view switches, a row's actions), never on a title or a row.
 
@@ -316,7 +343,7 @@ Structure is drawn with hairlines and three paper tones (Rail Paper, Music Paper
 
 ## Shapes
 
-Corners are small and quiet. Controls and links use 6px (`rounded-md`), inputs, chips and outlined buttons 8px, dialogs 12px, and `kbd` keys and the now flag 4px. Checklist glyph heads are 2px squares, task heads are circles, and area load bars are full pills. Staves, rules and the score itself have square corners: the page is ruled paper, not a stack of cards. A notice that sits on a page, such as Today's left-over strip, is a ruled section (a Hairline above and below, no fill, no corners), not a tinted box.
+Corners are small and quiet. Controls and links use 6px (`rounded-md`), inputs, chips and outlined buttons 8px, dialogs 12px, raised cards (`surface`) 18px, the soft `pill` action a full radius, and `kbd` keys and the now flag 4px. Checklist glyph heads are 2px squares, task heads are circles, and area load bars are full pills. Staves, rules and the score itself have square corners: the page is ruled paper, not a stack of cards. A notice that sits on a page, such as Today's left-over strip, is a ruled section (a Hairline above and below, no fill, no corners), not a tinted box.
 
 ## Components
 
@@ -356,7 +383,7 @@ Added after the owner said a busy day felt lost and overwhelming (`docs/ux-clari
 - **Done folds:** done chips in Any time and the Inbox tray, and done List rows, fold into one quiet "Done (n)" disclosure (13px Ink Quiet 500, a 10px chevron that turns, no turn under reduced motion). A chip just ticked stays where it was for four seconds, or while it is open in the panel, then folds.
 - **Left over** sits below the day, not above it: today's plan first.
 - **Past days** on the Week set their weekday and number in Ink Quiet; today's number sits on an Ink disc, as on the Month.
-- **Tour:** a new account's Today opens with four steps in a ruled section (Hairline above and below, no fill) under the tool row: a 17px Besley title, one or two sentences in Ink Secondary held to 62ch, then Back (outline), Next or Done (Ink), "Tour, 2 of 4" in 12px Ink Quiet, and Skip the tour at the row's end. Never a modal or a pointer bubble over the page. Finishing or skipping writes `tour=done`; the Guide's "Take the tour again" writes `tour=replay` and goes to Today.
+- **Tour:** a new account's Today opens with four steps in a ruled section (Hairline above and below, no fill) under the tool row: a 17px Bricolage Grotesque title, one or two sentences in Ink Secondary held to 62ch, then Back (outline), Next or Done (Ink), "Tour, 2 of 4" in 12px Ink Quiet, and Skip the tour at the row's end. Never a modal or a pointer bubble over the page. Finishing or skipping writes `tour=done`; the Guide's "Take the tour again" writes `tour=replay` and goes to Today.
 
 ### The due mark
 `DueMark` (`src/features/today/due-mark.tsx`): a 9 by 11px flag drawn in line (a pole and a pennant) and words from `dueWords`: "Past due", "Due today", "Due tomorrow", "Due Tue" within the week, "Due 3 Nov" after. Once the date has come the pennant is filled and the words go to 600 in Ink Secondary; before it, outlined and in the row's metadata ink. Shown on Score beams and chips, List rows, Week rows and Next up. Never red, never a count of days late; it is the same sign everywhere, so it is learned once.
@@ -367,6 +394,7 @@ Added after the owner said a busy day felt lost and overwhelming (`docs/ux-clari
 - **Public quiet:** hairline border, ink text, same size and press; hover strengthens the border to Field Stroke. See it work carries a down arrow that steps 2px down under the pointer or focus. Text links on the public pages (Sign in, the footer's, the privacy page link) draw their underline in from the left over 320ms (`drawnLink`).
 - **Ink:** Engraving Ink fill, Paper text, 500. The in-app primary action (New note, Search, Delete account once confirmed). Hover drops opacity to 0.9.
 - **Outline:** hairline border, 6px by 12px, hover Hover Tint, pressed Press Tint. Secondary in-app actions.
+- **Pill** (`pill` utility): the one small action beside a line of text (Plan for today, a day choice, Unpin, Remove, Restore). A full radius, Hover Tint ground and Ink Secondary 13px at 500; hover and press take Press Tint and Ink; pressed (`aria-pressed`) inverts to Ink with Paper text; disabled dims to 60%; 44px tall under a coarse pointer. Callers set only size and spacing (32px tall in the rows of Countdowns and Goals).
 - **Text and icon:** borderless, Ink Secondary, 32px square for icons; hover takes Hover Tint and Ink, pressed Press Tint.
 - **Segments:** the checked part of a segmented choice is filled with Ink and Paper text. The Day's view switch (Grid, List) is `Segmented` (`src/components/segmented.tsx`): segments on a recessed Rail Paper track with a Hairline Soft inner edge, 10px corners and 2px of room, the chosen one under an Ink thumb (8px corners, a 1px shadow) that slides to a new choice over 220ms on the house curve (FLIP from where it was; none under reduced motion). It is the one control for the form a day takes: the List is the day as a plain agenda, with inline rename, swipes and the Done fold, and reads better than a grid on a day of mostly any-time tasks. There is no Day, Week, Month segment any more: the side panel is the only switch between them (ADR-0004). Settings' Theme, Density and Changes apply to one or all keep their Ink fill without a slide.
 - **Easing between states:** links, buttons and fields ease colour, background, border and opacity over 140ms on the house curve (a base rule in `globals.css`). Movement keeps its own timing.
@@ -382,7 +410,7 @@ Added after the owner said a busy day felt lost and overwhelming (`docs/ux-clari
 - **Focus:** the global verdigris ring; the caret is verdigris.
 
 ### Navigation
-- **Places:** every page a person goes to is one row of the `PLACES` table in `src/components/shell/places.ts`: its label, route, a hint of a few plain words ("Captured, with no day yet"; Inbox, Due and Lists also put theirs under their title), its panel group, whether it is a phone tab, its G-then-letter key and the palette's extra words. The side panel, the phone bar, the More sheet, the palette and the G keys all read it, so they never disagree. The groups (ADR-0004): **Calendar** (Day, Week, Month, Year), **Tasks** (Inbox, Due), **Library** (Lists, Notes, Tags). The Today place is named Day in the panel and the phone bar, where it is a span rather than a date: from a calendar view the three calendar places open the day, week or month that holds the day on screen, and D, W and M do the same. Search and Settings belong to no group; the search field and the account menu reach them.
+- **Places:** every page a person goes to is one row of the `PLACES` table in `src/components/shell/places.ts`: its label, route, a hint of a few plain words ("Captured, with no day yet"; Inbox, Due and Lists also put theirs under their title), its panel group, whether it is a phone tab, its G-then-letter key and the palette's extra words. The side panel, the phone bar, the More sheet, the palette and the G keys all read it, so they never disagree. The groups (ADR-0004): **Calendar** (Day, Week, Month, Year), **Tasks** (Inbox, Due, Done), **Library** (Lists, Goals, Notes, Tags, Timetable). Countdowns, Weekly review, Search and Settings belong to no group: they are reached from the palette, their G keys and the links that lead to them (Countdowns from Today's side column and the Year's foot). The Today place is named Day in the panel and the phone bar, where it is a span rather than a date: from a calendar view the three calendar places open the day, week or month that holds the day on screen, and D, W and M do the same. Search and Settings belong to no group; the search field and the account menu reach them.
 - **Side panel, top to bottom:** Rail Paper. The wordmark with the crossing-axes mark. **Create**: a 40px Ink button with a plus, the word and its key (`C`) as a small `kbd`; it goes to the page's capture field, or opens the palette's capture where a page has none. One search field: a 36px button shaped like a field (Sheet fill, Hairline border, 8px radius, hover Field Stroke), "Search or go to…" and the key hint; it opens the palette. **The small month** (`mini-month.tsx`): the month's name in the display face at 15px with two 28px steps, weekday initials in 11px Ink Quiet, then days as 26px round links in 12px tabular figures (40px under a coarse pointer). Today is filled with Ink; the days the page shows sit on an unbroken band of Press Tint, rounded where it starts and ends; neighbouring months' days are Ink Quiet, or Ink Secondary where they sit on the band (Ink Quiet on Press Tint over Rail Paper is only 4.25:1). A day opens in the span on screen (the day itself from any other page). One day takes Tab; arrows, Home, End and Page Up and Down move as on the Month. **Areas**: each area a 13px row with a 16px box in the area's colour (Ink Secondary for an area with none), filled with a Sheet tick while shown and hollow while hidden, and its open-today count in Ink Quiet. Then the three groups, each an Overline heading over its links: Hanken 500 Ink Secondary with 18px icons, the hint as the link's tooltip. The current page is a raised Sheet tab: Ink text at 600, an inset Hairline Soft edge, a 1px shadow, and a 3px Ink tick at its leading edge. Hover is Hover Tint. The panel scrolls; under a Hairline Soft rule at its foot, always in view, one **Account** row. Folded to icons, the small month and the areas are not drawn.
 - **Account menu:** the Account row (settings glyph, the word, a small up chevron) opens a native `popover` just above it, 184px wide on Sheet with a Hairline border, 8px radius and the Float shadow: Settings, Theme, Sign out (a real POST form), then Privacy and Terms in 12px Ink Quiet under a Hairline Soft rule. It lifts 4px and fades in over 160ms (none under reduced motion). Opening it moves focus to Settings; Tab walks its items in order; Escape or a click outside closes it and focus returns to the row, which carries `aria-expanded`. On a Settings page the Account row takes the raised tab and tick, as More does on a phone. Every row is 44px under a coarse pointer.
 - **Page header and the calendar bar:** every signed-in page has one header (`src/components/shell/page-header.tsx`): the title row, with the page's own controls at its trailing end and the Guide always last; then the summary line and the filter; then capture on a row of its own, 440px at most. On Day, Week and Month the title row is the calendar bar (`calendar-bar.tsx`, one component for all three): **Today** (a 36px Sheet button, Ink Secondary while the page already shows today), the two steps as a joined pair of 40px chevron buttons, then the range as the page's `h1` in the Headline step. The title is a button with a small down chevron: it opens a native popover holding the small month and, under a Hairline Soft rule, a Go to date field for a typed date. `[`, `]` and T step; D, W and M switch span. Under 56rem of page column the title drops to its own line under Today, the steps and the controls.
@@ -423,6 +451,16 @@ Twelve small months, `/year` for this one and `/year?y=2027` for another, drawn 
 - **Key:** under the months, a Hairline Soft rule and the marks it uses, each beside a drawn sample: the four steps, All done, Term (breaks are gaps), Countdown, Goal target.
 - **Keys and pointer:** each day is a link to that Day named in full ("Tuesday 10 March, 3 items, 1 done, in term, countdown: Chemistry exam"); one day takes Tab, and only that day's month name before it (the other names leave Tab, as the Month's cell links do, and take it once a day in their month has focus), so the grid is two stops from the header; arrows, Home, End, Page Up and Page Down move as on the Month, held inside the year. `[` and `]` step the year.
 - **Empty and full:** a year with nothing in it says "Nothing planned in 2027 yet." with what will show; a year whose read hit the cap says some days may look quieter than they are.
+
+### Goals, Countdowns, the Timetable and class pages
+Four Library-shaped pages that share one frame: a centred column up to 880px (`px-4`, `rail:px-9`), the page header with its Headline and summary line, a status line for saves and Undo, and their lists as raised cards (`surface`) of ruled rows on `--row-y`. Each opens the detail panel beside it (a 328px column from 1180px) through `?item=`.
+- **Goal mark** (`GoalMark`, `src/features/goals/goal-mark.tsx`): a goal's progress in line form. A 1.5px ring, 20px (24px on the goal's page), with a disc that grows from the centre as linked items are done, its area the share done; solid once all are, and a dashed hollow ring while nothing is linked, like anything planned. `aria-hidden`; the words beside it ("3 of 5 done") say the same. The goal's page adds a `ProgressLine` (a dashed Ink line filled solid to the share, 160px).
+- **Goals** (`/goals`): one row per goal, open first: the mark in a 28px column, the title (500 Ink, a link to the goal; 400 Ink Quiet once completed), then a 12px Ink Quiet line with the progress words, the target date and the area's dot. An add form sits under the list. Archived goals fold shut under an "Archived N" disclosure at the foot ("Put away, not deleted"), each with a Restore pill.
+- **A goal** (`/goals/<id>`): a back link to Goals, the mark and the title edited in place in the Headline step, the progress line, then the Aiming for date, the Area picker and text buttons for Mark completed and Archive. Add a step, then the linked items Open and Done as card groups under 18px display-face heads. In the detail panel every task, checklist and note has a Goal picker ("No goal" first).
+- **Countdowns** (`/countdowns`, no panel group): every pinned item, soonest first, each row its title (500 Ink), "12 days left, 20 December" ("Today" and "Tomorrow" when that near) in 12px tabular Ink Quiet with the area's dot, and an Unpin pill. A day that has gone moves under a quiet "Past" head, its title at 400 Ink Quiet, with Remove; nothing there speaks of lateness. The detail panel's countdown row (a stopwatch icon) reads "Pin as a countdown" or "Counting down. Unpin". On a wide Day the nearest few sit in the side column (`CountdownsStrip`, a `side-part` card headed in 13px Ink Secondary at 600), each the area dot, the title and how long is left, closed by an "All countdowns" link. The Year marks a countdown day with its dot.
+- **Timetable** (`/timetable`): three sections under 20px display-face heads: the term (start and end dates), the classes (a card of rows, each the class name, its weekly times as "Mon, Wed, 09:00 to 10:00" on the reader's clock, and edit and remove; the class form is a `surface` card with name, room, weekdays, times and area) and the breaks (a card of date ranges; with none, a ruled line, Hairline above and below, says "No breaks yet"). A class is a repeating event, so everything here draws on the Day, Week and Month like any other event, and the Year runs its term line under term days.
+- **A class** (`/timetable/<class>`): a back link to Timetable, the class name as Headline, its times, room and area in 13px Ink Secondary, then "Next: Tuesday 10 March, 09:00" in Ink (or "No more sessions this term." in Ink Secondary) and a count of its coursework. Add coursework, then Open, Done and Notes as card groups, and a closing link to change the class on the Timetable. In the detail panel a task, checklist or note has a Class picker ("No class" first) and, for one-off work, an Exam pill that pins it as a countdown.
+- **Empty:** each says what will show and how to get it there in Ink Secondary, held to about 52ch to 60ch ("Pin an exam, a deadline or a trip from its details, or from its More menu, and it shows up here and on Today."). On a database without its migration, Countdowns says "Not available yet." and the rest of the app works as before.
 
 ### Note Toolbar
 A sticky bar over the note body, held to the body's 68ch measure, with a Hairline Soft rule beneath. Its 32px icon tools (44px on touch) sit in three named groups: Type (Heading, Subheading, Quote, Code), Style (Bold, Italic, Link) and Lists (Bulleted, Numbered), each name in 12px Ink Quiet from 640px and spoken only below. It stays on screen while the note is open, so the tools are found without focusing the body first. A pressed tool is filled with Ink.
@@ -529,11 +567,11 @@ Small caps (`font-variant-caps: all-small-caps`, 0.1em tracking, 600, Ink Quiet)
 | The header | from the top of the page to 120px down, a pill of Sheet paper fades in behind the row and narrows to 64rem, the brand and the ends draw in with it, and a 1.5px Ink Secondary hairline under the letters fills with how far down the page is | scroll-linked over 0 to 120px; the hairline over the whole page |
 | The letters | an Ink disc slides under the letter of the movement at 35% of the window's height (Paper text on it); hover takes a letter to 700 | 520ms `cubic-bezier(0.34, 1.3, 0.64, 1)`; 220ms weight |
 | An in-page link | the page glides to the place (`scroll-behavior: smooth`, `scroll-margin-top` under the header), the address takes its hash without a jump (`pushState`), focus goes to its heading (`tabindex="-1"`, a ring only from the keyboard); there its words rise again, its staff is ruled in, and a movement's sheet lifts 6px and settles | 900ms rise, 60ms a word; staff 1000ms from 220ms; lift 1100ms |
-| A movement under the pointer | its title goes from 500 to 600 (Besley's weight axis) | 320ms |
+| A movement under the pointer | its title goes from 500 to 600 (Bricolage Grotesque's weight axis) | 320ms |
 
 **The live score.** The hero's Score is a made-up day laid around the visitor's own time (`useNowMinutes`, minute by minute): its beams are fixed in hours from the top of the current hour, so the same beam is always on now and the others always on their side of it, and only the clock words change. The server cannot know the visitor's clock, so it draws 11:20 and the browser moves to the real time once it is running. A 24-hour and 12-hour switch beside the caption redraws it on either clock, for this drawing only.
 
-**The demos.** Each movement of the story (rehearsal marks A to E, a 30px box in Besley with a 3px corner, and an italic tempo beside it: Presto, Andante, Fine, Tranquillo, Largo; all in `src/features/landing/sections.ts`) carries the thing itself, working, with nothing saved: capture read by the app's own `parseCapture` and `previewWords`; one beam that drags, resizes and answers the Score's keys (arrows a quarter hour, Shift and an arrow its end, Escape to cancel a drag); the done box on rows and a staff above them; Focus with its fold; and this month's grid with made-up marks, the Month's keys and a list of the day in focus or under the pointer. Each has a status line for what changed.
+**The demos.** Each movement of the story (rehearsal marks A to E, a 30px box in Bricolage Grotesque with a 3px corner, and an italic tempo beside it: Presto, Andante, Fine, Tranquillo, Largo; all in `src/features/landing/sections.ts`) carries the thing itself, working, with nothing saved: capture read by the app's own `parseCapture` and `previewWords`; one beam that drags, resizes and answers the Score's keys (arrows a quarter hour, Shift and an arrow its end, Escape to cancel a drag); the done box on rows and a staff above them; Focus with its fold; and this month's grid with made-up marks, the Month's keys and a list of the day in focus or under the pointer. Each has a status line for what changed.
 
 **The run** (`src/features/landing/day-run.tsx`) opens "How it works": a fixed day of made-up items on four lines (Work, Home, Health, Errands) on wall-clock hours, 07:00 to 23:00, on the reader's clock, with a sentence that says what the scroll does and a key of the three line forms under it. While it is held its stage sits under the header and its staves grow with the window's height (`clamp(60px, (100svh - 560px) / 4, 116px)`), so the held screen is filled. It is `role="group"` named by its head; the drawing is `aria-hidden`, since the hero's Score already lists a day for screen readers.
 
@@ -547,7 +585,7 @@ Small caps (`font-variant-caps: all-small-caps`, 0.1em tracking, 600, Ink Quiet)
 A native `<dialog>` in Sheet, 560px wide, 12px radius, Dialog lift shadow, rising 8px with a 0.985 scale-in over 200ms. Options are 40px tall; the active option takes Verdigris Wash.
 
 ### Guide
-All help lives in one place. The Guide is the palette's dialog (same Sheet, width, radius, lift and rise), titled Guide in Besley 20px. It opens on the screen's own topics, each a section under a Hairline Soft rule with a 17px Besley head (Capture words, Moving beams, Moving between days), then "What you see" on every screen (each kind's glyph, each line form, the words Inbox, Any time, Passed, Due and Left over, then What the colours mean: a dot is the area or tag it belongs to, None draws none, and no colour means late or done; with "Take the tour again"), then every keyboard shortcut. Capture words are a two-column definition list from 480px: the term in 13px Ink 500, the words in 13px Ink Secondary, with one specimen line set in a Hairline box on Paper.
+All help lives in one place. The Guide is the palette's dialog (same Sheet, width, radius, lift and rise), titled Guide in Bricolage Grotesque 20px. It opens on the screen's own topics, each a section under a Hairline Soft rule with a 17px Bricolage Grotesque head (Capture words, Moving beams, Moving between days), then "What you see" on every screen (each kind's glyph, each line form, the words Inbox, Any time, Passed, Due and Left over, then What the colours mean: a dot is the area or tag it belongs to, None draws none, and no colour means late or done; with "Take the tour again"), then every keyboard shortcut. Capture words are a two-column definition list from 480px: the term in 13px Ink 500, the words in 13px Ink Secondary, with one specimen line set in a Hairline box on Paper.
 - **Way in:** one Guide button per screen that has topics (Today and any day, Week, Month, Inbox), always the last control of the tool row under the page header (capture field, then any view switch), pushed to the row's right edge. Outline, 8px radius, a 16px circled question mark and the word Guide; 38px tall like the Score/List switch, 44px under a coarse pointer. `?` opens the same dialog on any screen, and the palette lists it as Guide. Screens without topics show no button; there `?` opens the shortcuts alone.
 - **Never beside content:** nothing floats over the grid, a panel or a drag handle. The grid's keyboard paragraph stays in the page only as an `sr-only` description of every block and chip.
 - **Dismissal:** Escape, Close, or a click on the backdrop; focus returns to the button.
@@ -558,7 +596,7 @@ All help lives in one place. The Guide is the palette's dialog (same Sheet, widt
 - **Do** show an item's state with its line form: dashed planned, solid live, hollow done.
 - **Do** reserve Verdigris (`#066a5b`, dark `#47d3b8`) for now, a drag target, focus or selection, and the public Start with today.
 - **Do** mark the current navigation item in Engraving Ink (its tick), not verdigris.
-- **Do** draw structure with Hairline (28% ink) and Hairline Soft (12% ink), and close the end of a sequence with a `3px double` rule.
+- **Do** draw structure with Hairline (26% ink) and Hairline Soft (10% ink), and close the end of a sequence with a `3px double` rule.
 - **Do** set every time, count and date numeral in tabular figures.
 - **Do** use the house curve `cubic-bezier(0.16, 1, 0.3, 1)` for movement, and drop the movement under `prefers-reduced-motion`.
 - **Do** keep copy quiet and plain: sentence case, no exclamation marks, no guilt about overdue items ("Past due", never a count of days late; "For things that belong to the day but not to an hour."). One name for one thing: the pile with no day is the Inbox everywhere.
@@ -568,6 +606,6 @@ All help lives in one place. The Guide is the palette's dialog (same Sheet, widt
 - **Don't** add Verdigris, any hue near it, or a status red or green to the palette.
 - **Don't** use verdigris for success, decoration, icons or headings.
 - **Don't** add shadows to rows, staves or the ruled views; a list's card takes the one Raise shadow, and only floating layers (the palette, a dragged chip, a popover) are lifted further.
-- **Don't** set controls, labels or metadata in Besley.
+- **Don't** set controls, labels or metadata in Bricolage Grotesque.
 - **Don't** add gradients beyond the ruled-line patterns that draw staves and dashes.
 - **Don't** use exclamation marks, streaks, overdue reds or productivity-guru copy. One exception, by the lead's decision: a repeating task's Lately section may state its run as a plain fact in body text ("Done 3 times in a row"), beside its share ("22 of 30 in the last 30 days"). No streak badges, flames, counters that celebrate, animation, or guilt copy when it breaks. Its dots use the line forms: a hollow ring done, a dashed ring skipped, a small Ink Quiet dot not done.
