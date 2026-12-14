@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signInWithOtp = vi.fn();
+const verifyOtp = vi.fn();
 
 const shell = vi.hoisted(() => ({ desktop: false }));
 
@@ -11,9 +12,9 @@ vi.mock("next/headers", () => ({
   }),
   headers: async () => new Headers({ origin: "https://axiis.test" }),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signInWithOtp } }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signInWithOtp, verifyOtp } }) }));
 
-const { signInWithEmail } = await import("./actions");
+const { signInWithCode, signInWithEmail } = await import("./actions");
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -78,5 +79,30 @@ describe("signInWithEmail with a Turnstile site key", () => {
     signInWithOtp.mockResolvedValue({ error: { status: 400, code: "captcha_failed", message: "captcha protection: request disallowed" } });
     const state = await send({ email: "ana@example.com", "cf-turnstile-response": "old" });
     expect(state.status === "error" && state.message).toBe("The check that you are a person did not pass or has expired. Try again.");
+  });
+});
+
+describe("signInWithCode", () => {
+  const enter = (fields: Record<string, string>) => signInWithCode({ status: "idle" }, form({ email: "ana@example.com", next: "/due", ...fields }));
+  beforeEach(() => void verifyOtp.mockReset());
+
+  it("signs in with the code, spaces and all, and goes on to the page asked for", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    await expect(enter({ code: " 123 456 " })).rejects.toMatchObject({ digest: expect.stringContaining(";/due;") });
+    expect(verifyOtp).toHaveBeenCalledWith({ email: "ana@example.com", token: "123456", type: "email" });
+  });
+
+  it("never goes on to another site", async () => {
+    verifyOtp.mockResolvedValue({ error: null });
+    await expect(enter({ code: "123456", next: "https://evil.example/" })).rejects.toMatchObject({ digest: expect.not.stringContaining("evil") });
+  });
+
+  it("says what is wrong, and asks Supabase nothing for what cannot be a code", async () => {
+    expect(await enter({ code: "12ab" })).toMatchObject({ status: "error" });
+    expect(verifyOtp).not.toHaveBeenCalled();
+    verifyOtp.mockResolvedValue({ error: { status: 403 } });
+    expect(await enter({ code: "123456" })).toMatchObject({ message: expect.stringContaining("wrong or has expired") });
+    verifyOtp.mockResolvedValue({ error: { status: 429 } });
+    expect(await enter({ code: "123456" })).toMatchObject({ message: expect.stringContaining("Wait a minute") });
   });
 });

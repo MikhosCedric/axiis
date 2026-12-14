@@ -143,6 +143,9 @@ Use pg_cron, inside the database. A Vercel cron would need the service-role key 
 6. [ ] End to end with a throwaway account (never a real one): sign in, Settings, "Delete my account in 14 days", copy its id from Authentication, Users, then in the SQL editor `update public.account_deletions set requested_at = now() - interval '15 days' where user_id = '<that id>';` and `select public.purge_due_accounts();` returns `1`, and the user is gone from Authentication, Users.
 - To stop it: `select cron.unschedule('purge-due-accounts');` Requests stay in the table and are purged once a job runs again.
 
+## Phone reminders
+Optional; the app works without it. Follow "Set it up" in `docs/phone-reminders.md`: migration 0026, three Vercel variables, one piece of SQL, a line in two email templates, a test on a real phone.
+
 ## Final pass
 - [ ] Open the landing, privacy and terms pages on a phone and a desktop, in light and dark.
 - [ ] Install the app from the browser (PWA) and confirm it opens to `/today`.

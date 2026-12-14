@@ -4,6 +4,7 @@
 //    fails. Pages that write or hold account details (Settings, sign-in, API routes) are never kept.
 //  - Everything is dropped when you sign out or reach the sign-in page, so a shared device keeps nothing.
 //  - Server Actions are POSTs and never touch this worker; offline they fail and the app says so.
+// It also shows the reminders the server sends to a device that turned them on.
 const VERSION = "v1";
 const PAGES = `axiis-pages-${VERSION}`;
 const STATIC = `axiis-static-${VERSION}`;
@@ -112,7 +113,8 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (request.method === "POST" && url.pathname === "/auth/signout") {
-    event.waitUntil(dropEverything());
+    // Reminders name items, so a device that signs out stops receiving them too.
+    event.waitUntil(Promise.allSettled([dropEverything(), endReminders()]));
     return;
   }
   if (request.method !== "GET") return;
@@ -134,6 +136,50 @@ self.addEventListener("fetch", (event) => {
   }
   // Any other page needs the network; say so plainly instead of the browser's error.
   event.respondWith(fetch(request).catch(() => offlinePage()));
+});
+
+// Phone reminders (docs/phone-reminders.md). The server sends { key, title, body, url }; `url` is a path of ours.
+async function endReminders() {
+  const subscription = await self.registration.pushManager?.getSubscription();
+  await subscription?.unsubscribe();
+}
+
+self.addEventListener("push", (event) => {
+  let message = {};
+  try {
+    message = event.data.json() || {};
+  } catch {}
+  // Always shows something: a browser withdraws the permission of a worker that stays silent.
+  event.waitUntil(
+    self.registration.showNotification(String(message.title || "Axiis"), {
+      body: String(message.body || "Something is about to start."),
+      tag: String(message.key || "axiis"),
+      icon: "/pwa-icon/192",
+      data: { url: String(message.url || "/today") },
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  let url = new URL("/today", self.location.origin);
+  try {
+    const wanted = new URL(event.notification.data.url, self.location.origin);
+    if (wanted.origin === self.location.origin) url = wanted;
+  } catch {}
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window" });
+      const window = open.find((c) => c.focused) || open[0];
+      if (window) {
+        try {
+          await window.focus();
+          if (await window.navigate(url.href)) return;
+        } catch {}
+      }
+      await self.clients.openWindow(url.href);
+    })(),
+  );
 });
 
 /** A path compared the way tag names are: decoded and in any case. */

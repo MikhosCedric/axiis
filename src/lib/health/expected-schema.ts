@@ -30,6 +30,8 @@ export const EXPECTED_SCHEMA: readonly SchemaExpectation[] = [
   { kind: "rpc", fn: "search_items", args: { p_query: "", p_limit: 1, p_offset: 0 }, migration: "0021_search_paging" },
   { kind: "column", table: "items", column: "countdown_pinned_at", migration: "0024_countdowns" },
   { kind: "table", table: "timetables", migration: "0023_timetable" },
+  { kind: "table", table: "push_subscriptions", migration: "0026_phone_reminders" },
+  { kind: "rpc", fn: "due_reminders", args: { p_secret: "" }, migration: "0026_phone_reminders" },
 ];
 
 /** A short name for one expectation, as /api/health lists the missing ones. */

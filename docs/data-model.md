@@ -148,6 +148,13 @@ Signup is open and PostgREST takes writes straight from the browser's session, s
 - What bounds request volume: the token's 256 bits make guessing pointless, so a flood can only re-read a feed it already has; a malformed token is refused before any database call; each call reads a bounded number of rows; `max-age=900`; and the Vercel firewall rule for `/feed/` in `docs/launch-checklist.md`. There is no per-token counter in the database.
 - Until 0017 is applied, the Settings read fails and the Calendar feed section is left out (`getFeedStatus` in `src/lib/feed/index.ts`). Not part of the export.
 
+## Phone reminders (migration 0026; not yet applied)
+
+- `push_subscriptions`: one row for each device with reminders on (push address, message keys, time zone, clock). The owner may select and delete their rows; rows are added only through `save_push_subscription`, which keeps the ten newest and lets a shared phone change hands only to a caller with the same keys.
+- `reminders_sent` (what went to which device, kept three days) and `reminder_job` (the SHA-256 of the job's secret, one row): no role has a grant.
+- `due_reminders`, `claim_reminders` and `forget_push_devices` are `security definer` and executable by `anon`, and answer null without the job's secret.
+- How they fit together, and setting them up: `docs/phone-reminders.md`. Not part of the export.
+
 ## Rate limits (migration 0007)
 
 The quotas bound how much an account holds, not how fast it adds rows. Every server action can be bypassed by calling PostgREST with the same session, so the throttle is in the database.

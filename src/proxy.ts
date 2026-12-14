@@ -50,5 +50,6 @@ export const config = {
   // The calendar feed (/feed/<token>.ics) skips it too: a calendar app has no session to refresh, and a text/calendar
   // answer needs no page policy. Its route answers 404 to anything but a live token.
   // /api/health skips it for the same reasons: an uptime monitor has no session, and the JSON answer needs no policy.
-  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$|feed/[^/]+\\.ics$|api/health$).*)"],
+  // /api/reminders too: the database calls it once a minute with a secret of its own, checked in the route.
+  matcher: ["/((?!_next/static|_next/image|favicon\\.ico$|sw\\.js$|vercel\\.svg$|feed/[^/]+\\.ics$|api/health$|api/reminders$).*)"],
 };

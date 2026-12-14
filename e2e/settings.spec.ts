@@ -92,7 +92,7 @@ signedIn.describe("settings", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/settings");
     const index = page.getByRole("navigation", { name: "Settings sections" });
-    await expect(index.getByRole("link")).toHaveText(["Areas", "Tags", "Templates", "Display", "Calendar feed", "Your data and help"]);
+    await expect(index.getByRole("link")).toHaveText(["Areas", "Tags", "Templates", "Display", "Reminders", "Calendar feed", "Your data and help"]);
     await expect(page.getByText("Keyboard shortcuts")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Desktop app" })).toHaveCount(0);
     expect(await axe(page)).toEqual([]);

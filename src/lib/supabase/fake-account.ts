@@ -4,6 +4,7 @@ import { bodyText, type DocNode } from "@/features/notes/doc";
 import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { memoryDeletionPort } from "@/lib/account/fake";
 import { memoryFeed } from "@/lib/feed/fake";
+import { memoryDevices } from "@/lib/reminders/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
@@ -579,7 +580,8 @@ export type FakeAccountKind =
   | "pickers"
   | "timetable"
   | "coursework"
-  | "year";
+  | "year"
+  | "reminders";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -607,7 +609,8 @@ function createAccount(kind: FakeAccountKind) {
     kind === "deletion" ||
     kind === "settings" ||
     kind === "templates" ||
-    kind === "goals"
+    kind === "goals" ||
+    kind === "reminders"
       ? fixtures()
       : kind === "feed"
         ? feedFixtures(new Date())
@@ -798,6 +801,7 @@ function createAccount(kind: FakeAccountKind) {
       items: () => items,
       areas: () => areas.rows.filter((a) => a.deletedAt === null),
     }),
+    devices: memoryDevices(),
     readExport,
   };
 }
