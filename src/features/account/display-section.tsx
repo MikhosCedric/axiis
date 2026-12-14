@@ -116,7 +116,7 @@ function subscribeAppearance(onChange: () => void) {
   return () => observer.disconnect();
 }
 
-/** The accent or paper on this page now, kept current when Reset or another tab's choice changes it. */
+/** The accent or paper on this page now, kept current when a choice or Reset changes it. */
 function useAppearance<T>(read: (value: string | undefined) => T, attr: "accent" | "paper", initial: T): T {
   return useSyncExternalStore(
     subscribeAppearance,

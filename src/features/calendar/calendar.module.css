@@ -363,6 +363,11 @@
   width: 12px;
 }
 
+/* The mark follows the title's line as Compact tightens the padding above it. */
+.block:not(.short) .mark {
+  translate: 0 calc(var(--block-y) - 3px);
+}
+
 .planned .mark {
   height: 2.5px;
   background: repeating-linear-gradient(to right, currentColor 0 3.5px, transparent 3.5px 5.5px);
