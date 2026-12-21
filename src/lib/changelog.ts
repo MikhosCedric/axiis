@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-21",
+    title: "Pages keep to the screen on an iPhone",
+    body: "Tapping a text box no longer zooms the page in and leaves it wider than the screen.",
+  },
+  {
+    date: "2026-12-21",
     title: "Minutes mean minutes",
     body: "\"Call Sam in 12 minutes\" at 11:30 now lands at 11:42 instead of the next quarter hour. Hours still go up to the quarter hour.",
   },

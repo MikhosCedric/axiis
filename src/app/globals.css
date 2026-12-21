@@ -663,6 +663,17 @@
   }
 }
 
+/*
+ * An iPhone zooms the page in when a field with text under 16px takes focus, and leaves it too wide for the screen. So
+ * on touch every field is 16px, over any smaller size its class asks for. Textareas are titles, already larger.
+ */
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="hidden"]),
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* A row chosen for a change to many: the selected wash, held in a Verdigris ring so a choice never rests on the wash alone. */
 [data-picked] {
   background: var(--accent-wash);
