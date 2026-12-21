@@ -15,7 +15,7 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
     title: "Softer menus, quicker choices",
-    body: "Click an item on the calendar and Mark done and Open details come first, side by side. Menus and sheets have rounder corners and quieter buttons. More opens straight to your places and areas. On a phone, Year opens on this month, and Done and Lists fit more on the screen. Pages no longer shift sideways as they load on a wide screen.",
+    body: "Click an item on the calendar and Mark done and Open details come first, side by side. Menus and sheets have rounder corners and quieter buttons. More opens straight to your places and areas. On a phone, Year opens on this month, and Done and Lists fit more on the screen. Pages hold still as they load, with no sideways shift on a wide screen and no Week that closes up on a phone.",
   },
   {
     date: "2026-12-22",

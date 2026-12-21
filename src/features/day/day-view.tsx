@@ -343,7 +343,13 @@ function DayPage({
             {countdownsNode && <div className="order-2">{countdownsNode}</div>}
             {planNode && <div className="order-2">{planNode}</div>}
             {/* The grid's Inbox: under the day on a narrow page, a card here on a wide one. */}
-            {mode === "grid" && <div ref={trayRef} className="order-4 mt-6 empty:hidden @min-[57.5rem]/page:order-3 @min-[57.5rem]/page:mt-0" />}
+            {/* The Inbox moves in once the page wakes; beside the day its place is held, so what is under it stays put. */}
+            {mode === "grid" && (
+              <div
+                ref={trayRef}
+                className={`order-4 mt-6 empty:hidden @min-[57.5rem]/page:order-3 @min-[57.5rem]/page:mt-0 ${firstDay || focus ? "" : `@min-[57.5rem]/page:empty:block! ${waitingOpen.length > 0 ? "empty:h-[6.875rem]" : "empty:h-[4.5rem]"}`}`}
+              />
+            )}
             {leftNode && <div className="order-5 mt-7 @min-[57.5rem]/page:order-5 @min-[57.5rem]/page:mt-0">{leftNode}</div>}
             {dueNode && <div className="order-6 hidden @min-[57.5rem]/page:block">{dueNode}</div>}
             {/* Not a scroll anchor: it mounts after the page has scrolled to now, and must not nudge that. */}
