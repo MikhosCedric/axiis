@@ -208,7 +208,9 @@ signedIn("a swipe on the Week moves three days, and the List swipes beside its r
   await page.goto("/day/2026-11-10?view=list");
   await hydrated(page);
   await page.waitForTimeout(1100);
-  await (await swipe(page, -160, { y: 600 })).lift();
+  // On the List's first line, above its rows, which keep their own swipe. A fixed point lands on a row once other tests add tasks.
+  const list = (await page.locator("[data-day-sheet]").boundingBox())!;
+  await (await swipe(page, -160, { y: list.y + 14 })).lift();
   await expect(page).toHaveURL(/2026-11-11\?view=list$/);
 });
 
