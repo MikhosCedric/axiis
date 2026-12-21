@@ -324,7 +324,7 @@ function DateJump({
 
   return (
     <>
-      <h1 id={titleId} className="headline text-[clamp(22px,3.2cqw,32px)] max-rail:text-[18px] leading-[1.1] text-balance">
+      <h1 id={titleId} className="headline text-[clamp(24px,2.6vw,34px)] max-rail:text-[18px] leading-[1.1] text-balance">
         <button
           ref={trigger}
           type="button"

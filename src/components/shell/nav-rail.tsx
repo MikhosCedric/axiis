@@ -42,7 +42,7 @@ import {
 } from "./icons";
 import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
-import { place, PLACE_GROUPS, PLACES, type Place, type PlaceId } from "./places";
+import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Counts shown beside a place: the Inbox's waiting items, and the Due items already past their date. */
@@ -75,14 +75,13 @@ const AreaMenu = lazy(() => loadWhenReachable(() => import("./area-menu")));
 const AreaRename = lazy(() => loadWhenReachable(() => import("./area-rename")));
 
 const SETTINGS = place("settings");
+/** The group drawn as a switch at the head of the panel. */
+const SPANS: PlaceGroup = "Calendar";
 
-const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium";
+const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-medium";
 const quiet = `${base} text-ink-2 hover:bg-hover hover:text-ink active:bg-press`;
-/**
- * The current place: a sheet of paper raised off the rail, its label in full ink, with an ink tick
- * at its leading edge (the Ink-for-Selection rule). The tick carries the state on its own.
- */
-const current = `${base} relative bg-sheet text-ink font-semibold [--ground:var(--sheet)] shadow-[0_1px_2px_rgb(14_12_10/0.08),inset_0_0_0_1px_var(--rule-soft)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-ink`;
+/** The current place: a soft fill, its label in full ink and heavier, so the fill never carries it alone. */
+const current = `${base} relative bg-press text-ink font-semibold`;
 const overline = "text-xs font-medium text-ink-3";
 
 /** A place's link, keeping the page's area or tag filter when that place can show one. */
@@ -239,10 +238,10 @@ function Rail({
     <nav
       aria-label="Primary"
       data-min={min ? "" : undefined}
-      className="group/rail sticky top-0 flex h-dvh flex-col border-r border-rule-soft bg-paper-2 pt-6 pb-4 max-rail:hidden"
+      className="group/rail sticky top-0 flex h-dvh flex-col border-r border-rule-soft bg-paper-2 pt-5 pb-3 max-rail:hidden"
     >
       {/* The panel scrolls between its head and the account row, which both stay put. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
       <div className="flex items-center justify-between group-data-[min]/rail:flex-col group-data-[min]/rail:gap-3">
         <Wordmark />
         <button
@@ -257,10 +256,12 @@ function Rail({
           </svg>
         </button>
       </div>
-      <div className="grid gap-2">
+      <div className="flex gap-2 group-data-[min]/rail:flex-col">
         <CreateButton />
         <SearchField />
       </div>
+
+      <PlaceList heading={SPANS} places={PLACES.filter((p) => p.group === SPANS)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} segmented />
 
       {/* The Month and Year pages draw the months themselves: a small copy would say the same twice. */}
       {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
@@ -274,20 +275,20 @@ function Rail({
         />
       )}
 
+      <div className="grid gap-4">
+        {PLACE_GROUPS.filter((g) => g !== SPANS).map((group) => (
+          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
+        ))}
+      </div>
+
       {areas.length > 0 && (
         <section aria-labelledby="areas-h" className="group-data-[min]/rail:hidden">
-          <h2 id="areas-h" className={`mx-2 mb-1.5 ${overline}`}>
+          <h2 id="areas-h" className={`mx-2 mb-1 ${overline}`}>
             Areas
           </h2>
           <AreaChecks areas={areas} shown={shown} />
         </section>
       )}
-
-      <div className="grid gap-5">
-        {PLACE_GROUPS.map((group) => (
-          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
-        ))}
-      </div>
       </div>
 
       <div className="border-t border-rule-soft px-4 pt-3 group-data-[min]/rail:px-2.5">
@@ -304,8 +305,11 @@ function PlaceList({
   today,
   badges,
   spans,
+  segmented = false,
 }: {
   heading: string;
+  /** Side by side on one track, as a switch: the calendar's four spans. Folded to icons, the panel stacks them like the rest. */
+  segmented?: boolean;
   places: Place[];
   pathname: string;
   today: LocalDate;
@@ -316,10 +320,10 @@ function PlaceList({
   const hrefOf = usePlaceHref();
   return (
     <div>
-      <h2 id={id} className={`mx-2 mb-1.5 group-data-[min]/rail:sr-only ${overline}`}>
+      <h2 id={id} className={segmented ? "sr-only" : `mx-2 mb-1 group-data-[min]/rail:sr-only ${overline}`}>
         {heading}
       </h2>
-      <ul aria-labelledby={id} className="grid gap-0.5">
+      <ul aria-labelledby={id} className={segmented ? "grid grid-cols-4 rounded-[10px] bg-press p-0.5 group-data-[min]/rail:grid-cols-1 group-data-[min]/rail:gap-0.5 group-data-[min]/rail:bg-transparent group-data-[min]/rail:p-0" : "grid gap-px"}>
         {places.map((p) => {
           const here = p.here(pathname, today);
           const badge = badgeFor(p.id, badges);
@@ -331,9 +335,11 @@ function PlaceList({
                 aria-keyshortcuts={p.span && spans ? p.span.key : undefined}
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${id}-${p.id}` : undefined}
-                className={`${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
+                className={segmented ? `segment press justify-center px-0! py-1 text-[12.5px] pointer-coarse:min-h-11 group-data-[min]/rail:py-2` : `${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
+                data-on={segmented && here ? "" : undefined}
               >
-                {ICONS[p.id]}
+                {segmented && here && <span aria-hidden="true" className="segment-thumb" />}
+                <span className={segmented ? "hidden group-data-[min]/rail:block" : "contents"}>{ICONS[p.id]}</span>
                 <span className="group-data-[min]/rail:sr-only">{navName(p)}</span>
                 {badge && (
                   <Badge n={badge.n} className="ml-auto group-data-[min]/rail:absolute group-data-[min]/rail:top-0 group-data-[min]/rail:right-0 group-data-[min]/rail:ml-0 group-data-[min]/rail:px-1 group-data-[min]/rail:text-[10px] group-data-[min]/rail:leading-4" />
@@ -352,7 +358,7 @@ function PlaceList({
   );
 }
 
-/** Shaped like a field, so it reads as the place to type; it opens the palette, which searches and jumps. */
+/** Beside Create: it opens the palette, which searches and jumps. */
 function SearchField() {
   const openPalette = useOpenPalette();
   const mac = useIsMac();
@@ -361,13 +367,11 @@ function SearchField() {
       type="button"
       onClick={openPalette}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-rule bg-sheet pr-1.5 pl-2 text-left text-[13px] text-ink-3 [--ground:var(--sheet)] hover:border-field hover:text-ink-2 pointer-coarse:min-h-11 group-data-[min]/rail:justify-center group-data-[min]/rail:px-0 [&>svg]:size-4"
+      title={`Search or go to a page ( ${mac ? "⌘K" : "Ctrl K"} )`}
+      className="press grid size-10 flex-none place-items-center rounded-lg bg-press text-ink-2 hover:text-ink pointer-coarse:size-11 group-data-[min]/rail:w-full [&>svg]:size-4.5"
     >
       <SearchIcon />
-      <span className="min-w-0 flex-1 truncate group-data-[min]/rail:sr-only">Search or go to…</span>
-      <kbd aria-hidden="true" className="flex-none group-data-[min]/rail:hidden rounded border border-rule px-1 font-sans text-[10.5px] leading-4 font-semibold text-ink-3">
-        {mac ? "⌘K" : "Ctrl K"}
-      </kbd>
+      <span className="sr-only">Search or go to…</span>
     </button>
   );
 }

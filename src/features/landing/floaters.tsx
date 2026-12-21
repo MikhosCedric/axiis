@@ -20,18 +20,18 @@ export function HeroFloaters() {
       <Floater className={styles.next} reach={20} order={1} bob={9}>
         <span className={styles.nextTitle}>Next up</span>
         <span className={styles.row}>
-          <Glyph type="task" state="live" className={styles.glyph} />
+          <Glyph line type="task" state="live" className={styles.glyph} />
           <span>Review pull requests</span>
         </span>
         <span className={styles.row}>
-          <Glyph type="event" state="planned" className={styles.glyph} />
+          <Glyph line type="event" state="planned" className={styles.glyph} />
           <span>Quick check-in</span>
         </span>
       </Floater>
 
       <Floater className={styles.done} reach={26} order={2} bob={6}>
         <span className={styles.row}>
-          <Glyph type="task" state="done" className={styles.glyph} />
+          <Glyph line type="task" state="done" className={styles.glyph} />
           <span>Pay the electricity bill</span>
         </span>
       </Floater>

@@ -333,7 +333,7 @@
   display: block;
 }
 
-/* The done tick, drawn as the item's line form: dashed planned, solid live, hollow done. */
+/* The done tick, a small ring in the block's own colour: filled with a check once done. */
 .tick {
   position: absolute;
   left: 0;
@@ -359,8 +359,13 @@
 }
 
 .mark {
+  position: relative;
   display: block;
+  box-sizing: border-box;
   width: 12px;
+  height: 12px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
 }
 
 /* The mark follows the title's line as Compact tightens the padding above it. */
@@ -368,21 +373,29 @@
   translate: 0 calc(var(--block-y) - 3px);
 }
 
-.planned .mark {
-  height: 2.5px;
-  background: repeating-linear-gradient(to right, currentColor 0 3.5px, transparent 3.5px 5.5px);
-}
-
 .live .mark {
-  height: 3.5px;
-  border-radius: 2px;
-  background: var(--accent);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .done .mark {
-  height: 8px;
-  border: 1.5px solid currentColor;
-  border-radius: 4px;
+  background: currentColor;
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 0.5px;
+  width: 3.5px;
+  height: 6.5px;
+  border: solid var(--sheet);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(42deg) scale(0);
+}
+
+.done .mark::after {
+  transform: rotate(42deg);
 }
 
 .done {
@@ -488,12 +501,13 @@
       opacity var(--dur-settle) var(--ease-axiis);
   }
 
-  /* The state mark turns from a dashed line into a hollow box (done) or back, and the title follows the block's ink. */
+  /* The ring fills and its check springs in, and the title follows the block's ink. */
   .mark {
-    transition:
-      height var(--dur-settle) var(--ease-axiis),
-      border-radius var(--dur-settle) var(--ease-axiis),
-      border-color var(--dur-settle) var(--ease-axiis);
+    transition: background-color var(--dur-settle) var(--ease-axiis);
+  }
+
+  .mark::after {
+    transition: transform var(--dur-spring) var(--ease-spring);
   }
 
   .title {
@@ -662,6 +676,7 @@
 /* The Inbox in the Day's side column: a card like the others, its list kept short. */
 .trayRail {
   border-top: 0;
+  padding-inline: 16px;
 }
 
 /* The Week's Inbox: one line under the grid, so it never sits below the fold. Its chips scroll sideways; a drag over it takes the accent wash. */

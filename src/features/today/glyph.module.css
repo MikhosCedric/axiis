@@ -1,4 +1,5 @@
-.glyph {
+/* The line form: the brand's own drawing of an item, for the landing page and the sign-in stage. */
+.line {
   position: relative;
   display: block;
   width: 44px;
@@ -28,7 +29,7 @@
   background: currentColor;
 }
 
-.planned .beam {
+.line.planned .beam {
   border: 0;
   height: 6px;
   top: 5.5px;
@@ -36,35 +37,35 @@
   background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 11px);
 }
 
-.live {
+.line.live {
   color: var(--accent);
 }
 
-.live .beam {
+.line.live .beam {
   background: currentColor;
   height: 9px;
   top: 4px;
 }
 
-.done {
+.line.done {
   color: var(--ink-3);
 }
 
-.done .head {
+.line.done .head {
   background: var(--paper);
   border: 1.5px solid currentColor;
 }
 
-.checklist .head {
+.line.checklist .head {
   border-radius: 2px;
 }
 
-.event .head {
+.line.event .head {
   display: none;
 }
 
-.event::before,
-.event::after {
+.line.event::before,
+.line.event::after {
   content: "";
   position: absolute;
   top: 0;
@@ -73,11 +74,11 @@
   background: currentColor;
 }
 
-.event::before {
+.line.event::before {
   left: 6px;
 }
 
-.event::after {
+.line.event::after {
   right: 0;
 }
 
@@ -90,7 +91,7 @@
   opacity: 0;
 }
 
-.justDone .sweep {
+.line.justDone .sweep {
   animation: sweep 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -110,95 +111,138 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .justDone .sweep {
+  .line.justDone .sweep {
     animation: none;
   }
 }
 
 /*
- * On a phone a done box is a round tick (square for a checklist), as an iPhone's lists draw one: the beam's line form
- * needs more room than a narrow row has. Blocks on the calendar and glyphs that tick nothing keep the line form.
+ * The app's mark: a ring (a rounded square for a checklist) that fills with Ink and a check once done, as a to-do list
+ * draws one. An event that ticks nothing is a short bar, as a calendar draws one. Verdigris while it is happening.
  */
+.ring {
+  --d: 14px;
+  position: relative;
+  display: block;
+  flex: none;
+  width: var(--d);
+  height: var(--d);
+  margin: 1px;
+  color: var(--mark, var(--ink-3));
+}
+
+.small {
+  --d: 11px;
+}
+
+input[type="checkbox"] + .ring {
+  --d: 20px;
+  margin: 0;
+}
+
 @media (max-width: 759.98px) {
-  .glyph {
-    width: 30px;
+  input[type="checkbox"] + .ring {
+    --d: 22px;
   }
+}
 
-  input[type="checkbox"] + .glyph {
-    width: 22px;
-    height: 22px;
-    color: var(--ink-3);
-  }
+.ring .beam {
+  display: none;
+}
 
-  input[type="checkbox"] + .glyph::before {
-    display: none;
-  }
+.ring .head {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background-color var(--dur-settle) var(--ease-axiis),
+    border-color var(--dur-settle) var(--ease-axiis);
+}
 
-  input[type="checkbox"] + .glyph .beam {
-    display: none;
-  }
+.ring.checklist .head {
+  border-radius: 32%;
+}
 
-  input[type="checkbox"] + .glyph .head {
-    display: block;
-    inset: 0;
-    width: auto;
-    height: auto;
-    border: 1.5px solid currentColor;
-    border-radius: 50%;
-    background: transparent;
-    transition:
-      background-color var(--dur-settle) var(--ease-axiis),
-      border-color var(--dur-settle) var(--ease-axiis);
-  }
-
-  input[type="checkbox"] + .checklist .head {
-    border-radius: 7px;
-  }
-
-  input[type="checkbox"] + .live {
-    color: var(--accent);
-  }
-
-  input[type="checkbox"] + .done .head {
+/* The tick under a resting pointer shows what a press would do. */
+@media (hover: hover) {
+  :hover > input[type="checkbox"]:not(:checked) + .ring .head {
     border-color: var(--ink);
-    background: var(--ink);
+    background: var(--hover);
   }
+}
 
-  /* The check itself, drawn over the filled ring. */
-  input[type="checkbox"] + .glyph::after {
-    content: "";
-    position: absolute;
-    z-index: 1;
-    left: 7.5px;
-    top: 4.5px;
-    width: 6px;
-    height: 10px;
-    border: solid var(--paper);
-    border-width: 0 2px 2px 0;
-    background: none;
-    transform: rotate(42deg) scale(0);
-    opacity: 0;
-    transition:
-      transform var(--dur-spring) var(--ease-spring),
-      opacity var(--dur-quick);
+.ring.live {
+  color: var(--accent);
+}
+
+.ring.live .head {
+  background: color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.ring.done .head {
+  border-color: var(--mark, var(--ink));
+  background: var(--mark, var(--ink));
+}
+
+/* The check, drawn over the filled ring. */
+.ring::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 34%;
+  top: 19%;
+  width: 29%;
+  height: 48%;
+  border: solid var(--paper);
+  border-width: 0 max(1.5px, calc(var(--d) * 0.09)) max(1.5px, calc(var(--d) * 0.09)) 0;
+  transform: rotate(42deg) scale(0);
+  opacity: 0;
+  transition:
+    transform var(--dur-spring) var(--ease-spring),
+    opacity var(--dur-quick);
+}
+
+.ring.done::after {
+  transform: rotate(42deg) scale(1);
+  opacity: 1;
+}
+
+/* An event with no box to tick. */
+.ring.event:not(.done, input + *) .head {
+  inset: 0 auto 0 calc(50% - 2px);
+  width: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* Ticked this moment: the ring gives a little, as a pressed key does. */
+.ring.justDone .head {
+  animation: pop var(--dur-spring) var(--ease-spring);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.8);
   }
+}
 
-  input[type="checkbox"] + .done::after {
-    transform: rotate(42deg) scale(1);
-    opacity: 1;
-  }
-
-  /* The ring is small for a thumb: the label around it answers a little further out. */
-  :has(> input[type="checkbox"] + .glyph)::after {
+/* The ring is small for a thumb: the label around it answers a little further out. */
+@media (max-width: 759.98px) {
+  :has(> input[type="checkbox"] + .ring)::after {
     content: "";
     position: absolute;
     inset: -6px;
   }
 }
 
-@media (max-width: 759.98px) and (prefers-reduced-motion: reduce) {
-  input[type="checkbox"] + .glyph .head,
-  input[type="checkbox"] + .glyph::after {
+@media (prefers-reduced-motion: reduce) {
+  .ring .head,
+  .ring::after {
     transition: none;
+    animation: none;
   }
 }

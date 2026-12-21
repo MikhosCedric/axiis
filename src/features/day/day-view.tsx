@@ -149,7 +149,7 @@ export function DayView({
       examples={examples}
       offer={offer}
       trayHost={mode === "grid" ? trayHost : undefined}
-      className="@container/page mx-auto w-full max-w-[1176px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
+      className="@container/page mx-auto w-full max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
     >
       {(ctx, grid) => (
         <DayPage
@@ -271,9 +271,12 @@ function DayPage({
   const progressNode =
     glance.total > 0 ? (
       <section aria-label="Progress" className="surface side-part px-4 py-3">
-        <p className="text-[13px] font-semibold text-ink-2">{date === today ? "Today" : formatDayHeading(date)}</p>
-        <p className="mt-0.5 text-[13px] text-ink-3">{glance.done} of {glance.total} done</p>
+        <p className="flex items-baseline justify-between gap-3 text-[13px] font-semibold text-ink-2">
+          {date === today ? "Today" : formatDayHeading(date)}
+          <span className="font-normal text-ink-3 tabular">{glance.done} of {glance.total} done</span>
+        </p>
         <ProgressLine share={glance.done / glance.total} className="mt-2 w-full text-ink-2" />
+        {load && <p aria-hidden="true" className="mt-2 text-xs text-ink-3 tabular">{loadWords(load)}</p>}
       </section>
     ) : null;
   // The rest of today: open tasks still to do, offered for tomorrow while the day is going. Focus folds it away with the rest.
@@ -312,7 +315,7 @@ function DayPage({
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
         {load && (
-          <p className="mt-1 text-[13px] text-ink-3 tabular" data-load>
+          <p className={`mt-0.5 text-[13px] text-ink-3 tabular ${progressNode ? "@min-[57.5rem]/page:sr-only" : ""}`} data-load>
             {loadWords(load)}
             {overWords(load) && <span className="block text-ink-2">{overWords(load)}.</span>}
           </p>
@@ -331,10 +334,10 @@ function DayPage({
       <div
         data-focus={focus ? "" : undefined}
         data-day-layout=""
-        className={`mx-auto flex w-full max-w-[45rem] flex-col ${hasSide ? "@min-[57.5rem]/page:mx-0 @min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,40rem)_minmax(16rem,1fr)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
+        className={`mx-auto flex w-full max-w-[45rem] flex-col ${hasSide ? "@min-[57.5rem]/page:mx-0 @min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
       >
         {hasSide && (
-          <div className="contents @min-[57.5rem]/page:surface @min-[57.5rem]/page:max-w-[27rem] @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto">
+          <div className="contents @min-[57.5rem]/page:surface @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto">
             {progressNode && <div className="order-[0] hidden @min-[57.5rem]/page:block">{progressNode}</div>}
             {nextNode && <div className="order-1">{nextNode}</div>}
             {countdownsNode && <div className="order-2">{countdownsNode}</div>}
@@ -342,9 +345,9 @@ function DayPage({
             {/* The grid's Inbox: under the day on a narrow page, a card here on a wide one. */}
             {mode === "grid" && <div ref={trayRef} className="order-4 mt-6 empty:hidden @min-[57.5rem]/page:order-3 @min-[57.5rem]/page:mt-0" />}
             {leftNode && <div className="order-5 mt-7 @min-[57.5rem]/page:order-5 @min-[57.5rem]/page:mt-0">{leftNode}</div>}
-            {/* Not a scroll anchor: it mounts after the page has scrolled to now, and must not nudge that. */}
-            {restNode && <div className="order-5 mt-3 mb-3 [overflow-anchor:none] @min-[57.5rem]/page:mt-0 @min-[57.5rem]/page:px-4 @min-[57.5rem]/page:py-3">{restNode}</div>}
             {dueNode && <div className="order-6 hidden @min-[57.5rem]/page:block">{dueNode}</div>}
+            {/* Not a scroll anchor: it mounts after the page has scrolled to now, and must not nudge that. */}
+            {restNode && <div className="order-7 mt-3 mb-3 [overflow-anchor:none] @min-[57.5rem]/page:mt-0 @min-[57.5rem]/page:px-4 @min-[57.5rem]/page:py-3">{restNode}</div>}
           </div>
         )}
         <div data-day-sheet="" className={`order-3 min-w-0 @min-[57.5rem]/page:col-start-1 @min-[57.5rem]/page:row-span-2 @min-[57.5rem]/page:row-start-1 ${mode === "grid" ? "max-rail:-mx-4" : ""}`}>{dayNode}</div>

@@ -35,11 +35,11 @@ test("the Tags index starts at the same left edge as Lists", async ({ page }) =>
 test.describe("the rail", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("holds Create, a small month, the areas as ticks, then Calendar, Tasks and Library, each place with a hint", async ({ page }) => {
+  test("holds Create, the calendar switch, a small month, Tasks and Library, then the areas as ticks, each place with a hint", async ({ page }) => {
     await page.goto("/dev/palette");
     await hydrated(page);
     const rail = page.getByRole("navigation", { name: "Primary" });
-    await expect(rail.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library"]);
+    await expect(rail.getByRole("heading")).toHaveText(["Calendar", "Tasks", "Library", "Areas"]);
     await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month", "Year"]);
     await expect(rail.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Inbox/, /^Due/, "Done"]);
     await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Goals", "Notes", "Tags", "Timetable"]);

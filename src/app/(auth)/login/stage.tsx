@@ -121,25 +121,25 @@ export function SignInStage({ clock }: { clock: Clock }) {
       <Floater className={styles.next} reach={22} order={1} bob={9}>
         <span className={styles.nextTitle}>Next up</span>
         <span className={styles.row}>
-          <Glyph type="task" state="live" className={styles.chipGlyph} />
+          <Glyph line type="task" state="live" className={styles.chipGlyph} />
           <span>Review pull requests</span>
         </span>
         <span className={styles.row}>
-          <Glyph type="event" state="planned" className={styles.chipGlyph} />
+          <Glyph line type="event" state="planned" className={styles.chipGlyph} />
           <span>Quick check-in</span>
         </span>
       </Floater>
 
       <Floater className={styles.done} reach={30} order={2} bob={6}>
         <span className={styles.row}>
-          <Glyph type="task" state="done" className={styles.chipGlyph} />
+          <Glyph line type="task" state="done" className={styles.chipGlyph} />
           <span>Pay the electricity bill</span>
         </span>
       </Floater>
 
       <Floater className={styles.plan} reach={18} order={3} bob={8}>
         <span className={styles.row}>
-          <Glyph type="task" state="planned" className={styles.chipGlyph} />
+          <Glyph line type="task" state="planned" className={styles.chipGlyph} />
           <span>Book flights to Lisbon</span>
         </span>
       </Floater>
@@ -169,13 +169,13 @@ export function SignInStrip() {
     <div className={styles.strip} aria-hidden="true">
       <span className={styles.stripLines} />
       <span className={styles.stripBeam} style={vars({ "--x": "6%", "--w": "26%", "--i": 0 })}>
-        <Glyph type="task" state="done" className={styles.glyph} />
+        <Glyph line type="task" state="done" className={styles.glyph} />
       </span>
       <span className={styles.stripBeam} style={vars({ "--x": "38%", "--w": "30%", "--i": 1 })}>
-        <Glyph type="task" state="live" className={styles.glyph} />
+        <Glyph line type="task" state="live" className={styles.glyph} />
       </span>
       <span className={styles.stripBeam} style={vars({ "--x": "72%", "--w": "20%", "--i": 2 })}>
-        <Glyph type="task" state="planned" className={styles.glyph} />
+        <Glyph line type="task" state="planned" className={styles.glyph} />
       </span>
       <span className={styles.stripNow} />
     </div>

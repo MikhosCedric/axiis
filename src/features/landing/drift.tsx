@@ -71,7 +71,7 @@ function Piece({ piece, order }: { piece: Piece; order: number }) {
   if (piece.form === "planned" || piece.form === "done") {
     return (
       <span className={className} style={style}>
-        <Glyph type="task" state={piece.form} className={styles.glyph} />
+        <Glyph line type="task" state={piece.form} className={styles.glyph} />
       </span>
     );
   }
@@ -89,7 +89,7 @@ export function Seam({ beams }: { beams: { x: string; w: number; state: "planned
       <span className={styles.seamLines} />
       {beams.map((b, i) => (
         <span key={i} className={styles.seamBeam} style={vars({ "--x": b.x, "--w": `${b.w}px`, "--rate": b.rate })}>
-          <Glyph type="task" state={b.state} className={styles.glyph} />
+          <Glyph line type="task" state={b.state} className={styles.glyph} />
         </span>
       ))}
       <span className={styles.seamBar} />

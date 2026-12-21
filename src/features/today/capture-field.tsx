@@ -321,7 +321,7 @@ export function CaptureField({
           placeholder={firstDay ? example : placeholder}
           aria-keyshortcuts="c"
           aria-describedby={`${firstDay ? "capture-lead " : ""}capture-status capture-preview${pasted ? " capture-pasted" : ""}`}
-          className="w-full rounded-lg border border-field bg-sheet py-2.5 pr-10 pl-3.5 text-ink"
+          className="w-full rounded-xl border border-rule bg-sheet py-2.5 shadow-raise pr-10 pl-3.5 text-ink"
         />
         <kbd
           aria-hidden="true"

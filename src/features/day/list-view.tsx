@@ -86,7 +86,7 @@ export function ListView({
         key={item.id}
         data-item={item.id}
         {...rowProps(quick, qi, hooks)}
-        className={`group/row relative grid grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)] items-center gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[minmax(6.5rem,auto)_var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[minmax(6.5rem,auto)_var(--tick)_minmax(0,1fr)_auto_auto] ${
+        className={`group/row relative grid grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)] items-center gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto_auto] ${
           selected ? "row-selected" : ""
         }`}
       >
