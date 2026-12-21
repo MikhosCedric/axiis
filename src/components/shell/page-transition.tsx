@@ -23,7 +23,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const place = placeOf(usePathname());
   return (
     <ViewTransition key={place} enter="page-in" exit="page-out" default="none">
-      <div>{children}</div>
+      <div data-page="">{children}</div>
     </ViewTransition>
   );
 }

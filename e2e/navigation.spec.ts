@@ -143,8 +143,11 @@ signedIn.describe("the Week on a phone", () => {
       const box = await link.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
-    await expect(steps.getByRole("link")).toHaveCount(3);
+    // Today is already on screen, so its button waits until there is somewhere to come back from.
+    await expect(steps.getByRole("link")).toHaveCount(2);
+    await steps.getByRole("link", { name: /^Next three days, / }).click();
     await expect(steps.getByRole("link", { name: "Today" })).toBeVisible();
+    await expect(steps.getByRole("link")).toHaveCount(3);
     // The side panel (the bottom bar here) is the only switch between the day, the week and the month.
     await expect(page.getByRole("group", { name: "Day, week or month" })).toHaveCount(0);
     const [todayBox, previousBox] = [await steps.getByRole("link", { name: "Today" }).boundingBox(), await steps.getByRole("link", { name: /^Previous three days/ }).boundingBox()];

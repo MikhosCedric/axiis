@@ -40,6 +40,7 @@ import {
   WeekIcon,
   YearIcon,
 } from "./icons";
+import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
 import { place, PLACE_GROUPS, PLACES, type Place, type PlaceId } from "./places";
 import { ThemeToggle } from "./theme-toggle";
@@ -170,7 +171,7 @@ export function NavRail({
   const shown = useShownAreas(hidden);
   return (
     <>
-      <PhoneHeader />
+      <PhoneHeader pathname={pathname} />
       <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
       <PhoneCreate pathname={pathname} />
       <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
@@ -642,18 +643,40 @@ function SignOut({ className }: { className: string }) {
   );
 }
 
-/** A phone's top line: the wordmark, and the palette, which is how a phone searches and jumps. */
-function PhoneHeader() {
+/**
+ * A phone's top line. A page's own title starts in it, with the palette (how a phone searches and jumps) at its end, so
+ * the line is clear until the page moves; then it is glass, and holds the title in a smaller size. The Day and the Week
+ * bring that small title themselves (title-bar.tsx).
+ */
+function PhoneHeader({ pathname }: { pathname: string }) {
   const openPalette = useOpenPalette();
+  const [moved, setMoved] = useState(false);
+  const [title, setTitle] = useState("");
+
+  useEffect(() => {
+    function look() {
+      setMoved(window.scrollY > 4);
+      const heading = document.querySelector<HTMLElement>("#main h1");
+      const gone = heading && !document.querySelector(".title-bar") && heading.getBoundingClientRect().bottom < 24;
+      setTitle(gone ? heading.innerText.replace(/\s+/g, " ").trim() : "");
+    }
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [pathname]);
+
   return (
-    <header className="glass sticky top-0 z-30 flex h-12 items-center justify-between border-b border-rule-soft px-4 rail:hidden">
-      <div data-phone-mark="">
-        <Wordmark />
-      </div>
+    <header
+      data-clear={moved ? undefined : ""}
+      className="phone-header glass pointer-events-none sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-rule-soft px-4 rail:hidden"
+    >
+      <span aria-hidden="true" className={`min-w-0 flex-1 truncate font-display text-[17px] leading-tight font-medium transition-opacity duration-200 ${title ? "" : "opacity-0"}`}>
+        {title}
+      </span>
       <button
         type="button"
         onClick={openPalette}
-        className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-ink-2 hover:bg-hover hover:text-ink active:bg-press"
+        className="press pointer-events-auto -mr-2 inline-flex size-11 flex-none items-center justify-center rounded-full text-ink hover:bg-hover active:bg-press"
       >
         <SearchIcon />
         <span className="sr-only">Search or go to</span>
@@ -663,12 +686,12 @@ function PhoneHeader() {
 }
 
 const tab =
-  "relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [&_svg]:size-5";
+  "relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [&>svg]:size-6";
 // Ink 2, not ink 3: the bar is see-through, so whatever scrolls under it darkens or lightens the ground. Ink 3 falls
 // under 4.5:1 when a dark block sits beneath (axe caught it at 375px); ink 2 holds over anything.
-const tabQuiet = `${tab} text-ink-2 hover:text-ink active:bg-press`;
-/** On a phone the current tab is full ink with an ink tick along its top edge, the rail's tick turned on its side. */
-const tabHere = `${tab} text-ink font-semibold before:absolute before:top-0 before:left-1/2 before:h-[3px] before:w-6 before:-translate-x-1/2 before:rounded-b-full before:bg-ink`;
+const tabQuiet = `${tab} text-ink-2 hover:text-ink active:text-ink`;
+/** On a phone the current tab is full ink, semibold, with its icon filled in, so the state is never colour alone. */
+const tabHere = `${tab} text-ink font-semibold [&>svg]:fill-current [&>svg]:[fill-opacity:0.2]`;
 
 /** What the More sheet holds: every place that is not a tab, the ones off the side panel too, most used first. */
 const SHEET_PLACES: PlaceId[] = ["month", "year", "timetable", "lists", "notes", "goals", "countdowns", "review", "done", "tags", "search", "settings"];
@@ -690,6 +713,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   const moreHere = rest.some((p) => p.here(pathname, today));
   const close = () => sheet.current?.close();
 
+  useSheetDrag(sheet, close);
+
   // A link in the sheet navigates; the sheet goes with the page it was opened on.
   useEffect(() => {
     sheet.current?.close();
@@ -710,6 +735,13 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
                 href={p.span && calendar.spans ? calendar.spans[p.span.is] : hrefOf(p.href)}
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${tabId}-${p.id}` : undefined}
+                onClick={(e) => {
+                  // The tab of the page on screen goes back to its top, as every iPhone app's does.
+                  if (!here || window.scrollY === 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+                }}
                 className={here ? tabHere : tabQuiet}
               >
                 {ICONS[p.id]}
@@ -731,7 +763,7 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
             aria-haspopup="dialog"
             aria-controls="more-sheet"
             onClick={() => sheet.current?.showModal()}
-            className={moreHere ? tabHere : tabQuiet}
+            className={moreHere ? `${tabHere} [&>svg]:[fill-opacity:1]!` : tabQuiet}
           >
             <MoreIcon />
             More

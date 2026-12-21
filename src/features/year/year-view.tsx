@@ -113,7 +113,7 @@ export function YearView({ data, nav, filter = NO_FILTER, controls }: { data: Ye
   }
 
   return (
-    <div className="@container/page mx-auto w-full min-w-0 max-w-[1600px] px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
+    <div className="@container/page mx-auto w-full min-w-0 max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader bar heading={nav} controls={controls ?? <GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{yearSummary(data, scopeWords(filter))}</p>
         <FilterChips filter={filter} className="mt-2.5" />

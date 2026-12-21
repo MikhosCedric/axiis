@@ -26,7 +26,7 @@ export function ArchivedView({ data, unarchive }: { data: ArchivedData; unarchiv
   }
 
   return (
-    <div className="mx-auto w-full max-w-[720px] px-4 pt-3 pb-16 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[720px] px-4 pt-0.5 pb-16 rail:px-9 rail:pt-8">
       <BackLink fallback="/settings#areas" label="Settings" />
       <h1 className="mt-2 headline">Archived</h1>
       <p className="page-summary max-w-[60ch]">

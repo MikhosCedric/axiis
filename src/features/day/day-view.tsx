@@ -149,7 +149,7 @@ export function DayView({
       examples={examples}
       offer={offer}
       trayHost={mode === "grid" ? trayHost : undefined}
-      className="@container/page mx-auto w-full max-w-[1176px] px-4 pt-3 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
+      className="@container/page mx-auto w-full max-w-[1176px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
     >
       {(ctx, grid) => (
         <DayPage

@@ -21,6 +21,9 @@ import { useWeekStart } from "./week-start-context";
 const button =
   "inline-flex h-9 flex-none items-center justify-center rounded-md border border-rule bg-sheet font-medium text-ink shadow-raise hover:bg-paper-2 active:translate-y-px active:bg-press pointer-coarse:h-11";
 
+/** On a phone the steps are bare, as an iPhone's are: a box round each would crowd the title. */
+const plain = "max-rail:border-transparent max-rail:bg-transparent max-rail:shadow-none max-rail:active:bg-press max-rail:rounded-full!";
+
 function Chevron({ to }: { to: "back" | "on" | "down" }) {
   const d = to === "back" ? "M11 4L6 9l5 5" : to === "on" ? "M7 4l5 5-5 5" : "M4 7l5 5 5-5";
   return (
@@ -204,19 +207,19 @@ export function CalendarBar({
           aria-keyshortcuts="t"
           aria-current={now.atNow ? "true" : undefined}
           title={now.atNow ? `Showing ${words.now}` : `Back to ${words.now} ( T )`}
-          className={`${button} px-3.5 max-rail:px-2.5 ${now.atNow ? "text-ink-2" : ""}`}
+          className={`${button} px-3.5 max-rail:border-x-0 max-rail:border-y-[6px] max-rail:border-transparent max-rail:bg-hover max-rail:bg-clip-padding max-rail:px-3 max-rail:rounded-full max-rail:shadow-none ${now.atNow ? "text-ink-2 max-rail:hidden" : ""}`}
         >
           Today
         </Link>
         {/* One pair, so the steps never wrap apart. */}
         <span className="inline-flex flex-none">
-          <StepLink href={keep(now.href(previous))} className={`${button} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
+          <StepLink href={keep(now.href(previous))} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
               Previous {words.one}, {now.name(previous)}
             </span>
           </StepLink>
-          <StepLink href={keep(now.href(next))} className={`${button} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
+          <StepLink href={keep(now.href(next))} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
             <Chevron to="on" />
             <span className="sr-only">
               Next {words.one}, {now.name(next)}

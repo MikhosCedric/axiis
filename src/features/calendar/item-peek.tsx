@@ -140,8 +140,10 @@ export default function ItemPeek({ quick, item, dueOn, at, onClosed, onOpen, onT
       onClosed={onClosed}
       beside
       pinned
+      sheet
       className="max-h-[calc(100dvh-32px)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-3.5 max-rail:top-auto! max-rail:bottom-0! max-rail:left-0! max-rail:max-h-[85dvh] max-rail:w-full max-rail:rounded-b-none max-rail:pb-[calc(0.875rem+env(safe-area-inset-bottom))]"
     >
+      <div aria-hidden="true" className="mx-auto -mt-1.5 mb-2 h-1 w-9 rounded-full bg-rule rail:hidden" />
       {/* One grid throughout: the 16px icon column of `Row`, then everything else from the same left edge. */}
       <div data-peek className="grid gap-2.5">
         <Row icon={<Swatch color={area?.color ?? null} size={12} />}>
