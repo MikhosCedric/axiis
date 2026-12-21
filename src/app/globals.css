@@ -161,6 +161,13 @@
   --bar-rail: light-dark(rgb(225 228 231 / 0.82), rgb(12 13 14 / 0.8));
 }
 
+/* A phone's rows are already a thumb tall: padding on top of that would leave half of each one empty. */
+@media (max-width: 759.98px) {
+  :root {
+    --row-y: 0.25rem;
+  }
+}
+
 /* Compact tightens list rows and the padding inside calendar blocks; an hour keeps its height. */
 :root[data-density="compact"] {
   --row-y: 0.25rem;
@@ -280,7 +287,7 @@
 /* The Headline type step: every app page title. */
 @utility headline {
   font-family: var(--font-display);
-  font-size: clamp(30px, 3.4vw, 46px);
+  font-size: clamp(28px, 2.6vw, 34px);
   font-weight: 600;
   line-height: 1.05;
   letter-spacing: -0.03em;
@@ -327,8 +334,8 @@
  * placed by chance. title (the heading), sum (summary and filter), nav (Today and the steps),
  * ctl (the page's controls, the Guide last), cap (capture with its status line in its own space).
  * Calendar pages (`data-bar`) answer to the `page` container: one column on a phone; the steps
- * and controls on one row under the title; then nav, title and controls on one row with capture
- * under; then, with room to spare (`data-inline`), capture sits between title and controls.
+ * and controls on one row under the title; then title, steps and controls on one row with capture
+ * under; then, with room to spare (`data-inline`), capture sits between the title and the steps.
  */
 @utility page-header {
   display: grid;
@@ -443,12 +450,12 @@
 
   @container page (width >= 48rem) {
     &[data-bar] {
-      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-columns: minmax(0, 1fr) auto auto;
       grid-template-areas:
-        "nav title ctl"
-        "nav sum ctl"
+        "title nav ctl"
+        "sum nav ctl"
         "cap cap cap";
-      column-gap: 1.5rem;
+      column-gap: 0.75rem;
       & > [data-slot="nav"],
       & > [data-slot="ctl"] {
         margin-top: 0;
@@ -459,10 +466,10 @@
 
   @container page (width >= 90rem) {
     &[data-inline] {
-      grid-template-columns: auto minmax(22rem, 1fr) minmax(22rem, 30rem) auto;
+      grid-template-columns: minmax(18rem, 1fr) minmax(22rem, 30rem) auto auto;
       grid-template-areas:
-        "nav title cap ctl"
-        "nav sum cap ctl";
+        "title cap nav ctl"
+        "sum cap nav ctl";
       padding-bottom: 1.5rem;
       & > [data-slot="cap"] {
         margin-top: 0;
@@ -688,7 +695,7 @@
 
 /*
  * A segmented control (Day, Week, Month; Score, List; segmented.tsx): segments on a recessed Rail Paper
- * track, the chosen one under an Ink thumb (the Ink-for-Selection Rule) that slides to a new choice.
+ * track, the chosen one a raised sheet of paper that slides to a new choice.
  */
 .segmented {
   display: inline-flex;
@@ -696,8 +703,7 @@
   gap: 2px;
   padding: 2px;
   border-radius: 10px;
-  background: var(--paper-2);
-  box-shadow: inset 0 0 0 1px var(--rule-soft);
+  background: var(--press);
 }
 
 .segment {
@@ -721,7 +727,8 @@
 }
 
 .segment[data-on] {
-  color: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
   background: none;
 }
 
@@ -730,8 +737,10 @@
   inset: 0;
   z-index: -1;
   border-radius: 8px;
-  background: var(--ink);
-  box-shadow: 0 1px 2px light-dark(rgb(14 12 10 / 0.22), rgb(0 0 0 / 0.5));
+  background: light-dark(var(--sheet), color-mix(in srgb, var(--ink) 24%, var(--sheet)));
+  box-shadow:
+    0 1px 3px light-dark(rgb(14 12 10 / 0.16), rgb(0 0 0 / 0.5)),
+    0 0 0 0.5px light-dark(rgb(14 12 10 / 0.08), rgb(236 235 230 / 0.14));
 }
 
 /* A page's large title folded into its sticky bar (title-bar.tsx): the bar's ground and words arrive together. */
@@ -771,11 +780,8 @@
 }
 
 :root {
-  /* The column a row's done box stands in: the width of its glyph, or on a phone of the round tick drawn there instead. */
-  --tick: 48px;
-  @media (max-width: 759.98px) {
-    --tick: 32px;
-  }
+  /* The column a row's done box stands in: the round tick and a little air. */
+  --tick: 32px;
   /* How far the dock floats off the bottom edge: level with the home indicator where there is one, 12px where not. */
   --dock-b: max(12px, calc(env(safe-area-inset-bottom) - 8px));
 }

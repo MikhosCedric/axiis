@@ -23,8 +23,9 @@ import {
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
+  type CSSProperties,
 } from "react";
-import { AreaLabel, AreaMark } from "@/components/area-mark";
+import { AreaLabel } from "@/components/area-mark";
 import type { LocalDate } from "@/domain/item";
 import { LeftoverBar } from "@/features/day/leftover-bar";
 import type { LeftoverData } from "@/features/day/leftover-model";
@@ -448,7 +449,7 @@ export function MonthView({
                   key={c.date}
                   role="columnheader"
                   aria-label={weekdayName(c.date, "long")}
-                  className="border-r border-b border-rule-soft bg-[color-mix(in_srgb,var(--paper-2)_55%,var(--sheet))] px-1 py-1.5 text-center text-xs font-medium text-ink-2 @min-[36rem]/month:px-2 @min-[36rem]/month:text-left"
+                  className="border-b border-rule-soft @min-[36rem]/month:border-r @min-[36rem]/month:bg-[color-mix(in_srgb,var(--paper-2)_55%,var(--sheet))] px-1 py-1.5 text-center text-xs font-medium text-ink-2 @min-[36rem]/month:px-2 @min-[36rem]/month:text-left"
                 >
                   <span aria-hidden="true">
                     <span className="@min-[36rem]/month:hidden">{weekdayName(c.date, "short").slice(0, 2)}</span>
@@ -498,9 +499,9 @@ export function MonthView({
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-3">{countWords(dayTotal(activeCell))}</p>
             {activeCell.marks.length > 0 && (
-              <ul className="mt-2 grid gap-0.5">
+              <ul className="surface mt-2 grid overflow-hidden px-1.5 py-1">
                 {activeCell.marks.map((m) => (
-                  <li key={`${m.key}-${m.due}`} className="group/row relative">
+                  <li key={`${m.key}-${m.due}`} className="group/row relative border-b border-rule-soft last:border-b-0">
                     {mark(m, activeCell.date, false, "row")}
                   </li>
                 ))}
@@ -538,7 +539,7 @@ export function MonthView({
         >
           {preview && (
             <>
-              <Glyph type={preview.item.type} state="planned" className="!w-9" />
+              <Glyph type={preview.item.type} state="planned" />
               <span className="truncate font-medium">{preview.item.title}</span>
             </>
           )}
@@ -630,15 +631,15 @@ function DayCell({
       onPointerDown={onPointerDown}
       onClick={onClick}
       onKeyDown={onKeyDown}
-      className={`group/day relative flex min-h-14 min-w-0 cursor-pointer flex-col border-r border-b border-rule-soft px-0.5 pt-1 pb-1 transition-colors focus-visible:outline-offset-[-3px] @min-[36rem]/month:px-1 @min-[36rem]/month:pt-0.5 @min-[36rem]/month:pb-0.5 ${fitted ? "" : "@min-[36rem]/month:min-h-32"} ${
+      className={`group/day relative flex min-h-14 min-w-0 cursor-pointer flex-col border-b border-rule-soft @min-[36rem]/month:border-r px-0.5 pt-1 pb-1 transition-colors focus-visible:outline-offset-[-3px] @min-[36rem]/month:px-1 @min-[36rem]/month:pt-0.5 @min-[36rem]/month:pb-0.5 ${fitted ? "" : "@min-[36rem]/month:min-h-32"} ${
         over ? "bg-accent-wash" : active ? "bg-hover @min-[36rem]/month:bg-transparent" : "hover:bg-hover"
-      } ${inMonth ? (isToday ? "bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]" : "") : "bg-[color-mix(in_srgb,var(--paper-2)_45%,transparent)]"}`}
+      } ${inMonth ? (isToday ? "bg-[color-mix(in_srgb,var(--ink)_3.5%,transparent)]" : "") : "@min-[36rem]/month:bg-[color-mix(in_srgb,var(--paper-2)_45%,transparent)]"}`}
     >
       {/* The cell is named by its content, not aria-label: its marks are drawn inside it, and a name must hold what it draws. */}
       <span className="sr-only">{cellLabel(cell)}</span>
       <span aria-hidden="true" className="flex items-center justify-center @min-[36rem]/month:justify-start">
         <span
-          className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 font-display text-[15px] tabular @min-[36rem]/month:h-5 @min-[36rem]/month:min-w-5 @min-[36rem]/month:text-[13px] ${
+          className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 font-display text-[15px] tabular @min-[36rem]/month:h-5 @min-[36rem]/month:min-w-5 @min-[36rem]/month:px-0 @min-[36rem]/month:text-[12.5px] ${
             isToday ? "bg-ink font-semibold text-paper" : inMonth ? "font-medium text-ink" : "text-ink-3"
           }`}
         >
@@ -753,9 +754,9 @@ function MarkButton({
         mark.movable ? "cursor-grab touch-manipulation" : "cursor-pointer"
       } ${selected ? "bg-accent-wash ring-1 ring-accent" : ""} ${lifted ? "opacity-35" : ""}`}
     >
-      {variant === "cell" && <AreaMark color={mark.areaColor} done={mark.state === "done"} size={6} />}
-      <span aria-hidden="true" className={variant === "cell" ? "w-[22px] flex-none overflow-hidden" : "w-9 flex-none"}>
-        <Glyph type={mark.type} state={mark.state} className={variant === "cell" ? "!w-[30px] origin-left scale-[0.72]" : "!w-9"} />
+      {/* The mark wears its area's colour, so a cell needs no dot beside it. */}
+      <span aria-hidden="true" data-area-color={mark.areaColor ?? undefined} className="flex-none" style={mark.areaColor ? ({ "--mark": `var(--area-${mark.areaColor})` } as CSSProperties) : undefined}>
+        <Glyph type={mark.type} state={mark.state} small={variant === "cell"} />
       </span>
       {mark.time && <span className="flex-none text-ink-3 tabular">{mark.time}</span>}{" "}
       {mark.due && <span className="flex-none text-ink-3">{mark.time ? "· due" : "Due"}</span>}{" "}

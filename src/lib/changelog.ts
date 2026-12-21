@@ -14,6 +14,16 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Less on every page",
+    body: "On a phone, lists fit more on the screen and the Guide moves into More. New note sits beside the title. Pages with nothing on them yet say what they are for. On a computer, a page starts loading when you point at its name, so it opens sooner.",
+  },
+  {
+    date: "2026-12-22",
+    title: "A calmer look on every screen",
+    body: "Tasks have a round tick everywhere, and events a short bar. The side panel starts with one switch for Day, Week, Month and Year and fits without scrolling. Titles sit in the same place on every calendar page.",
+  },
+  {
+    date: "2026-12-22",
     title: "New tasks show at once after a step to another day",
     body: "A task added after stepping or swiping to another day was saved, but did not show until the page was opened again. It shows straight away now.",
   },

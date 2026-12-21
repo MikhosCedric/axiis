@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
+import { DueIcon } from "@/components/shell/icons";
 import type { ReactNode } from "react";
 import { AreaLabel } from "@/components/area-mark";
 import { PageHeader } from "@/components/shell/page-header";
@@ -53,9 +55,9 @@ export function CountdownsView({
         {!data.ready ? (
           <p className="mt-2 max-w-[52ch] text-ink-2">Countdowns need a database update that has not been applied yet. Everything else works as before.</p>
         ) : data.upcoming.length === 0 && data.ended.length === 0 ? (
-          <p className="mt-2 max-w-[52ch] text-ink-2">
+          <EmptyState icon={<DueIcon />}>
             Pin an exam, a deadline or a trip from its details, or from its More menu, and it shows up here and on Today.
-          </p>
+          </EmptyState>
         ) : (
           <>
             {data.upcoming.length > 0 && (

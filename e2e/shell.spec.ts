@@ -35,11 +35,11 @@ test("the Tags index starts at the same left edge as Lists", async ({ page }) =>
 test.describe("the rail", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("holds Create, a small month, the areas as ticks, then Calendar, Tasks and Library, each place with a hint", async ({ page }) => {
+  test("holds Create, the calendar switch, a small month, Tasks and Library, then the areas as ticks, each place with a hint", async ({ page }) => {
     await page.goto("/dev/palette");
     await hydrated(page);
     const rail = page.getByRole("navigation", { name: "Primary" });
-    await expect(rail.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library"]);
+    await expect(rail.getByRole("heading")).toHaveText(["Calendar", "Tasks", "Library", "Areas"]);
     await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month", "Year"]);
     await expect(rail.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Inbox/, /^Due/, "Done"]);
     await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Goals", "Notes", "Tags", "Timetable"]);
@@ -193,7 +193,7 @@ test.describe("shell on a phone", () => {
     for (const link of await pages.all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
     await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
-    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText([/Theme/, /Sign out/]);
+    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText(["Guide", /Theme/, /Sign out/]);
     for (const control of [
       sheet.getByRole("link", { name: /^Search/ }),
       sheet.getByRole("link", { name: /^Month/ }),
@@ -214,5 +214,14 @@ test.describe("shell on a phone", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(more).toBeFocused();
+
+    // A phone's headers carry no help button: the Guide opens from here, and closes back onto the page.
+    await expect(page.getByRole("main").getByRole("button", { name: "Guide" })).toHaveCount(0);
+    await more.click();
+    await sheet.getByRole("button", { name: "Guide" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Guide" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Guide" })).toBeHidden();
   });
 });

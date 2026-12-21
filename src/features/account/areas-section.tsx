@@ -138,7 +138,7 @@ export function AreasSection({
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         Each area tints its blocks. Removing one keeps its items under No area.
         {canArchive &&
-          " Archiving puts an area away on every device: it and its items leave your views, and Search still finds them. To set one aside on this device only, untick it in the side panel."}
+          " Archiving puts one away with its items; Search still finds them."}
       </p>
       {hint && wantsColorNudge(shown) && (
         <p data-color-hint className="mt-3 flex max-w-[60ch] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rule-soft bg-sheet px-3 py-2 text-[13px] text-ink-2 [--ground:var(--sheet)]">
@@ -228,7 +228,7 @@ export function AreasSection({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 border-y border-rule py-3 text-ink-2">No areas yet. Everything sits under No area until you add one.</p>
+        <p className="mt-4 text-ink-3">No areas yet. Everything sits under No area until you add one.</p>
       )}
 
       <p role="status" className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 text-[13px] text-ink-2">

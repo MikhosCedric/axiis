@@ -173,12 +173,11 @@ export default function ItemPeek({ quick, item, dueOn, at, onClosed, onOpen, onT
         </Row>
 
         {options.done && (
-          // The line form says the state, and the words say what a press does.
+          // The mark says the state, and the words say what a press does.
           <Row
             icon={
-              // Drawn at the size of the icons and scaled, so the whole line form shows, not just its head.
               <span className="block w-4">
-                <Glyph type={type} state={done ? "done" : "planned"} className="!w-[30px] origin-left scale-[0.55]" />
+                <Glyph type={type} state={done ? "done" : "planned"} />
               </span>
             }
           >

@@ -762,10 +762,8 @@ test.describe("on a touch phone", () => {
 
     expect((await page.getByText(/^Arrow keys move between items/).boundingBox())!.width).toBeLessThanOrEqual(1);
     await expect(page.getByRole("button", { name: /^Design sync[ ,]/ })).toHaveAccessibleDescription(/D marks it done/);
-    const button = page.getByRole("button", { name: "Guide" });
-    const box = await button.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    await button.tap();
+    // A phone's Guide opens from the More sheet (shell.spec.ts), which this page has no dock for; the key opens it too.
+    await page.keyboard.press("?");
     const guide = page.getByRole("dialog", { name: "Guide" });
     // The capture words above it are long; the dialog scrolls, so the grid topic is reached by scrolling.
     await guide.getByRole("heading", { name: "The time grid" }).scrollIntoViewIfNeeded();

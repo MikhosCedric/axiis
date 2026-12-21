@@ -49,16 +49,16 @@ export function SectionIndex({ parts }: { parts: readonly SettingsPart[] }) {
       aria-label="Settings sections"
       className="mt-6 max-rail:mt-2 min-[1180px]:sticky min-[1180px]:top-8 min-[1180px]:mt-10 min-[1180px]:self-start"
     >
-      <ul className="-mx-2 flex flex-wrap gap-x-1 max-rail:-mx-4 max-rail:flex-nowrap max-rail:overflow-x-auto max-rail:px-2 max-rail:whitespace-nowrap max-rail:[scrollbar-width:none] border-y border-rule-soft py-1 min-[1180px]:mx-0 min-[1180px]:block min-[1180px]:border-b-0 min-[1180px]:border-t-rule min-[1180px]:py-0">
+      <ul className="-mx-2 flex flex-wrap gap-x-1 max-rail:-mx-4 max-rail:flex-nowrap max-rail:overflow-x-auto max-rail:px-2 max-rail:whitespace-nowrap max-rail:[scrollbar-width:none] border-y border-rule-soft py-1 min-[1180px]:mx-0 min-[1180px]:grid min-[1180px]:gap-px min-[1180px]:border-0 min-[1180px]:py-0">
         {parts.map((part) => {
           const here = current === part.id;
           return (
-            <li key={part.id} className={`min-[1180px]:border-b min-[1180px]:border-rule-soft`}>
+            <li key={part.id}>
               <a
                 href={`#${part.id}`}
                 aria-current={here ? "true" : undefined}
-                className={`relative block rounded-md px-2 py-1.5 text-[14px] no-underline hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11 pointer-coarse:py-2.5 min-[1180px]:py-2 min-[1180px]:text-[15px] ${
-                  here ? "font-medium text-ink min-[1180px]:before:absolute min-[1180px]:before:inset-y-2 min-[1180px]:before:-left-3 min-[1180px]:before:w-px min-[1180px]:before:bg-ink" : "text-ink-2"
+                className={`relative block rounded-md px-2 py-1.5 text-[14px] no-underline hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11 pointer-coarse:py-2.5 min-[1180px]:rounded-lg min-[1180px]:px-2.5 ${
+                  here ? "font-semibold text-ink min-[1180px]:bg-press" : "text-ink-2"
                 }`}
               >
                 {part.name}

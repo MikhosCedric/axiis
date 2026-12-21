@@ -48,8 +48,8 @@ const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
 const EVENT_NEEDS_DAY = "An event needs a day and a time. Plan it under When.";
 /** A type's glyph, small, as the Month draws it: the shape says the type, never a colour. */
 const typeMark = (t: ItemType) => (
-  <span aria-hidden="true" className="w-[22px] flex-none overflow-hidden">
-    <Glyph type={t} state="planned" className="!w-[30px] origin-left scale-[0.72]" />
+  <span aria-hidden="true" className="flex-none">
+    <Glyph type={t} state="planned" />
   </span>
 );
 

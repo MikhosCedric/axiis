@@ -15,6 +15,7 @@ import { dec31, jan1, yearAnchor, yearHref, yearNavTarget, yearOf } from "@/feat
 import { addDays, FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { placeNear } from "@/lib/placement";
 import { useNarrow } from "@/lib/use-narrow";
+import { WarmLink } from "@/components/warm-link";
 import { MiniMonth } from "./mini-month";
 import { useSwipeDays } from "./use-swipe-days";
 import { useWeekStart } from "./week-start-context";
@@ -31,16 +32,6 @@ function Chevron({ to }: { to: "back" | "on" | "down" }) {
     <svg viewBox="0 0 18 18" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="flex-none">
       <path d={d} />
     </svg>
-  );
-}
-
-/** A neighbouring day, week or month. It is fetched only once a pointer rests on it, focus reaches it or a swipe heads for it (`near`). */
-function StepLink({ href, near = false, className, children, ...rest }: { href: string; near?: boolean; className: string; children: ReactNode; "aria-keyshortcuts": string; title: string }) {
-  const [warm, setWarm] = useState(false);
-  return (
-    <Link href={href} prefetch={warm || near} onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} className={className} {...rest}>
-      {children}
-    </Link>
   );
 }
 
@@ -230,18 +221,18 @@ export function CalendarBar({
         </Link>
         {/* One pair, so the steps never wrap apart. */}
         <span className="inline-flex flex-none">
-          <StepLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
+          <WarmLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
               Previous {words.one}, {now.name(previous)}
             </span>
-          </StepLink>
-          <StepLink href={keep(now.href(next))} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
+          </WarmLink>
+          <WarmLink href={keep(now.href(next))} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
             <Chevron to="on" />
             <span className="sr-only">
               Next {words.one}, {now.name(next)}
             </span>
-          </StepLink>
+          </WarmLink>
         </span>
       </nav>
       <DateJump titleId={titleId} today={today} anchor={anchor} from={now.from} to={now.to} hrefFor={(to) => keep(now.href(to))} same={now.same}>
@@ -324,7 +315,7 @@ function DateJump({
 
   return (
     <>
-      <h1 id={titleId} className="headline text-[clamp(22px,3.2cqw,32px)] max-rail:text-[18px] leading-[1.1] text-balance">
+      <h1 id={titleId} className="headline text-[clamp(24px,2.6vw,34px)] max-rail:text-[18px] leading-[1.1] text-balance">
         <button
           ref={trigger}
           type="button"

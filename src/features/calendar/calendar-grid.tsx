@@ -642,15 +642,19 @@ export function CalendarGrid({
           </div>
         ) : (
           <>
-            <TrayHeading as="h2">{INBOX}</TrayHeading>
+            <div className="flex items-baseline justify-between gap-3">
+              <TrayHeading as="h2">{INBOX}</TrayHeading>
+              {(tray.items.length > 0 || tray.full) && (
+                <p className="text-[13px] text-ink-3">
+                  <SameInInbox />
+                </p>
+              )}
+            </div>
             {tray.items.length === 0 && !tray.full ? (
               <p className="mt-1 text-[13px] text-ink-3">Empty.</p>
             ) : (
               <>
-                <p className="mt-1 mb-3 text-[13px] text-ink-3">
-                  <SameInInbox />
-                </p>
-                {tray.items.length ? <ul className={`flex flex-wrap gap-2 ${styles.trayList}`}>{tray.items.map(trayChip)}</ul> : <p className="text-[13px] text-ink-3">{EMPTY_TRAY}</p>}
+                {tray.items.length ? <ul className={`mt-2 flex flex-wrap gap-2 ${styles.trayList}`}>{tray.items.map(trayChip)}</ul> : <p className="text-[13px] text-ink-3">{EMPTY_TRAY}</p>}
                 {tray.full && <p className="mt-3 text-[13px] text-ink-3">{TRAY_FULL}</p>}
               </>
             )}
@@ -699,7 +703,7 @@ export function CalendarGrid({
                 return (
                   <span className={styles.load} data-load={day}>
                     <span className="block">{w.planned}</span>
-                    <span className="block">{w.rest}</span>
+                    <span className="sr-only"> {w.rest}</span>
                   </span>
                 );
               })()}
@@ -893,7 +897,7 @@ export function CalendarGrid({
 /** The Inbox heading: a section heading of its own in the Day's side column (it comes before the grid in the page), one level under the grid's otherwise. */
 function TrayHeading({ as: Tag, children }: { as: "h2" | "h3"; children: ReactNode }) {
   return (
-    <Tag id="calendar-tray-h" className="font-display text-lg leading-tight font-medium">
+    <Tag id="calendar-tray-h" className={Tag === "h2" ? "text-[13px] font-semibold text-ink-2" : "font-display text-lg leading-tight font-medium"}>
       {children}
     </Tag>
   );
