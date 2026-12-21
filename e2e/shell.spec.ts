@@ -192,7 +192,6 @@ test.describe("shell on a phone", () => {
     // Every page is in view as the sheet opens.
     for (const link of await pages.all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
-    await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
     await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText(["Guide", /Theme/, /Sign out/]);
     for (const control of [
       sheet.getByRole("link", { name: /^Search/ }),

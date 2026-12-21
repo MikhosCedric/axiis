@@ -5,10 +5,10 @@ export function Bone({ className = "", style }: { className?: string; style?: CS
   return <div className={`rounded-[3px] bg-press ${className}`} style={style} />;
 }
 
-/** The page frame every skeleton shares: the same padding as the page, a heading and its summary line. */
-export function SkeletonFrame({ title = "w-40", children }: { title?: string; children: ReactNode }) {
+/** The page frame every skeleton shares: the page's own padding, `width` and place, so the title lands where it was drawn. */
+export function SkeletonFrame({ title = "w-40", width, children }: { title?: string; width: string; children: ReactNode }) {
   return (
-    <div role="status" className="px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
+    <div role="status" className={`mx-auto w-full px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 ${width}`}>
       <span className="sr-only">Loading</span>
       <div aria-hidden="true" className="animate-breathe">
         <Bone className={`h-9 ${title} max-w-full`} />
@@ -24,15 +24,15 @@ export function CaptureBone() {
   return <div className="mt-6 h-[42px] max-w-[440px] rounded-lg border border-rule-soft" />;
 }
 
-/** Shown while a list-shaped page loads: a heading, a summary line and ruled rows, with no staves, so it promises no day. */
-export function PageSkeleton({ capture = false }: { capture?: boolean }) {
+/** Shown while a list-shaped page loads: a heading, a summary line and a card of rows, as the list pages draw theirs. */
+export function PageSkeleton({ capture = false, width = "max-w-[880px]" }: { capture?: boolean; width?: string }) {
   return (
-    <SkeletonFrame>
+    <SkeletonFrame width={width}>
       {capture && <CaptureBone />}
-      <div className={`${capture ? "mt-9" : "mt-8"} max-w-[760px] border-t border-rule`}>
+      <div className={`surface px-3 ${capture ? "mt-9" : "mt-8"}`}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex h-12 items-center gap-3 border-b border-rule-soft">
-            <Bone className="h-2.5 w-8" />
+          <div key={i} className="flex h-12 items-center gap-3 border-b border-rule-soft last:border-b-0">
+            <Bone className="size-5 rounded-full!" />
             <Bone className="h-2.5" style={{ width: `${58 - i * 7}%` }} />
           </div>
         ))}

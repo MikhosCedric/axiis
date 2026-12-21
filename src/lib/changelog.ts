@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Softer menus, quicker choices",
+    body: "Click an item on the calendar and Mark done and Open details come first, side by side. Menus and sheets have rounder corners and quieter buttons. More opens straight to your places and areas. On a phone, Year opens on this month, and Done and Lists fit more on the screen. Pages no longer shift sideways as they load on a wide screen.",
+  },
+  {
+    date: "2026-12-22",
     title: "Less on every page",
     body: "On a phone, lists fit more on the screen and the Guide moves into More. New note sits beside the title. Pages with nothing on them yet say what they are for. On a computer, a page starts loading when you point at its name, so it opens sooner.",
   },

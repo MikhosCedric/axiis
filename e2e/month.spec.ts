@@ -323,14 +323,15 @@ signedIn.describe("the Month fitted to the window", () => {
 signedIn.describe("the Month on a phone", () => {
   signedIn.use({ viewport: { width: 375, height: 812 } });
 
-  signedIn("the More sheet leaves out the small month, which would repeat the page", async ({ page }) => {
-    for (const [path, count] of [["/week", 1], ["/month", 0]] as const) {
+  signedIn("the More sheet has no small month: the Month is one tap away", async ({ page }) => {
+    for (const path of ["/week", "/month"]) {
       await page.goto(path);
       await hydrated(page);
       await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" }).click();
       const sheet = page.getByRole("dialog", { name: "More" });
       await expect(sheet).toBeVisible();
-      await expect(sheet.getByRole("link", { name: /, today/ }), path).toHaveCount(count);
+      await expect(sheet.getByRole("link", { name: /, today/ }), path).toHaveCount(0);
+      await expect(sheet.getByRole("link", { name: "Month" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
     }

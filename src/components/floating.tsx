@@ -138,7 +138,7 @@ export function Floating({
       role={role}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`pointer-events-auto fixed inset-auto m-0 rounded-lg border border-rule glass-float text-ink shadow-float [--ground:var(--sheet)] motion-safe:animate-pop-in ${sheet ? "max-rail:motion-safe:animate-sheet-rise" : ""} ${className}`}
+      className={`pointer-events-auto fixed inset-auto m-0 rounded-2xl border border-rule-soft glass-float text-ink shadow-float [--ground:var(--sheet)] motion-safe:animate-pop-in ${sheet ? "max-rail:motion-safe:animate-sheet-rise" : ""} ${className}`}
     >
       {children}
     </div>
