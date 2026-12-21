@@ -347,7 +347,7 @@ function DayPage({
             {dueNode && <div className="order-6 hidden @min-[57.5rem]/page:block">{dueNode}</div>}
           </div>
         )}
-        <div className="order-3 min-w-0 @min-[57.5rem]/page:col-start-1 @min-[57.5rem]/page:row-span-2 @min-[57.5rem]/page:row-start-1">{dayNode}</div>
+        <div data-day-sheet="" className="order-3 min-w-0 @min-[57.5rem]/page:col-start-1 @min-[57.5rem]/page:row-span-2 @min-[57.5rem]/page:row-start-1">{dayNode}</div>
       </div>
     </>
   );

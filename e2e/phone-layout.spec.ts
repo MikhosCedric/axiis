@@ -49,8 +49,11 @@ for (const path of ["/today", "/week", "/month", "/year"]) {
   signedIn(`${path}: Today and the steps share the title's row`, async ({ page }) => {
     await page.goto(path);
     await hydrated(page);
-    const title = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
-    const steps = (await page.locator("[data-calendar-bar]").boundingBox())!;
+    // Both in one reading: today scrolls itself to the hour soon after it opens.
+    const [title, steps] = await page.evaluate(
+      (picks) => picks.map((pick) => document.querySelector(pick)!.getBoundingClientRect().toJSON() as DOMRect),
+      ["h1", "[data-calendar-bar]"],
+    );
     expect(steps.x).toBeGreaterThanOrEqual(title.x + title.width);
     expect(Math.abs(steps.y + steps.height / 2 - (title.y + title.height / 2))).toBeLessThan(4);
   });
@@ -139,4 +142,72 @@ signedIn("the tab of the page on screen goes back to its top", async ({ page }) 
   await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Week" }).click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(page.url()).toBe(url);
+});
+
+/** A finger drawn `dx` across from (x, y), slowly, then lifted unless told to hold. */
+async function swipe(page: Page, dx: number, { x = 190, y = 560, dy = 0, hold = 0 } = {}) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  if (hold) await page.waitForTimeout(hold);
+  for (let i = 1; i <= 8; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + (dx * i) / 8, y: y + (dy * i) / 8 }] });
+    await page.waitForTimeout(16);
+  }
+  await page.waitForTimeout(120);
+  return { lift: () => cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }) };
+}
+
+signedIn("a swipe goes to the next day and back, and a short one stays", async ({ page }) => {
+  await page.goto("/day/2026-11-10");
+  await hydrated(page);
+  const sheet = page.locator("[data-day-sheet]");
+  const x = async () => Math.round((await sheet.boundingBox())!.x);
+  const rest = await x();
+  await page.waitForTimeout(1100);
+
+  const short = await swipe(page, -60);
+  expect(await x()).toBe(rest - 60);
+  await short.lift();
+  await expect.poll(x).toBe(rest);
+  await expect(page).toHaveURL(/2026-11-10$/);
+
+  await (await swipe(page, -160)).lift();
+  await expect(page).toHaveURL(/2026-11-11$/);
+  await expect(page.locator('[data-day-col="2026-11-11"]')).toBeVisible();
+  await expect.poll(x).toBe(rest);
+  await (await swipe(page, 160)).lift();
+  await expect(page).toHaveURL(/2026-11-10$/);
+  await expect(page.locator('[data-day-col="2026-11-10"]')).toBeVisible();
+  await expect.poll(x).toBe(rest);
+  // No swipe opened anything where the finger was.
+  await expect(page.locator("[popover]:popover-open")).toHaveCount(0);
+});
+
+signedIn("a scroll, a swipe from the screen's edge and a held block do not change the day", async ({ page }) => {
+  await page.goto("/day/2026-11-10");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  const url = page.url();
+  // Held first, the finger is drawing a time on the grid.
+  await (await swipe(page, -120, { hold: 500 })).lift();
+  await expect(page.locator("[popover]:popover-open")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await (await swipe(page, -60, { dy: -160 })).lift();
+  await (await swipe(page, 200, { x: 8 })).lift();
+  await page.waitForTimeout(500);
+  expect(page.url()).toBe(url);
+});
+
+signedIn("a swipe on the Week moves three days, and the List swipes beside its rows", async ({ page }) => {
+  await page.goto("/week/2026-11-10");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  await (await swipe(page, -160)).lift();
+  await expect(page.locator("[data-day-col]").first()).toHaveAttribute("data-day-col", "2026-11-13");
+
+  await page.goto("/day/2026-11-10?view=list");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  await (await swipe(page, -160, { y: 600 })).lift();
+  await expect(page).toHaveURL(/2026-11-11\?view=list$/);
 });

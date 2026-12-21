@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-21",
+    title: "Swipe between days",
+    body: "On a phone, swipe left or right across the day to go to the next or the one before. On the Week it moves three days.",
+  },
+  {
+    date: "2026-12-21",
     title: "More at home on an iPhone",
     body: "Pull a sheet down to close it. Pages open with their own title at the top, tabs switch at once, and tapping the tab you are on goes back to the top.",
   },

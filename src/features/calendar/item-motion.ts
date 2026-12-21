@@ -1,6 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
+import { cameBySwipe } from "@/components/shell/use-swipe-days";
 
 /**
  * Motion for the calendar's items (DESIGN.md, Motion): what changed place travels there, what arrived grows in at
@@ -137,7 +138,7 @@ export function useItemMotion({ scroller, days, mode, busy }: { scroller: RefObj
 
     // Stepping to another day or week: the columns slide the way you went, the headers stay.
     if (prevFirst !== mine) {
-      if (calm) return;
+      if (calm || cameBySwipe()) return;
       const dir = mine > prevFirst ? 1 : -1;
       for (const col of root.querySelectorAll("[data-day-col], [data-anytime]")) {
         run(col, [{ transform: `translateX(${dir * 28}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], 280, EASE);
