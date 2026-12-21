@@ -190,7 +190,7 @@ function ClassesSection({
     <section aria-labelledby={`${id}-h`} className="mt-10">
       <Heading id={`${id}-h`}>Classes</Heading>
       {view.classes.length === 0 && editing === null ? (
-        <div className="mt-3 border-y border-rule py-4">
+        <div className="mt-3">
           <p className="max-w-[60ch] text-ink-2">No classes yet. Add the first and it appears on every week of the term.</p>
           <button type="button" onClick={() => setEditing("new")} className={`${quietButton} mt-3`}>
             Add a class
@@ -394,7 +394,7 @@ function BreaksSection({ view, today, busy, save }: { view: TimetableView; today
           ))}
         </ul>
       ) : (
-        <p className="mt-3 border-y border-rule py-3 text-ink-2">No breaks yet. Add the first day off below.</p>
+        <p className="mt-3 text-ink-3">No breaks yet. Add the first day off below.</p>
       )}
       {view.breaks.length < BREAKS_MAX && (
         <form onSubmit={submit} noValidate aria-label="Add a break" className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3">

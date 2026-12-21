@@ -173,3 +173,13 @@ export const MoreIcon = () => (
     <circle cx="14.25" cy="9" r="1.25" fill="currentColor" stroke="none" />
   </Icon>
 );
+
+export function GuideIcon() {
+  return (
+    <Icon>
+      <circle cx="9" cy="9" r="6.75" />
+      <path d="M7.2 7.2a1.85 1.85 0 1 1 2.6 1.7c-.5.2-.8.6-.8 1.1v.4" />
+      <path d="M9 12.6v.01" />
+    </Icon>
+  );
+}

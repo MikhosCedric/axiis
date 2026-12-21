@@ -149,7 +149,7 @@ export function DayView({
       examples={examples}
       offer={offer}
       trayHost={mode === "grid" ? trayHost : undefined}
-      className="@container/page mx-auto w-full max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
+      className="@container/page mx-auto w-full max-w-[1248px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
     >
       {(ctx, grid) => (
         <DayPage
@@ -315,7 +315,7 @@ function DayPage({
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
         {load && (
-          <p className={`mt-0.5 text-[13px] text-ink-3 tabular ${progressNode ? "@min-[57.5rem]/page:sr-only" : ""}`} data-load>
+          <p className={`mt-0.5 text-[13px] text-ink-3 tabular max-rail:sr-only ${progressNode ? "@min-[57.5rem]/page:sr-only" : ""}`} data-load>
             {loadWords(load)}
             {overWords(load) && <span className="block text-ink-2">{overWords(load)}.</span>}
           </p>
@@ -334,7 +334,7 @@ function DayPage({
       <div
         data-focus={focus ? "" : undefined}
         data-day-layout=""
-        className={`mx-auto flex w-full max-w-[45rem] flex-col ${hasSide ? "@min-[57.5rem]/page:mx-0 @min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
+        className={`mx-auto flex w-full max-w-[45rem] flex-col ${hasSide ? "@min-[57.5rem]/page:mx-0 @min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,45rem)_minmax(16rem,1fr)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
       >
         {hasSide && (
           <div className="contents @min-[57.5rem]/page:surface @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto">

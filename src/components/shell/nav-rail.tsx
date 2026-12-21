@@ -13,6 +13,7 @@ import { DAY_VIEW_PARAM } from "@/features/day/types";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { filterable } from "@/features/filter/href";
 import { writeMark } from "@/features/reminders/mark";
+import { useOpenGuide } from "@/features/palette/guide";
 import { useOpenPalette } from "@/features/palette/palette";
 import { CAPTURE_KEY } from "@/features/palette/shortcuts";
 import { useIsMac } from "@/features/palette/use-is-mac";
@@ -24,6 +25,7 @@ import {
   BrandMark,
   DoneIcon,
   DueIcon,
+  GuideIcon,
   InboxIcon,
   GoalsIcon,
   ListsIcon,
@@ -40,6 +42,7 @@ import {
   WeekIcon,
   YearIcon,
 } from "./icons";
+import { WarmLink } from "@/components/warm-link";
 import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
 import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
@@ -329,13 +332,13 @@ function PlaceList({
           const badge = badgeFor(p.id, badges);
           return (
             <li key={p.id}>
-              <Link
+              <WarmLink
                 href={p.span && spans ? spans[p.span.is] : hrefOf(p.href)}
                 title={navTitle(p)}
                 aria-keyshortcuts={p.span && spans ? p.span.key : undefined}
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${id}-${p.id}` : undefined}
-                className={segmented ? `segment press justify-center px-0! py-1 text-[12.5px] pointer-coarse:min-h-11 group-data-[min]/rail:py-2` : `${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
+                className={segmented ? `segment press flex! w-full justify-center px-0! py-1 text-[12.5px] pointer-coarse:min-h-11 group-data-[min]/rail:py-2` : `${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
                 data-on={segmented && here ? "" : undefined}
               >
                 {segmented && here && <span aria-hidden="true" className="segment-thumb" />}
@@ -344,7 +347,7 @@ function PlaceList({
                 {badge && (
                   <Badge n={badge.n} className="ml-auto group-data-[min]/rail:absolute group-data-[min]/rail:top-0 group-data-[min]/rail:right-0 group-data-[min]/rail:ml-0 group-data-[min]/rail:px-1 group-data-[min]/rail:text-[10px] group-data-[min]/rail:leading-4" />
                 )}
-              </Link>
+              </WarmLink>
               {badge && (
                 <span id={`${id}-${p.id}`} className="sr-only">
                   {badge.word}
@@ -760,6 +763,7 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   }
   const thumbAt = heading ?? (moreHere ? tabs.length : tabs.findIndex((p) => p.here(pathname, today)));
 
+  const openGuide = useOpenGuide();
   useSheetDrag(sheet, close);
   useFreshOnReturn(pathname);
 
@@ -868,6 +872,20 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
         )}
         <SheetSection heading="Account">
           <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                close();
+                openGuide();
+              }}
+              className={`${quiet} ${sheetRow} w-full text-left`}
+            >
+              <GuideIcon />
+              Guide
+            </button>
+          </li>
+          <li>
             <ThemeToggle className={`${quiet} ${sheetRow} w-full`} />
           </li>
           <li>
@@ -906,7 +924,7 @@ function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; 
   const hrefOf = usePlaceHref();
   return (
     <li>
-      <Link
+      <WarmLink
         href={href ?? hrefOf(place.href)}
         aria-current={here ? "page" : undefined}
         onClick={onGo}
@@ -916,7 +934,7 @@ function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; 
       >
         {ICONS[place.id]}
         {navName(place)}
-      </Link>
+      </WarmLink>
     </li>
   );
 }

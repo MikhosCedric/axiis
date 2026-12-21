@@ -293,5 +293,5 @@ signedIn("the day's grid reaches the screen's edges, and its List keeps the page
   expect(await sheet.boundingBox()).toMatchObject({ x: 0, width: 375 });
   await page.goto("/today?view=list");
   await hydrated(page);
-  await expect.poll(async () => (await sheet.boundingBox())!.x).toBe(16);
+  await expect.poll(async () => (await sheet.boundingBox())?.x).toBe(16);
 });

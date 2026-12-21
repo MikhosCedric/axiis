@@ -354,6 +354,9 @@ Corners are small and quiet. Controls and links use 6px (`rounded-md`), inputs, 
 
 ## Components
 
+### Empty pages
+`EmptyState` (`src/components/empty-state.tsx`): the place's own icon at 24px in a 56px Hover Tint disc, over one sentence at 15px on what lands here, centred, with a button only where one starts something. No box or dashed edge, and no summary line above saying the same.
+
 ### The mark
 What stands before an item (`Glyph`, `glyph.module.css`): one drawing at every size, on a computer and a phone.
 - **Planned:** a 1.5px ring in Ink Quiet, 20px as a done box (22px on a phone), 14px where it ticks nothing, 11px in a Month cell. In a calendar block it is 12px in the block's own colour; in the Month it wears the area's colour.

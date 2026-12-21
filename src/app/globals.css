@@ -161,6 +161,13 @@
   --bar-rail: light-dark(rgb(225 228 231 / 0.82), rgb(12 13 14 / 0.8));
 }
 
+/* A phone's rows are already a thumb tall: padding on top of that would leave half of each one empty. */
+@media (max-width: 759.98px) {
+  :root {
+    --row-y: 0.25rem;
+  }
+}
+
 /* Compact tightens list rows and the padding inside calendar blocks; an hour keeps its height. */
 :root[data-density="compact"] {
   --row-y: 0.25rem;

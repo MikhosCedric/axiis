@@ -755,7 +755,7 @@ function MarkButton({
       } ${selected ? "bg-accent-wash ring-1 ring-accent" : ""} ${lifted ? "opacity-35" : ""}`}
     >
       {/* The mark wears its area's colour, so a cell needs no dot beside it. */}
-      <span aria-hidden="true" className="flex-none" style={mark.areaColor ? ({ "--mark": `var(--area-${mark.areaColor})` } as CSSProperties) : undefined}>
+      <span aria-hidden="true" data-area-color={mark.areaColor ?? undefined} className="flex-none" style={mark.areaColor ? ({ "--mark": `var(--area-${mark.areaColor})` } as CSSProperties) : undefined}>
         <Glyph type={mark.type} state={mark.state} small={variant === "cell"} />
       </span>
       {mark.time && <span className="flex-none text-ink-3 tabular">{mark.time}</span>}{" "}

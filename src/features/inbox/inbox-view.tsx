@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
+import { InboxIcon } from "@/components/shell/icons";
 import { Floating } from "@/components/floating";
 import type { Box } from "@/lib/placement";
 import { MotionList } from "@/components/motion-list";
@@ -248,15 +250,9 @@ export function InboxView({
               ))}
             </MotionList>
           ) : (
-            <div className="mt-4 grid justify-items-center rounded-[18px] border border-dashed border-rule px-6 py-10 text-center">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="mb-3 text-ink-3">
-                <path d="M3 13l3-8h12l3 8v6H3z" />
-                <path d="M3 13h5l1 2h6l1-2h5" />
-              </svg>
-              <p className="max-w-[44ch] text-ink-2">
-                {startedFull && "All planned. "}Anything you capture without a day lands here, safe until you plan it.
-              </p>
-            </div>
+            <EmptyState icon={<InboxIcon />}>
+              {startedFull && "All planned. "}Anything you capture without a day lands here, safe until you plan it.
+            </EmptyState>
           )}
           {/* Read out as the list's description; the keys are drawn in the Guide's shortcuts, not on the page. */}
           {shown.length > 0 && (
