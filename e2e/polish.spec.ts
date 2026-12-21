@@ -64,7 +64,7 @@ signedIn.describe("surfaces", () => {
     await page.goto("/today?view=list");
     await hydrated(page);
     expect(await style(page, "header.glass", "position")).toBe("sticky");
-    expect(await style(page, "nav.glass-rail", "backdrop-filter")).toMatch(/blur\(10px\)/);
+    expect(await style(page, "nav.glass-dock", "backdrop-filter")).toMatch(/blur\(24px\)/);
     // Clear while the page's title sits in it, glass once the page is under it.
     expect(await style(page, "header.glass", "backdrop-filter")).toBe("none");
     await expect(page.locator("#day-title")).toBeVisible();
@@ -269,7 +269,7 @@ signedIn.describe("comfort and access", () => {
     await expect(page.locator("#day-title")).toBeVisible();
     await page.evaluate(() => window.scrollBy(0, 700));
     await expect(page.locator(".title-bar")).toHaveAttribute("data-folded");
-    for (const selector of ["header.glass", "nav.glass-rail", ".title-bar"]) {
+    for (const selector of ["header.glass", "nav.glass-dock", ".title-bar"]) {
       // The folded title is a bar of its own only from 760px.
       if (selector === ".title-bar") await page.setViewportSize({ width: 900, height: 812 });
       await expect.poll(() => style(page, selector, "backdrop-filter"), { message: selector }).toBe("none");

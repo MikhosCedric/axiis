@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { redirect } from "next/navigation";
 import { getDeletionPort } from "@/lib/account";
 import { getAreasRepo } from "@/lib/areas";

@@ -665,7 +665,7 @@ export function CalendarGrid({
   const hours = Array.from({ length: Math.max(0, (hoursShown.to - hoursShown.from) / 60 - 1) }, (_, i) => hoursShown.from / 60 + i + 1);
 
   return (
-    <section aria-labelledby="calendar-grid-h" className={`surface overflow-clip [--paper:var(--sheet)] ${className}`}>
+    <section aria-labelledby="calendar-grid-h" className={`surface overflow-clip [--paper:var(--sheet)] max-rail:rounded-none max-rail:border-x-0! max-rail:shadow-none! ${className}`}>
       <h2 id="calendar-grid-h" className="sr-only">
         {MODE_NAME[mode]} calendar
       </h2>

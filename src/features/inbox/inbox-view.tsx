@@ -223,7 +223,7 @@ export function InboxView({
             Items with no day
           </h2>
           {shown.length ? (
-            <MotionList className="surface mt-4 overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0" onKeyDown={rowKeyDown} aria-describedby="inbox-keys">
+            <MotionList className="surface mt-4 overflow-hidden max-rail:mt-0 px-3 py-1.5 [&_li:last-child]:border-b-0" onKeyDown={rowKeyDown} aria-describedby="inbox-keys">
               {shown.map((item) => (
                 <InboxRow
                   key={item.id}
@@ -340,7 +340,7 @@ function InboxRow({
     <li
       data-row={item.id}
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) rail:grid-cols-[48px_minmax(0,1fr)_auto_auto] ${
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) rail:grid-cols-[var(--tick)_minmax(0,1fr)_auto_auto] ${
         selected ? "row-selected" : ""
       }`}
     >

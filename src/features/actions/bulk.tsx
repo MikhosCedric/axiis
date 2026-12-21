@@ -59,7 +59,7 @@ export default function Bulk() {
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(8.5rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 rail:bottom-20 rail:left-[216px]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--dock-b)+8.25rem)] z-40 flex justify-center px-4 rail:bottom-20 rail:left-[216px]">
       <div
         role="toolbar"
         aria-label={count === 0 ? "Choose rows" : chosenWords(count)}

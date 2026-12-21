@@ -211,3 +211,85 @@ signedIn("a swipe on the Week moves three days, and the List swipes beside its r
   await (await swipe(page, -160, { y: 600 })).lift();
   await expect(page).toHaveURL(/2026-11-11\?view=list$/);
 });
+
+signedIn("the tabs are ready before they are tapped, and again after a change", async ({ page, context }) => {
+  await page.goto("/inbox");
+  await hydrated(page);
+  await page.waitForLoadState("networkidle");
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  // With no connection, only a page already here can show.
+  await context.setOffline(true);
+  await nav.getByRole("link", { name: "Due" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Due" })).toBeVisible();
+  await expect(page.locator("main .animate-breathe")).toHaveCount(0);
+  await nav.getByRole("link", { name: "Inbox" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Inbox" })).toBeVisible();
+
+  await context.setOffline(false);
+  const title = `Ready tab ${Date.now()}`;
+  await page.locator("#capture").fill(`${title} due friday`);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: new RegExp(title) }).first()).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(1500);
+  await context.setOffline(true);
+  await nav.getByRole("link", { name: "Due" }).click();
+  await expect(page.getByText(title).first()).toBeVisible();
+  await context.setOffline(false);
+});
+
+signedIn("a row's done box is a round tick a thumb can hit, and its buttons are true pills", async ({ page }) => {
+  await page.goto("/inbox");
+  await hydrated(page);
+  const row = page.locator("main li").filter({ has: page.getByRole("checkbox") }).first();
+  const tick = await row.locator("label").first().evaluate((el) => {
+    const ring = el.querySelector("[aria-hidden]")!.getBoundingClientRect();
+    const reach = getComputedStyle(el, "::after");
+    return { w: ring.width, h: ring.height, reach: el.getBoundingClientRect().height - 2 * parseFloat(reach.top) };
+  });
+  expect([tick.w, tick.h]).toEqual([22, 22]);
+  expect(tick.reach).toBeGreaterThanOrEqual(44);
+  const plan = row.getByRole("button", { name: /^Plan/ });
+  expect(await plan.evaluate((el) => [getComputedStyle(el).borderTopWidth, getComputedStyle(el, "::before").borderTopLeftRadius])).toEqual(["0px", "9999px"]);
+});
+
+signedIn("the dock's thumb is under the tab of the page on screen, going back too", async ({ page }) => {
+  await page.goto("/inbox");
+  await hydrated(page);
+  const nav = page.getByRole("navigation", { name: "Primary" });
+  /** How far the thumb's middle is from the middle of a tab. */
+  const off = async (name: string) => {
+    const [thumb, tab] = [(await nav.locator(".dock-thumb").boundingBox())!, (await nav.getByRole("link", { name }).boundingBox())!];
+    return Math.abs(thumb.x + thumb.width / 2 - (tab.x + tab.width / 2));
+  };
+  await expect.poll(() => off("Inbox")).toBeLessThan(2);
+  await nav.getByRole("link", { name: "Due" }).click();
+  await expect(page).toHaveURL(/due$/);
+  await expect.poll(() => off("Due")).toBeLessThan(2);
+  await page.goBack();
+  await expect(page).toHaveURL(/inbox$/);
+  await expect.poll(() => off("Inbox")).toBeLessThan(2);
+});
+
+signedIn("a task added on a day that was fetched ahead shows there", async ({ page }) => {
+  await page.goto("/day/2026-11-20");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  await (await swipe(page, -160)).lift();
+  await expect(page).toHaveURL(/2026-11-21$/);
+  await page.waitForLoadState("networkidle");
+  const title = `Swiped in ${Date.now()}`;
+  await page.locator("#capture").fill(`${title} 21 nov 2026 10:00`);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main").getByRole("button", { name: new RegExp(title) }).first()).toBeVisible();
+});
+
+signedIn("the day's grid reaches the screen's edges, and its List keeps the page's margin", async ({ page }) => {
+  await page.goto("/today");
+  await hydrated(page);
+  const sheet = page.locator("[data-day-sheet]");
+  expect(await sheet.boundingBox()).toMatchObject({ x: 0, width: 375 });
+  await page.goto("/today?view=list");
+  await hydrated(page);
+  await expect.poll(async () => (await sheet.boundingBox())!.x).toBe(16);
+});

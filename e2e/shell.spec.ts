@@ -177,7 +177,11 @@ test.describe("shell on a phone", () => {
     const bar = nav.getByRole("listitem");
     await expect(bar).toHaveText(["Day", "Week", "Inbox", "Due", "More"]);
     const box = (await nav.boundingBox())!;
-    expect(box.y + box.height).toBeCloseTo(812, 0);
+    // The dock floats 12px clear of the screen's edges, with Create beside it and not over the page.
+    expect(box.y + box.height).toBeCloseTo(800, 0);
+    const create = (await page.getByRole("button", { name: "Create", exact: true }).boundingBox())!;
+    expect(create.x).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(create.y).toBeCloseTo(box.y, 0);
 
     const more = nav.getByRole("button", { name: "More" });
     await more.click();

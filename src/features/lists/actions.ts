@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { captureChecklist, type CaptureResult } from "@/features/today/commands";
 import { getItemsRepo } from "@/lib/items";
 import type { ActionResult } from "@/features/today/commands";

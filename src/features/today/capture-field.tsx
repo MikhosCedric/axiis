@@ -331,7 +331,7 @@ export function CaptureField({
         </kbd>
       </div>
       <div className={`mt-1.5 ${inline ? "@min-[90rem]/page:absolute @min-[90rem]/page:inset-x-0 @min-[90rem]/page:top-full @min-[90rem]/page:z-[1] @min-[90rem]/page:mt-0" : ""}`}>
-        <div className="min-h-6 min-w-0 pt-0.5 text-[13px]">
+        <div className="min-h-6 min-w-0 pt-0.5 text-[13px] max-rail:min-h-5">
           {/* While the line reads as a plan, the preview takes the status line's place; the status stays for screen readers. */}
           <p id="capture-status" role="status" className={preview || pasted ? "sr-only" : status?.error ? "font-medium text-ink" : "text-ink-2"}>
             {pending ? "Saving" : status?.text}

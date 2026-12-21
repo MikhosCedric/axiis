@@ -86,7 +86,7 @@ export function ListView({
         key={item.id}
         data-item={item.id}
         {...rowProps(quick, qi, hooks)}
-        className={`group/row relative grid grid-cols-[4.5rem_48px_minmax(0,1fr)] items-center gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[4.5rem_48px_minmax(0,1fr)_auto] rail:grid-cols-[minmax(6.5rem,auto)_48px_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[minmax(6.5rem,auto)_48px_minmax(0,1fr)_auto_auto] ${
+        className={`group/row relative grid grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)] items-center gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[minmax(6.5rem,auto)_var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[minmax(6.5rem,auto)_var(--tick)_minmax(0,1fr)_auto_auto] ${
           selected ? "row-selected" : ""
         }`}
       >
@@ -103,7 +103,7 @@ export function ListView({
             <span className={quiet}>{s.kind === "day" ? "Any time" : INBOX}</span>
           )}
         </span>
-        <label className="relative grid h-8 w-12 cursor-pointer place-items-center rounded-md hover:bg-hover active:bg-press has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
+        <label className="relative grid h-8 w-(--tick) cursor-pointer place-items-center rounded-md hover:bg-hover active:bg-press has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
           <input
             type="checkbox"
             className="sr-only"

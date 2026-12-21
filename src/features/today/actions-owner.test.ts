@@ -5,7 +5,7 @@ import { fakeRepo } from "./test-support";
 // The capture action on its own, with the session and the repo stood in, so the owner check is what is tested.
 const session = vi.hoisted(() => ({ owner: null as string | null, repo: null as unknown }));
 
-vi.mock("next/cache", () => ({ refresh: vi.fn() }));
+vi.mock("@/lib/refresh", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/account", () => ({ getOutboxOwner: async () => session.owner }));
 vi.mock("@/lib/items", () => ({ getItemsRepo: async () => session.repo }));
 vi.mock("@/features/day/server", () => ({

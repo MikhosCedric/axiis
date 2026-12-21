@@ -141,7 +141,7 @@ function DoneRowView({
   return (
     <li
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
     >
       <span className="-my-1 grid place-items-center">
         <DoneToggle type={row.type} title={title} done={done} justDone={justDone} onToggle={onToggleDone} />
