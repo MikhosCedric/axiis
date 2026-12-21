@@ -3,7 +3,7 @@ import { Bone, CaptureBone, SkeletonFrame } from "@/components/page-skeleton";
 /** Shown while a month loads: the heading, the capture field, weekday heads and five ruled weeks, as the Month draws them. */
 export default function Loading() {
   return (
-    <SkeletonFrame title="w-56">
+    <SkeletonFrame title="w-56" width="max-w-[1600px]">
       <CaptureBone />
       <div className="@container/month mt-9">
         <div className="grid grid-cols-7 border-t border-l border-rule">

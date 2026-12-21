@@ -179,6 +179,19 @@ signedIn.describe("year", () => {
     });
   }
 
+  signedIn("opens on this month on a phone, below the header, and another year opens at its start", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/week");
+    await hydrated(page);
+    await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" }).click();
+    await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: "Year" }).click();
+    const now = page.locator("[data-year-grid] [aria-current='date']");
+    await expect(now).toBeInViewport();
+    await page.goto(`/year?y=${Y - 1}`);
+    await hydrated(page);
+    await expect(page.getByRole("link", { name: "January", exact: true })).toBeInViewport();
+  });
+
   signedIn("stacks the months into one column at 375px and stays clear of axe findings", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/year");

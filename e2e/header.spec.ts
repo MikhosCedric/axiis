@@ -85,6 +85,32 @@ signedIn.describe("on a laptop, 1440 by 900", () => {
   });
 });
 
+signedIn.describe("on a wide window, 1920 by 1080", () => {
+  signedIn.use({ viewport: { width: 1920, height: 1080 } });
+
+  for (const [name, path] of [["Due", "/due"], ["Week", "/week"], ["Notes", "/notes"]] as const) {
+    signedIn(`${name}'s placeholder stands where its page lands, so nothing shifts sideways`, async ({ page }) => {
+      await page.goto("/inbox");
+      await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+      await page.waitForLoadState("networkidle");
+      // Hold the page's own data back, so the placeholder it fetched ahead is what shows first.
+      let release = () => {};
+      const held = new Promise<void>((r) => (release = r));
+      await page.route((url) => url.pathname === path && url.searchParams.has("_rsc"), async (route) => {
+        await held;
+        await route.continue();
+      });
+      await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: new RegExp(`^${name}`) }).first().click();
+      const bone = page.getByRole("status").filter({ hasText: "Loading" }).locator("[aria-hidden] > div").first();
+      const from = (await bone.boundingBox())!.x;
+      release();
+      const title = page.getByRole("heading", { level: 1 });
+      await expect(title).toContainText(name === "Week" ? " to " : name);
+      expect(Math.abs((await title.boundingBox())!.x - from)).toBeLessThanOrEqual(2);
+    });
+  }
+});
+
 signedIn.describe("at 375px", () => {
   signedIn.use({ viewport: { width: 375, height: 812 } });
 

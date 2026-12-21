@@ -6,7 +6,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: 18px;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--float);

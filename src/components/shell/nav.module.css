@@ -10,7 +10,7 @@
   overscroll-behavior: contain;
   border: 0;
   border-top: 1px solid var(--rule);
-  border-radius: 14px 14px 0 0;
+  border-radius: 22px 22px 0 0;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--float);
@@ -72,7 +72,7 @@
   margin: 0;
   padding: 4px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--float);

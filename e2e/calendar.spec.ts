@@ -301,6 +301,8 @@ test.describe("calendar grid", () => {
     await expect(peek.getByRole("textbox", { name: "Title" })).toBeFocused();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
+    await expect(peek.getByRole("button", { name: "Open details" })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(peek.getByLabel("Date", { exact: true })).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(peek).toHaveCount(0);
