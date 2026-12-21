@@ -119,7 +119,7 @@ export function RemindersSection({
           <p className="mt-4 max-w-[60ch] text-ink">On an iPhone or iPad, put Axiis on the Home Screen first:</p>
           <ol className="mt-1.5 max-w-[60ch] list-decimal space-y-1 pl-5 text-ink-2">
             <li>In Safari, tap Share, then Add to Home Screen.</li>
-            <li>Open Axiis from its new icon and sign in there, with the code from the email.</li>
+            <li>Open Axiis from its new icon and sign in there.</li>
             <li>Come back to Settings, Reminders and turn them on.</li>
           </ol>
         </>

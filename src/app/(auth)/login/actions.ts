@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { safeNextPath } from "@/lib/auth/next-path";
+import { readPasted } from "@/lib/auth/sign-in-code";
 import { createClient } from "@/lib/supabase/server";
 import { TURNSTILE_FIELD, turnstileSiteKey } from "@/lib/turnstile";
 import { EMAIL_WAIT_COOKIE, secondsToWait, startWait, waitMessage } from "./cooldown";
@@ -65,18 +66,20 @@ export async function signInWithEmail(_prev: EmailSignInState, formData: FormDat
 export type CodeSignInState = { status: "idle" } | { status: "error"; message: string };
 
 /**
- * Finishes a sign-in with the code from the email. An app on a phone's Home Screen needs it: the link opens in the
- * browser, which keeps its own cookies, so it would sign in there instead. Supabase limits the guesses.
+ * Finishes a sign-in in an app on a phone's Home Screen, where the emailed link would sign in the browser instead
+ * (src/lib/auth/sign-in-code.ts). Takes the code that browser shows, or the link itself.
  */
 export async function signInWithCode(_prev: CodeSignInState, formData: FormData): Promise<CodeSignInState> {
-  const email = emailSchema.safeParse(formData.get("email")?.toString());
-  const token = (formData.get("code")?.toString() ?? "").replace(/\s/g, "");
-  if (!email.success || !/^\d{6,10}$/.test(token)) return { status: "error", message: "Enter the code from the email, digits only." };
+  const pasted = readPasted(formData.get("code")?.toString() ?? "");
+  if (!pasted) return { status: "error", message: "That is not a sign-in code. Open the link in the email, tap Copy code, and paste it here." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email: email.data, token, type: "email" });
+  const { auth } = await createClient();
+  const { error } =
+    "tokenHash" in pasted
+      ? await auth.verifyOtp({ type: "email", token_hash: pasted.tokenHash })
+      : await auth.exchangeCodeForSession(pasted.code, pasted.flow ? { flowId: pasted.flow } : undefined);
   if (error?.status === 429) return { status: "error", message: "Too many tries in a short time. Wait a minute and try again." };
-  if (error) return { status: "error", message: "That code is wrong or has expired. Check it, or send a new email." };
+  if (error) return { status: "error", message: "That code has expired, was already used, or was asked for on another device. Send a new link from here." };
   redirect(safeNextPath(formData.get("next")?.toString()));
 }
 

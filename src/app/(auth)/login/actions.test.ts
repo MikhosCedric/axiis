@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signInWithOtp = vi.fn();
 const verifyOtp = vi.fn();
+const exchangeCodeForSession = vi.fn();
 
 const shell = vi.hoisted(() => ({ desktop: false }));
 
@@ -12,7 +13,7 @@ vi.mock("next/headers", () => ({
   }),
   headers: async () => new Headers({ origin: "https://axiis.test" }),
 }));
-vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signInWithOtp, verifyOtp } }) }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { signInWithOtp, verifyOtp, exchangeCodeForSession } }) }));
 
 const { signInWithCode, signInWithEmail } = await import("./actions");
 
@@ -83,26 +84,35 @@ describe("signInWithEmail with a Turnstile site key", () => {
 });
 
 describe("signInWithCode", () => {
-  const enter = (fields: Record<string, string>) => signInWithCode({ status: "idle" }, form({ email: "ana@example.com", next: "/due", ...fields }));
-  beforeEach(() => void verifyOtp.mockReset());
+  const code = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  const flow = "a".repeat(32);
+  const enter = (fields: Record<string, string>) => signInWithCode({ status: "idle" }, form({ next: "/due", ...fields }));
+  beforeEach(() => {
+    exchangeCodeForSession.mockReset().mockResolvedValue({ error: null });
+    verifyOtp.mockReset().mockResolvedValue({ error: null });
+  });
 
-  it("signs in with the code, spaces and all, and goes on to the page asked for", async () => {
-    verifyOtp.mockResolvedValue({ error: null });
-    await expect(enter({ code: " 123 456 " })).rejects.toMatchObject({ digest: expect.stringContaining(";/due;") });
-    expect(verifyOtp).toHaveBeenCalledWith({ email: "ana@example.com", token: "123456", type: "email" });
+  it("signs in with the pasted code and goes on to the page asked for", async () => {
+    await expect(enter({ code: ` ${code}.${flow} ` })).rejects.toMatchObject({ digest: expect.stringContaining(";/due;") });
+    expect(exchangeCodeForSession).toHaveBeenCalledWith(code, { flowId: flow });
+  });
+
+  it("takes the link from the email too", async () => {
+    const link = `https://ref.supabase.co/auth/v1/verify?token=pkce_${"b".repeat(56)}&type=signup&redirect_to=x`;
+    await expect(enter({ code: link })).rejects.toMatchObject({ digest: expect.stringContaining(";/due;") });
+    expect(verifyOtp).toHaveBeenCalledWith({ type: "email", token_hash: `pkce_${"b".repeat(56)}` });
   });
 
   it("never goes on to another site", async () => {
-    verifyOtp.mockResolvedValue({ error: null });
-    await expect(enter({ code: "123456", next: "https://evil.example/" })).rejects.toMatchObject({ digest: expect.not.stringContaining("evil") });
+    await expect(enter({ code, next: "https://evil.example/" })).rejects.toMatchObject({ digest: expect.not.stringContaining("evil") });
   });
 
   it("says what is wrong, and asks Supabase nothing for what cannot be a code", async () => {
-    expect(await enter({ code: "12ab" })).toMatchObject({ status: "error" });
-    expect(verifyOtp).not.toHaveBeenCalled();
-    verifyOtp.mockResolvedValue({ error: { status: 403 } });
-    expect(await enter({ code: "123456" })).toMatchObject({ message: expect.stringContaining("wrong or has expired") });
-    verifyOtp.mockResolvedValue({ error: { status: 429 } });
-    expect(await enter({ code: "123456" })).toMatchObject({ message: expect.stringContaining("Wait a minute") });
+    expect(await enter({ code: "123456" })).toMatchObject({ message: expect.stringContaining("not a sign-in code") });
+    expect(exchangeCodeForSession).not.toHaveBeenCalled();
+    exchangeCodeForSession.mockResolvedValue({ error: { status: 400 } });
+    expect(await enter({ code })).toMatchObject({ message: expect.stringContaining("has expired") });
+    exchangeCodeForSession.mockResolvedValue({ error: { status: 429 } });
+    expect(await enter({ code })).toMatchObject({ message: expect.stringContaining("Wait a minute") });
   });
 });
