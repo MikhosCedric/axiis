@@ -29,6 +29,7 @@ describe("resolveAuthRedirect", () => {
     "/apple-icon",
     "/pwa-icon/192",
     "/pwa-icon/512",
+    "/pwa-icon/launch/1179x2556-dark",
     "/auth/callback",
     "/auth/signout",
     "/feed/abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ.ics",
