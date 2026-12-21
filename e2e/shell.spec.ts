@@ -182,15 +182,14 @@ test.describe("shell on a phone", () => {
     const more = nav.getByRole("button", { name: "More" });
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
-    await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library", "Account"]);
-    await expect(sheet.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText([/^Month/, /^Year/]);
-    await expect(sheet.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Done/]);
+    await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Account"]);
+    const pages = sheet.getByRole("list", { name: "Pages" }).getByRole("link");
+    await expect(pages).toHaveText(["Month", "Year", "Timetable", "Lists", "Notes", "Goals", "Countdowns", "Weekly review", "Done", "Tags", "Search", "Settings"]);
+    // Every page is in view as the sheet opens.
+    for (const link of await pages.all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
     await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
-    await expect(sheet.getByRole("link", { name: /^Month/ })).toHaveAccessibleName("Month The whole month at a glance");
-    await expect(sheet.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText([/^Lists/, /^Goals/, /^Notes/, /^Tags/, /^Timetable/]);
-    await expect(sheet.getByRole("link", { name: /^Lists/ })).toHaveAccessibleName("Lists Checklists and how far along each is");
-    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText([/Theme/, /^Settings/, /Sign out/]);
+    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText([/Theme/, /Sign out/]);
     for (const control of [
       sheet.getByRole("link", { name: /^Search/ }),
       sheet.getByRole("link", { name: /^Month/ }),

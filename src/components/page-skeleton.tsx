@@ -8,7 +8,7 @@ export function Bone({ className = "", style }: { className?: string; style?: CS
 /** The page frame every skeleton shares: the same padding as the page, a heading and its summary line. */
 export function SkeletonFrame({ title = "w-40", children }: { title?: string; children: ReactNode }) {
   return (
-    <div role="status" className="px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div role="status" className="px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
       <span className="sr-only">Loading</span>
       <div aria-hidden="true" className="animate-breathe">
         <Bone className={`h-9 ${title} max-w-full`} />

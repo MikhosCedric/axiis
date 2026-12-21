@@ -622,7 +622,7 @@
   max-height: none;
 }
 
-/* A phone: the page scrolls as one, the day heads stay under the page's folded title. */
+/* A phone: the page scrolls as one, the day heads stay under the header, which holds the page's folded title. */
 @media (max-width: 759.98px) {
   .frame {
     overflow: visible;
@@ -630,7 +630,7 @@
   }
 
   .head {
-    top: 6.5rem;
+    top: 3rem;
   }
 }
 

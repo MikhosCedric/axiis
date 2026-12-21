@@ -84,7 +84,7 @@ export function NotesList({
   }
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-3 pb-16 rail:px-9 rail:pt-8">
       <PageHeader
         heading={<h1 className="headline">Notes</h1>}
         controls={<GuideButton topics={NO_TOPICS} />}

@@ -61,7 +61,7 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
         <BackLink fallback={TIMETABLE_PATH} label="Timetable" />
         <header className="mt-3">
           <h1 className="headline break-words">{cls.name}</h1>

@@ -101,7 +101,7 @@ export function LeftoverStrip({
               disabled={pending}
               onClick={() => run(() => moveOne(row.id), `${row.title} is on today.`, row.id)}
               title="Move to today"
-              className={`${pill} size-8 flex-none justify-center pointer-coarse:size-11`}
+              className={`${pill} size-8 flex-none justify-center pointer-coarse:size-11 pointer-coarse:border-x-[5px] pointer-coarse:border-x-transparent`}
             >
               <ArrowIcon />
               <span className="sr-only">Move to today: {row.title}</span>

@@ -340,7 +340,7 @@ export function DetailSheet({
 
       <div className="flex items-start gap-1">
         {item.type !== "note" && !isSeries && (
-          <span className="-ml-2 pt-1">
+          <span className="-ml-2 pt-1 max-rail:-ml-0.5">
             <GlyphCheckbox type={type} done={done} justDone={justDone} label={`Done: ${item.title}`} onChange={markDone} />
           </span>
         )}

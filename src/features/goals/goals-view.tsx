@@ -40,7 +40,7 @@ export function GoalsView({
   openHref?: (id: string) => string;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Goals</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{goalsSummary(data)}</p>
       </PageHeader>
@@ -116,12 +116,12 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
           className={field}
         />
       </div>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="grid gap-1">
+      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 max-rail:gap-x-2">
+        <div className="grid gap-1 max-rail:min-w-32 max-rail:flex-1">
           <label htmlFor={dateId} className="text-[13px] font-medium text-ink-2">
             Aiming for <span className="font-normal text-ink-3">(optional)</span>
           </label>
-          <input id={dateId} type="date" value={on} onChange={(e) => setOn(e.target.value)} className={`${field} tabular w-auto`} />
+          <input id={dateId} type="date" value={on} onChange={(e) => setOn(e.target.value)} className={`${field} tabular w-auto max-rail:w-full max-rail:min-w-0`} />
         </div>
         <Picker
           label="Area"

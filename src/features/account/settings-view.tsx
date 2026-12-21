@@ -127,7 +127,7 @@ export function SettingsView({
 }) {
   const parts = partsOf(desktop !== null, templates !== null, feed !== null, reminders !== null);
   return (
-    <div className="max-w-[640px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8 min-[1180px]:grid min-[1180px]:mx-auto min-[1180px]:max-w-[968px] min-[1180px]:grid-cols-[10rem_minmax(0,1fr)] min-[1180px]:gap-x-12">
+    <div className="max-w-[640px] px-4 pt-3 pb-16 rail:px-9 rail:pt-8 min-[1180px]:grid min-[1180px]:mx-auto min-[1180px]:max-w-[968px] min-[1180px]:grid-cols-[10rem_minmax(0,1fr)] min-[1180px]:gap-x-12">
       <header className="min-[1180px]:col-span-2">
         <BackLink />
         <h1 className="mt-2 headline">Settings</h1>
@@ -144,7 +144,7 @@ export function SettingsView({
 
       <SectionIndex parts={parts} />
 
-      <div className="mt-10 min-w-0 space-y-12 [&>*]:scroll-mt-8 max-rail:[&>*]:scroll-mt-24">
+      <div className="mt-10 min-w-0 space-y-12 max-rail:mt-5 max-rail:space-y-9 [&>*]:scroll-mt-8 max-rail:[&>*]:scroll-mt-24">
         <div id="areas">
           <AreasSection areas={areas} archived={archivedAreas} actions={areaActions} colorHint={colorHint} />
         </div>

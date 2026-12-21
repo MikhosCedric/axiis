@@ -70,7 +70,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       >
         <NavRail today={today} areas={areas} badges={badges} min={min} hidden={hidden} />
         {/* On a phone the places bar is fixed to the bottom, so the page ends above it. */}
-        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
           {deletesOn && <DeletionBanner deletesOn={deletesOn} undo={undoDeletionAction} />}
           <OfflineNotice />
           <PendingCaptures />

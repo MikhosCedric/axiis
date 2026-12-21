@@ -27,7 +27,7 @@ export function RowTags({
   if (!line.shown) return null;
   const rest = all.length - max;
   return (
-    <span className={`text-[13px] font-normal ${selected ? "text-ink-2" : "text-ink-3"} ${className}`}>
+    <span className={`inline-block text-[13px] font-normal ${selected ? "text-ink-2" : "text-ink-3"} ${className}`}>
       <span aria-hidden="true" className="inline-flex flex-wrap items-center gap-x-1.5">
         {all.slice(0, max).map((name) => (
           <span key={name} className="inline-flex items-center gap-1">
