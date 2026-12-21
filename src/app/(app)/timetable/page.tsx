@@ -18,7 +18,7 @@ export default async function TimetablePage() {
     // Before migration 0023 the page says so rather than failing.
     console.error(error);
     return (
-      <div className="mx-auto max-w-[880px] px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <h1 className="headline">Timetable</h1>
         <p className="mt-3 max-w-[60ch] text-ink-2">The timetable is not available right now. Your calendar is unaffected. Try again in a little while.</p>
       </div>

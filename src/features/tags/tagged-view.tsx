@@ -37,8 +37,8 @@ export function TaggedView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
-        <Link href={indexHref} className="-ml-2 rounded-md px-2 py-1 text-[13px] text-ink-2 hover:bg-hover active:bg-press hover:text-ink">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
+        <Link href={indexHref} className="-ml-2 inline-flex items-center rounded-md px-2 py-1 text-[13px] text-ink-2 max-rail:min-h-11 max-rail:text-[16px] max-rail:text-ink hover:bg-hover active:bg-press hover:text-ink">
           All tags
         </Link>
         <h1 className="mt-2 headline break-words">

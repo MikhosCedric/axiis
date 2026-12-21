@@ -40,7 +40,7 @@ export function GoalsView({
   openHref?: (id: string) => string;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Goals</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{goalsSummary(data)}</p>
       </PageHeader>

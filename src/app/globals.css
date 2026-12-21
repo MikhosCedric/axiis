@@ -200,6 +200,9 @@
   --dur-settle: 200ms;
   --dur-travel: 320ms;
   --dur-spring: 360ms;
+  /* A phone's sheet: a longer way to travel, on the curve iOS moves its own with. */
+  --dur-sheet: 420ms;
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --breakpoint-rail: 760px;
   --shadow-float: var(--float);
   --shadow-lift: var(--lift);
@@ -214,6 +217,7 @@
    */
   --animate-panel-in: panel-in var(--dur-travel) var(--ease-axiis) both;
   --animate-panel-rise: panel-rise var(--dur-travel) var(--ease-axiis) both;
+  --animate-sheet-rise: sheet-rise var(--dur-sheet) var(--ease-sheet) both;
 
   /* A popover or menu arriving: a 4px rise, a 3% scale from its anchor and a fade, on the house curve. */
   --animate-pop-in: pop-in var(--dur-settle) var(--ease-axiis) both;
@@ -248,6 +252,12 @@
     }
   }
 
+  @keyframes sheet-rise {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
   @keyframes panel-rise {
     from {
       transform: translateY(8px);
@@ -277,7 +287,7 @@
   text-wrap: balance;
 
   @media (max-width: 759.98px) {
-    font-size: 24px;
+    font-size: 28px;
   }
 }
 
@@ -333,6 +343,14 @@
 
   @media (max-width: 759.98px) {
     margin-bottom: 0.25rem;
+    /* The last column is the header's search button, which shares the title's line. */
+    grid-template-columns: minmax(0, 1fr) auto 2rem;
+    grid-template-rows: minmax(2.75rem, auto);
+    grid-template-areas:
+      "title ctl ."
+      "sum sum sum"
+      "cap cap cap";
+    column-gap: 0.25rem;
     & > [data-slot="cap"] {
       margin-top: 0.5rem !important;
     }
@@ -375,7 +393,12 @@
       "cap cap";
     /* A phone: the title and its steps on one row, the summary and the controls on the next. Many controls take their own. */
     @container page (width < 30rem) {
-      column-gap: 0.75rem;
+      grid-template-columns: minmax(0, 1fr) auto 2rem;
+      grid-template-areas:
+        "title nav ."
+        "sum ctl ctl"
+        "cap cap cap";
+      column-gap: 0.25rem;
       & > [data-slot="sum"] {
         align-self: center;
       }
@@ -386,12 +409,12 @@
         margin-top: 0;
         align-self: center;
       }
-      &:has(> [data-slot="ctl"] > :nth-child(3)) {
+      &:has(> [data-slot="ctl"] > :is(:nth-child(3), [role="group"])) {
         grid-template-areas:
-          "title nav"
-          "sum sum"
-          "ctl ctl"
-          "cap cap";
+          "title nav ."
+          "sum sum sum"
+          "ctl ctl ctl"
+          "cap cap cap";
         & > [data-slot="ctl"] {
           justify-self: stretch;
           margin-top: 0.5rem;
@@ -676,19 +699,50 @@
   translate: 0 0;
 }
 
-/* On a phone the folded title stands where the wordmark was. */
-[data-phone-mark] {
-  transition: opacity var(--dur-settle) var(--ease-axiis);
+/* The phone's header is clear while the page's own title sits in it, and glass once the page moves under it. */
+.phone-header {
+  transition-property: background-color, border-color;
+  transition-duration: var(--dur-settle);
 }
 
-:root:has(.title-bar[data-folded]) [data-phone-mark] {
-  opacity: 0;
+.phone-header[data-clear] {
+  border-color: transparent;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The page starts under that header, so its title and the header share a line. A notice above the page keeps it clear. */
+@media (max-width: 759.98px) {
+  main > [data-page]:first-child {
+    margin-top: -3rem;
+  }
+}
+
+/*
+ * The signed-in app under a finger: no grey flash on a tap, no zoom on a quick second one, and a long press on a
+ * control is the app's, not a text selection or a link preview. Notes keep theirs, and so does any part with a touch
+ * rule of its own (a drag handle, a row that swipes), which this layer gives way to.
+ */
+@layer base {
+  @media (pointer: coarse) {
+    #app-shell {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :where(#app-shell) :where(a, button, label, summary, nav, header):not([contenteditable] *) {
+      touch-action: manipulation;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .title-bar,
   .title-bar-text,
-  [data-phone-mark] {
+  .phone-header {
     transition: none;
   }
 }
@@ -888,6 +942,28 @@
   to {
     opacity: 0;
     transform: translateX(16px);
+  }
+}
+
+/* On a phone, pages change as an app's tabs do, at once, and the detail sheet goes back down the way it came. */
+@media (max-width: 759.98px) {
+  ::view-transition-old(.page-out) {
+    animation: none;
+    opacity: 0;
+  }
+
+  ::view-transition-new(.page-in) {
+    animation: 120ms ease-out both vt-fade;
+  }
+
+  ::view-transition-old(.aside-out) {
+    animation: 240ms var(--ease-sheet) both vt-sheet-out;
+  }
+}
+
+@keyframes vt-sheet-out {
+  to {
+    transform: translateY(100%);
   }
 }
 

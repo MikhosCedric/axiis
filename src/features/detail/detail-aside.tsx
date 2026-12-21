@@ -2,6 +2,7 @@
 
 import { createContext, startTransition, useContext, useEffect, useLayoutEffect, useOptimistic, useRef, ViewTransition, type ReactNode } from "react";
 import { isTypingTarget } from "@/features/day/nav";
+import { useSheetDrag } from "@/lib/use-sheet-drag";
 import { useItemSelection } from "./use-item-selection";
 
 /**
@@ -45,6 +46,8 @@ export function DetailAside({ pending, children }: { pending: boolean; children:
   useLayoutEffect(() => {
     close.current = select;
   });
+
+  useSheetDrag(ref, () => close.current(null));
 
   // Attached as the panel is committed, before it is painted: a passive effect can run a frame or more after the
   // panel shows on a busy machine, and an Escape pressed on sight in that gap would be lost.
@@ -94,9 +97,10 @@ export function DetailAside({ pending, children }: { pending: boolean; children:
       tabIndex={-1}
       aria-label="Details"
       aria-busy={busy}
-      className="scroll-mt-2 border-t border-rule bg-sheet outline-none motion-safe:animate-panel-rise max-rail:fixed max-rail:inset-x-0 max-rail:top-12 max-rail:bottom-0 max-rail:z-50 max-rail:overflow-y-auto max-rail:overscroll-contain max-rail:rounded-t-2xl max-rail:border-t-0 max-rail:shadow-[0_0_0_100vmax_rgb(8_7_10/0.4)] min-[1180px]:min-h-dvh min-[1180px]:border-t-0 min-[1180px]:border-l min-[1180px]:shadow-edge min-[1180px]:motion-safe:animate-panel-in"
+      className="scroll-mt-2 border-t border-rule bg-sheet outline-none motion-safe:animate-panel-rise max-rail:motion-safe:animate-sheet-rise max-rail:fixed max-rail:inset-x-0 max-rail:top-12 max-rail:bottom-0 max-rail:z-50 max-rail:overflow-y-auto max-rail:overscroll-contain max-rail:rounded-t-2xl max-rail:border-t-0 max-rail:shadow-[0_0_0_100vmax_rgb(8_7_10/0.4)] min-[1180px]:min-h-dvh min-[1180px]:border-t-0 min-[1180px]:border-l min-[1180px]:shadow-edge min-[1180px]:motion-safe:animate-panel-in"
     >
-      <div className="px-4 pt-1 pb-6 rail:px-9 rail:pt-6 min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-dvh min-[1180px]:overflow-y-auto min-[1180px]:px-6 min-[1180px]:py-8">
+      <div aria-hidden="true" className="pointer-events-none absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-rule rail:hidden" />
+      <div className="px-4 pt-2 pb-[calc(1.5rem+env(safe-area-inset-bottom))] rail:px-9 rail:pt-6 min-[1180px]:sticky min-[1180px]:top-0 min-[1180px]:max-h-dvh min-[1180px]:overflow-y-auto min-[1180px]:px-6 min-[1180px]:py-8">
         {/* The fade waits a beat, so a quick switch does not flicker. */}
         <div inert={busy} className={busy ? "opacity-40 transition-opacity delay-150 duration-200" : undefined}>
           <PanelSwitch value={switchTo}>{children}</PanelSwitch>

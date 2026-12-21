@@ -64,9 +64,12 @@ signedIn.describe("surfaces", () => {
     await page.goto("/today?view=list");
     await hydrated(page);
     expect(await style(page, "header.glass", "position")).toBe("sticky");
-    expect(await style(page, "header.glass", "backdrop-filter")).toMatch(/blur\(10px\)/);
     expect(await style(page, "nav.glass-rail", "backdrop-filter")).toMatch(/blur\(10px\)/);
+    // Clear while the page's title sits in it, glass once the page is under it.
+    expect(await style(page, "header.glass", "backdrop-filter")).toBe("none");
+    await expect(page.locator("#day-title")).toBeVisible();
     await page.evaluate((y) => window.scrollBy(0, y), 600);
+    await expect.poll(() => style(page, "header.glass", "backdrop-filter")).toMatch(/blur\(10px\)/);
     await expect(page.locator("header.glass")).toBeInViewport();
   });
 });

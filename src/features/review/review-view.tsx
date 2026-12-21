@@ -68,7 +68,7 @@ export function ReviewView({
   const at = REVIEW_STEPS.indexOf(step) + 1;
 
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Weekly review</h1>}>
         <p className="page-summary">
           The week of {formatWeekHeading(thisWeek)}, and the one after

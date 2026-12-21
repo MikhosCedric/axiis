@@ -82,7 +82,7 @@ export function TimetableScreen({
     : `${classes.length === 0 ? "No classes yet" : classes.length === 1 ? "One class" : `${classes.length} classes`}, ${formatDayIn(view.term.start, today)} to ${formatDayIn(view.term.end, today)}.`;
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Timetable</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{summary}</p>
       </PageHeader>
