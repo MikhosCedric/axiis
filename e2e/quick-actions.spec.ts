@@ -302,7 +302,10 @@ signedIn.describe("quick actions on the grid", () => {
     const block = blockOf(page, "Call the plumber");
     await block.scrollIntoViewIfNeeded();
     // A click shows the block in brief, with what is done to it most.
-    await block.click();
+    // The account's Focus block sits around the real time, so in the early evening it lies over this one's middle.
+    // Press on the title, which stays clear.
+    const onTitle = 60;
+    await block.click({ position: { x: onTitle, y: 8 } });
     const peek = page.getByRole("dialog", { name: "Call the plumber" });
     await expect(peek).toBeVisible();
     await expect(peek.getByRole("button", { name: "Open details" })).toBeVisible();
@@ -335,9 +338,9 @@ signedIn.describe("quick actions on the grid", () => {
     }).toPass({ intervals: [150, 150, 250, 500] });
     const frame = (await grid(page).boundingBox())!;
     const dy = box.y + box.height + 60 < frame.y + frame.height ? 52 : -52;
-    await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 10));
+    await page.mouse.move(box.x + onTitle, box.y + Math.min(box.height / 2, 10));
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 10) + dy, { steps: 10 });
+    await page.mouse.move(box.x + onTitle, box.y + Math.min(box.height / 2, 10) + dy, { steps: 10 });
     await page.mouse.up();
     await expect(blockOf(page, "Call the plumber")).not.toHaveAttribute("aria-label", label!);
   });
