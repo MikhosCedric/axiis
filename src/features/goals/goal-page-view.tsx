@@ -117,7 +117,7 @@ export function GoalPageView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
         <BackLink fallback={backHref} label="Goals" />
         <header className="mt-3 grid gap-3">
           <div className="flex items-start gap-3">

@@ -167,6 +167,25 @@ signedIn.describe("colours and filters", () => {
     await expect(page.getByRole("dialog", { name: "Options for Home" })).toBeVisible();
   });
 
+  signedIn("an area's menu opened again the moment it closes starts afresh, on the chosen swatch", async ({ page }) => {
+    await page.goto("/week/2099-05-18");
+    await hydrated(page);
+    await areaRow(page, "Work").hover();
+    await rail(page).getByRole("button", { name: "More for Work" }).click();
+    const menu = page.getByRole("dialog", { name: "Options for Work" });
+    await menu.locator("label[title='Plum']").click();
+    await expect(menu.getByRole("status")).toHaveText("Work is Plum now.");
+    // The browser hides the layer at once and tells the page a moment later. Opened again in between, as a quick
+    // Escape then Enter can.
+    await menu.evaluate((el) => {
+      const layer = el.closest<HTMLElement>("[popover]")!;
+      layer.hidePopover();
+      document.querySelector<HTMLElement>("[aria-label='More for Work']")!.click();
+    });
+    await expect(menu.getByRole("radio", { name: "Plum" })).toBeFocused();
+    await expect(menu.getByRole("status")).toHaveText("");
+  });
+
   signedIn("an area's menu renames it in its row and shows only it", async ({ page }) => {
     await page.goto(DAY);
     await hydrated(page);

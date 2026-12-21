@@ -8,7 +8,7 @@ import { TAGS_PATH } from "@/features/tags/model";
  */
 export default function TagNotFound() {
   return (
-    <div data-not-found className="mx-auto max-w-[760px] px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div data-not-found className="mx-auto max-w-[760px] px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
       <BackLink fallback={TAGS_PATH} />
       <h1 className="mt-2 headline">No such tag</h1>
       <p className="page-summary">It may have been renamed or deleted. Its items are still where they were.</p>

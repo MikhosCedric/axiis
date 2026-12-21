@@ -204,7 +204,7 @@ export function CalendarBar({
           aria-keyshortcuts="t"
           aria-current={now.atNow ? "true" : undefined}
           title={now.atNow ? `Showing ${words.now}` : `Back to ${words.now} ( T )`}
-          className={`${button} px-3.5 ${now.atNow ? "text-ink-2" : ""}`}
+          className={`${button} px-3.5 max-rail:px-2.5 ${now.atNow ? "text-ink-2" : ""}`}
         >
           Today
         </Link>
@@ -228,7 +228,7 @@ export function CalendarBar({
         {/* A day's weekday is set lighter, so the date itself leads. */}
         {span === "day" && gap > 0 ? (
           <time dateTime={date}>
-            <span className="font-normal text-ink-2">{now.title.slice(0, gap)}</span>
+            <span className="font-normal text-ink-2 max-rail:block">{now.title.slice(0, gap)}</span>
             {now.title.slice(gap)}
           </time>
         ) : (
@@ -304,7 +304,7 @@ function DateJump({
 
   return (
     <>
-      <h1 id={titleId} className="headline text-[clamp(22px,3.2cqw,32px)] leading-[1.1] text-balance">
+      <h1 id={titleId} className="headline text-[clamp(22px,3.2cqw,32px)] max-rail:text-[18px] leading-[1.1] text-balance">
         <button
           ref={trigger}
           type="button"
@@ -312,7 +312,7 @@ function DateJump({
           aria-haspopup="dialog"
           aria-expanded={open}
           title="Go to another date"
-          className="-mx-2 inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-0.5 text-left hover:bg-hover active:bg-press [&>svg]:text-ink-3"
+          className="-mx-2 inline-flex max-w-full items-center gap-2 max-rail:max-w-[calc(100%+1rem)] max-rail:gap-1 rounded-lg px-2 py-0.5 text-left hover:bg-hover active:bg-press [&>svg]:text-ink-3"
         >
           <span className="min-w-0">{children}</span>
           <Chevron to="down" />

@@ -275,6 +275,10 @@
   line-height: 1.05;
   letter-spacing: -0.03em;
   text-wrap: balance;
+
+  @media (max-width: 759.98px) {
+    font-size: 24px;
+  }
 }
 
 /* The line under a page title: what the page holds, in a sentence. */
@@ -284,6 +288,11 @@
   line-height: 1.5;
   color: var(--ink-2);
   text-wrap: pretty;
+
+  @media (max-width: 759.98px) {
+    margin-top: 0.125rem;
+    font-size: 14px;
+  }
 }
 
 /*
@@ -322,6 +331,13 @@
   column-gap: 1.25rem;
   margin-bottom: 0.75rem;
 
+  @media (max-width: 759.98px) {
+    margin-bottom: 0.25rem;
+    & > [data-slot="cap"] {
+      margin-top: 0.5rem !important;
+    }
+  }
+
   & h1 {
     grid-area: title;
     min-width: 0;
@@ -352,28 +368,36 @@
     & > [data-slot="sum"] .page-summary {
       margin-top: 0.25rem;
     }
-    /* A phone: a lone Guide button shares the steps' row; several controls take a row of their own. */
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
-      "title title"
-      "sum sum"
-      "nav ctl"
+      "title nav"
+      "sum ctl"
       "cap cap";
-    & > [data-slot="ctl"] {
-      margin-top: 0.75rem;
-    }
+    /* A phone: the title and its steps on one row, the summary and the controls on the next. Many controls take their own. */
     @container page (width < 30rem) {
-      &:has(> [data-slot="ctl"] > :nth-child(2)) {
-        grid-template-columns: minmax(0, 1fr);
+      column-gap: 0.75rem;
+      & > [data-slot="sum"] {
+        align-self: center;
+      }
+      & > [data-slot="ctl"] {
+        margin-top: 0;
+      }
+      & > [data-slot="nav"] {
+        margin-top: 0;
+        align-self: center;
+      }
+      &:has(> [data-slot="ctl"] > :nth-child(3)) {
         grid-template-areas:
-          "title"
-          "sum"
-          "nav"
-          "ctl"
-          "cap";
+          "title nav"
+          "sum sum"
+          "ctl ctl"
+          "cap cap";
         & > [data-slot="ctl"] {
           justify-self: stretch;
-          justify-content: space-between;
+          margin-top: 0.5rem;
+          & > :last-child {
+            margin-left: auto;
+          }
         }
       }
     }
@@ -479,18 +503,18 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: var(--hover);
+  background-color: var(--hover);
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   &:hover,
   &:active {
-    background: var(--press);
+    background-color: var(--press);
     color: var(--ink);
   }
   &[aria-pressed="true"] {
-    background: var(--ink);
+    background-color: var(--ink);
     color: var(--paper);
   }
   &:disabled {
@@ -498,7 +522,10 @@
     opacity: 0.6;
   }
   @media (pointer: coarse) {
+    /* A thumb gets 44px, the eye 34: the ground stops short of the clear edges, or a short word sits in a blob. */
     min-height: 2.75rem;
+    border-block: 5px solid transparent;
+    background-clip: padding-box;
   }
 }
 
@@ -649,9 +676,19 @@
   translate: 0 0;
 }
 
+/* On a phone the folded title stands where the wordmark was. */
+[data-phone-mark] {
+  transition: opacity var(--dur-settle) var(--ease-axiis);
+}
+
+:root:has(.title-bar[data-folded]) [data-phone-mark] {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .title-bar,
-  .title-bar-text {
+  .title-bar-text,
+  [data-phone-mark] {
     transition: none;
   }
 }

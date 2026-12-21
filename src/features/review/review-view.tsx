@@ -68,14 +68,14 @@ export function ReviewView({
   const at = REVIEW_STEPS.indexOf(step) + 1;
 
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-3 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Weekly review</h1>}>
         <p className="page-summary">
           The week of {formatWeekHeading(thisWeek)}, and the one after
         </p>
       </PageHeader>
 
-      <nav aria-label="Review steps" className="mt-5">
+      <nav aria-label="Review steps" className="mt-5 max-rail:mt-2">
         <ol className="flex flex-wrap gap-x-1 gap-y-1 text-[13px]">
           {REVIEW_STEPS.map((s, i) => (
             <li key={s}>
@@ -83,13 +83,14 @@ export function ReviewView({
                 href={stepHref(s)}
                 aria-current={s === step ? "step" : undefined}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-medium pointer-coarse:min-h-11 ${
-                  s === step ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover hover:text-ink"
+                  s === step ? "bg-ink text-paper" : "max-rail:min-w-9 max-rail:justify-center text-ink-2 hover:bg-hover hover:text-ink"
                 }`}
               >
                 <span className="tabular" aria-hidden="true">
                   {i + 1}
                 </span>
-                {STEP_LABEL[s]}
+                {/* A phone names only the step it is on, so the six fit one row. */}
+                <span className={s === step ? "" : "max-rail:sr-only"}>{STEP_LABEL[s]}</span>
               </Link>
             </li>
           ))}

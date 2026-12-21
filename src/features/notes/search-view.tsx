@@ -26,7 +26,7 @@ export function SearchView({
   basePath?: string;
 }) {
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-3 pb-16 rail:px-9 rail:pt-8">
       <BackLink />
       <h1 className="mt-2 headline">Search</h1>
       <form role="search" action={basePath} className="mt-6 flex gap-2">

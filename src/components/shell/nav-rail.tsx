@@ -73,7 +73,6 @@ const ICONS: Record<PlaceId, ReactNode> = {
 const AreaMenu = lazy(() => loadWhenReachable(() => import("./area-menu")));
 const AreaRename = lazy(() => loadWhenReachable(() => import("./area-rename")));
 
-const SEARCH = place("search");
 const SETTINGS = place("settings");
 
 const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium";
@@ -173,6 +172,7 @@ export function NavRail({
     <>
       <PhoneHeader />
       <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
+      <PhoneCreate pathname={pathname} />
       <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
     </>
   );
@@ -374,7 +374,10 @@ function SearchField() {
  * Each row's More button, or a right-click on the row, opens its quick menu: colour, name, and only this.
  */
 function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: ShownAreas; roomy?: boolean }) {
-  const [menu, setMenu] = useState<{ id: string; at: Box } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; at: Box; opening: number } | null>(null);
+  // Each opening is a menu of its own: opened again the moment it closed, the old one would come back with its message
+  // and with focus on the first swatch.
+  const openings = useRef(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   // A colour picked in the menu, drawn until the page's own areas say it.
   const [picked, setPicked] = useState<{ areas: NavArea[]; colors: Record<string, AreaColor | null> }>({ areas, colors: {} });
@@ -387,7 +390,8 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
 
   function openMenu(id: string, from: Element) {
     const r = from.getBoundingClientRect();
-    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height } });
+    openings.current += 1;
+    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height }, opening: openings.current });
   }
 
   function focusMore(id: string) {
@@ -474,7 +478,7 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
       {menu && open && (
         <Suspense fallback={null}>
           <AreaMenu
-            key={menu.id}
+            key={menu.opening}
             id={open.id}
             name={open.name}
             color={colorOf(open)}
@@ -505,16 +509,46 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
  * Create, at the head of the panel: it opens capture, the way everything is made here. Where the
  * page has a capture field it goes there, as C does; anywhere else the palette captures.
  */
-function CreateButton() {
+/** Goes to the page's capture field, or opens the palette's capture where a page has none. */
+function useCreate(): () => void {
   const openPalette = useOpenPalette();
+  return () => {
+    const field = document.getElementById("capture");
+    if (!field) return openPalette();
+    // The field is at the page's head. Left to scroll there itself, a browser can stop with it under the sticky header.
+    const phone = window.matchMedia("(max-width: 759.98px)").matches;
+    if (phone) window.scrollTo(0, 0);
+    field.focus({ preventScroll: phone });
+  };
+}
+
+/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
+const NO_CREATE = /^\/(notes\/|settings|timetable)/;
+
+/** The phone's Create: a button in reach of the thumb, over the foot of the page. */
+function PhoneCreate({ pathname }: { pathname: string }) {
+  const create = useCreate();
+  if (NO_CREATE.test(pathname)) return null;
   return (
     <button
       type="button"
-      onClick={() => {
-        const field = document.getElementById("capture");
-        if (field) field.focus();
-        else openPalette();
-      }}
+      onClick={create}
+      aria-label="Create"
+      className="press fixed right-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 grid size-13 place-items-center rounded-2xl bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
+    >
+      <svg viewBox="0 0 16 16" width={22} height={22} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+        <path d="M8 3v10M3 8h10" />
+      </svg>
+    </button>
+  );
+}
+
+function CreateButton() {
+  const create = useCreate();
+  return (
+    <button
+      type="button"
+      onClick={create}
       aria-keyshortcuts={CAPTURE_KEY}
       title={`Create: capture a task, an event or a note ( ${CAPTURE_KEY.toUpperCase()} )`}
       className="press flex h-10 w-full items-center gap-2 rounded-lg bg-ink pr-1.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 pointer-coarse:min-h-11 group-data-[min]/rail:justify-center group-data-[min]/rail:px-0"
@@ -612,8 +646,10 @@ function SignOut({ className }: { className: string }) {
 function PhoneHeader() {
   const openPalette = useOpenPalette();
   return (
-    <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule-soft px-4 rail:hidden">
-      <Wordmark />
+    <header className="glass sticky top-0 z-30 flex h-12 items-center justify-between border-b border-rule-soft px-4 rail:hidden">
+      <div data-phone-mark="">
+        <Wordmark />
+      </div>
       <button
         type="button"
         onClick={openPalette}
@@ -634,6 +670,9 @@ const tabQuiet = `${tab} text-ink-2 hover:text-ink active:bg-press`;
 /** On a phone the current tab is full ink with an ink tick along its top edge, the rail's tick turned on its side. */
 const tabHere = `${tab} text-ink font-semibold before:absolute before:top-0 before:left-1/2 before:h-[3px] before:w-6 before:-translate-x-1/2 before:rounded-b-full before:bg-ink`;
 
+/** What the More sheet holds: every place that is not a tab, the ones off the side panel too, most used first. */
+const SHEET_PLACES: PlaceId[] = ["month", "year", "timetable", "lists", "notes", "goals", "countdowns", "review", "done", "tags", "search", "settings"];
+
 const sheetRow = "min-h-12 px-3 text-[15px]";
 
 /**
@@ -647,9 +686,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   const hrefOf = usePlaceHref();
   const button = useRef<HTMLButtonElement>(null);
   const tabs = PLACES.filter((p) => p.tab);
-  const rest = PLACES.filter((p) => !p.tab && p.group);
-  const settingsHere = SETTINGS.here(pathname, today);
-  const moreHere = settingsHere || SEARCH.here(pathname, today) || rest.some((p) => p.here(pathname, today));
+  const rest = SHEET_PLACES.map(place);
+  const moreHere = rest.some((p) => p.here(pathname, today));
   const close = () => sheet.current?.close();
 
   // A link in the sheet navigates; the sheet goes with the page it was opened on.
@@ -662,7 +700,7 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
       aria-label="Primary"
       className="glass-rail fixed inset-x-0 bottom-0 z-30 border-t border-rule pb-[env(safe-area-inset-bottom)] rail:hidden"
     >
-      <ul className="flex h-16">
+      <ul className="flex h-14">
         {tabs.map((p) => {
           const here = p.here(pathname, today);
           const badge = badgeFor(p.id, badges);
@@ -676,7 +714,7 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
               >
                 {ICONS[p.id]}
                 {navName(p)}
-                {badge && <Badge n={badge.n} className="absolute top-1.5 left-1/2 ml-1.5 min-w-5 text-center" />}
+                {badge && <Badge n={badge.n} className="absolute top-1 left-1/2 ml-1.5 min-w-5 text-center" />}
               </Link>
               {badge && (
                 <span id={`${tabId}-${p.id}`} className="sr-only">
@@ -710,8 +748,17 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
         className={styles.sheet}
       >
         <div className="mx-auto mt-2 mb-1 h-1 w-9 rounded-full bg-rule" aria-hidden="true" />
-        <ul className="px-2">
-          <SheetPlace place={SEARCH} here={SEARCH.here(pathname, today)} onGo={close} />
+        {/* The pages come first, all in one look: nothing to scroll past on the way to one. */}
+        <ul aria-label="Pages" className="grid grid-cols-3 gap-1 px-3 pt-1">
+          {rest.map((p) => (
+            <SheetPlace
+              key={p.id}
+              place={p}
+              href={p.span && calendar.spans ? calendar.spans[p.span.is] : undefined}
+              here={p.here(pathname, today)}
+              onGo={close}
+            />
+          ))}
         </ul>
         {/* As in the side panel: on the Month and Year pages the small month would say the same twice. */}
         {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
@@ -733,29 +780,10 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
             <AreaChecks areas={areas} shown={shown} roomy />
           </div>
         )}
-        {PLACE_GROUPS.map((group) => {
-          const places = rest.filter((p) => p.group === group);
-          return (
-            places.length > 0 && (
-              <SheetSection key={group} heading={group}>
-                {places.map((p) => (
-                  <SheetPlace
-                    key={p.id}
-                    place={p}
-                    href={p.span && calendar.spans ? calendar.spans[p.span.is] : undefined}
-                    here={p.here(pathname, today)}
-                    onGo={close}
-                  />
-                ))}
-              </SheetSection>
-            )
-          );
-        })}
         <SheetSection heading="Account">
           <li>
             <ThemeToggle className={`${quiet} ${sheetRow} w-full`} />
           </li>
-          <SheetPlace place={SETTINGS} here={settingsHere} onGo={close} />
           <li>
             <SignOut className={`${quiet} ${sheetRow} w-full`} />
           </li>
@@ -787,7 +815,7 @@ function SheetSection({ heading, children }: { heading: string; children: ReactN
   );
 }
 
-/** A place in the More sheet: its name, and under it what the place holds. Both are its name, as both are drawn. */
+/** A place in the More sheet: its icon over its name, a tile a thumb cannot miss. */
 function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; here: boolean; onGo: () => void }) {
   const hrefOf = usePlaceHref();
   return (
@@ -796,15 +824,12 @@ function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; 
         href={href ?? hrefOf(place.href)}
         aria-current={here ? "page" : undefined}
         onClick={onGo}
-        className={`${here ? current : quiet} ${sheetRow} py-2`}
+        className={`flex h-15 flex-col items-center justify-center gap-1.5 rounded-lg text-[13px] leading-none ${
+          here ? "bg-press font-semibold text-ink" : "font-medium text-ink-2 active:bg-press"
+        }`}
       >
         {ICONS[place.id]}
-        <span className="grid">
-          <span>{navName(place)}</span>{" "}
-          <span className="text-[13px] font-normal text-ink-3">
-            {place.hint}
-          </span>
-        </span>
+        {navName(place)}
       </Link>
     </li>
   );

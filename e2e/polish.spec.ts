@@ -91,7 +91,8 @@ signedIn.describe("large titles", () => {
       await page.evaluate((y) => window.scrollBy(0, y), 700);
       await expect(bar).toHaveAttribute("data-folded");
       await expect(bar).toBeInViewport();
-      expect(await bar.evaluate((el) => getComputedStyle(el).backdropFilter)).toMatch(/blur/);
+      // On a phone the title sits in the header, whose glass it shares.
+      expect(await style(page, width < 760 ? "header.glass" : ".title-bar", "backdrop-filter")).toMatch(/blur/);
       const heading = await page.getByRole("heading", { level: 1 }).innerText();
       await expect(bar).toHaveText(heading.replace(/\s+/g, " "));
       await page.evaluate((y) => window.scrollBy(0, y), -2000);
@@ -261,9 +262,13 @@ signedIn.describe("comfort and access", () => {
     await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
     await page.goto("/today?view=list");
     await hydrated(page);
+    // The page wakes on its skeleton, which is too short to scroll the title away.
+    await expect(page.locator("#day-title")).toBeVisible();
     await page.evaluate(() => window.scrollBy(0, 700));
     await expect(page.locator(".title-bar")).toHaveAttribute("data-folded");
     for (const selector of ["header.glass", "nav.glass-rail", ".title-bar"]) {
+      // The folded title is a bar of its own only from 760px.
+      if (selector === ".title-bar") await page.setViewportSize({ width: 900, height: 812 });
       await expect.poll(() => style(page, selector, "backdrop-filter"), { message: selector }).toBe("none");
       // Solid: no alpha, or an alpha of 1. A bar that has just folded is still fading its colour in, so wait for it.
       await expect
