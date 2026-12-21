@@ -262,6 +262,8 @@ signedIn.describe("comfort and access", () => {
     await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
     await page.goto("/today?view=list");
     await hydrated(page);
+    // The page wakes on its skeleton, which is too short to scroll the title away.
+    await expect(page.locator("#day-title")).toBeVisible();
     await page.evaluate(() => window.scrollBy(0, 700));
     await expect(page.locator(".title-bar")).toHaveAttribute("data-folded");
     for (const selector of ["header.glass", "nav.glass-rail", ".title-bar"]) {

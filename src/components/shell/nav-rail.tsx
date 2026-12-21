@@ -374,7 +374,10 @@ function SearchField() {
  * Each row's More button, or a right-click on the row, opens its quick menu: colour, name, and only this.
  */
 function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: ShownAreas; roomy?: boolean }) {
-  const [menu, setMenu] = useState<{ id: string; at: Box } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; at: Box; opening: number } | null>(null);
+  // Each opening is a menu of its own: opened again the moment it closed, the old one would come back with its message
+  // and with focus on the first swatch.
+  const openings = useRef(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   // A colour picked in the menu, drawn until the page's own areas say it.
   const [picked, setPicked] = useState<{ areas: NavArea[]; colors: Record<string, AreaColor | null> }>({ areas, colors: {} });
@@ -387,7 +390,8 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
 
   function openMenu(id: string, from: Element) {
     const r = from.getBoundingClientRect();
-    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height } });
+    openings.current += 1;
+    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height }, opening: openings.current });
   }
 
   function focusMore(id: string) {
@@ -474,7 +478,7 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
       {menu && open && (
         <Suspense fallback={null}>
           <AreaMenu
-            key={menu.id}
+            key={menu.opening}
             id={open.id}
             name={open.name}
             color={colorOf(open)}
