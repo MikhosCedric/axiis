@@ -142,11 +142,15 @@ function badgeFor(id: PlaceId, badges: NavBadges): { n: number; word: string } |
   return null;
 }
 
-function Badge({ n, className = "" }: { n: number; className?: string }) {
+function Badge({ n, dock = false, className = "" }: { n: number; dock?: boolean; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`rounded-full px-1.5 text-xs leading-5 font-semibold tabular bg-hover text-ink-2 ${className}`}
+      className={
+        dock
+          ? "absolute top-1 left-1/2 ml-1.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10.5px] leading-4 font-semibold text-paper tabular"
+          : `rounded-full px-1.5 text-xs leading-5 font-semibold tabular bg-hover text-ink-2 ${className}`
+      }
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -526,7 +530,7 @@ function useCreate(): () => void {
 /** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
 const NO_CREATE = /^\/(notes\/|settings|timetable)/;
 
-/** The phone's Create: a button in reach of the thumb, over the foot of the page. */
+/** The phone's Create: a round button in reach of the thumb, at the end of the dock, so it never lies on the page's own words. */
 function PhoneCreate({ pathname }: { pathname: string }) {
   const create = useCreate();
   if (NO_CREATE.test(pathname)) return null;
@@ -535,9 +539,9 @@ function PhoneCreate({ pathname }: { pathname: string }) {
       type="button"
       onClick={create}
       aria-label="Create"
-      className="press fixed right-4 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 grid size-13 place-items-center rounded-2xl bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
+      className="press fixed right-3 bottom-(--dock-b) z-30 grid size-15 place-items-center rounded-full bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
     >
-      <svg viewBox="0 0 16 16" width={22} height={22} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+      <svg viewBox="0 0 16 16" width={24} height={24} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
         <path d="M8 3v10M3 8h10" />
       </svg>
     </button>
@@ -686,11 +690,11 @@ function PhoneHeader({ pathname }: { pathname: string }) {
 }
 
 const tab =
-  "relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [&>svg]:size-6";
+  "press relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium [&>svg]:size-6";
 // Ink 2, not ink 3: the bar is see-through, so whatever scrolls under it darkens or lightens the ground. Ink 3 falls
 // under 4.5:1 when a dark block sits beneath (axe caught it at 375px); ink 2 holds over anything.
 const tabQuiet = `${tab} text-ink-2 hover:text-ink active:text-ink`;
-/** On a phone the current tab is full ink, semibold, with its icon filled in, so the state is never colour alone. */
+/** On a phone the current tab is full ink, semibold, with its icon filled in and the dock's thumb under it, so the state is never colour alone. */
 const tabHere = `${tab} text-ink font-semibold [&>svg]:fill-current [&>svg]:[fill-opacity:0.2]`;
 
 /** What the More sheet holds: every place that is not a tab, the ones off the side panel too, most used first. */
@@ -698,9 +702,39 @@ const SHEET_PLACES: PlaceId[] = ["month", "year", "timetable", "lists", "notes",
 
 const sheetRow = "min-h-12 px-3 text-[15px]";
 
+/** How long a phone's app is out of sight before it looks again on coming back. */
+const AWAY_MS = 60 * 1000;
+
 /**
- * The phone's places: four tabs a thumb reaches, and More, a sheet with the rest. The bar is fixed to the
- * bottom of the screen on Rail Paper; the page leaves room for it (see the (app) layout).
+ * Coming back to the app on a phone reads the page and the tabs again, so neither a change made elsewhere nor a new day
+ * waits for a tap. Not offline, where a refresh would load the page anew and lose what was typed, nor on a note, whose
+ * editor saves by itself and would be redrawn mid-word.
+ */
+function useFreshOnReturn(pathname: string) {
+  const router = useRouter();
+  useEffect(() => {
+    let left: number | null = null;
+    function look() {
+      if (document.visibilityState === "hidden") {
+        left = Date.now();
+        return;
+      }
+      const away = left !== null && Date.now() - left >= AWAY_MS;
+      left = null;
+      const phone = window.matchMedia("(max-width: 759.98px)").matches;
+      if (away && phone && navigator.onLine && !pathname.startsWith("/notes/")) router.refresh();
+    }
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [router, pathname]);
+}
+
+/**
+ * The phone's places: four tabs a thumb reaches, and More, a sheet with the rest. The dock floats over the foot of the
+ * page as frosted glass, with Create beside it; the page leaves room for it (see the (app) layout).
+ *
+ * The four tabs are fetched whole while the dock is on screen, and again after any change, so a tap shows the page and
+ * not its skeleton. Only these links do it: a note keeps being fetched fresh, since its editor saves without a refresh.
  */
 function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string; today: LocalDate; areas: NavArea[]; badges: NavBadges; shown: ShownAreas }) {
   const tabId = useId();
@@ -713,7 +747,17 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   const moreHere = rest.some((p) => p.here(pathname, today));
   const close = () => sheet.current?.close();
 
+  // The thumb goes to a tab as it is tapped, not once its page is here.
+  const [heading, setHeading] = useState<number | null>(null);
+  const [was, setWas] = useState(pathname);
+  if (pathname !== was) {
+    setWas(pathname);
+    setHeading(null);
+  }
+  const thumbAt = heading ?? (moreHere ? tabs.length : tabs.findIndex((p) => p.here(pathname, today)));
+
   useSheetDrag(sheet, close);
+  useFreshOnReturn(pathname);
 
   // A link in the sheet navigates; the sheet goes with the page it was opened on.
   useEffect(() => {
@@ -723,21 +767,27 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   return (
     <nav
       aria-label="Primary"
-      className="glass-rail fixed inset-x-0 bottom-0 z-30 border-t border-rule pb-[env(safe-area-inset-bottom)] rail:hidden"
+      className={`glass-dock fixed bottom-(--dock-b) left-3 z-30 h-15 rounded-full rail:hidden ${NO_CREATE.test(pathname) ? "right-3" : "right-20"}`}
     >
-      <ul className="flex h-14">
-        {tabs.map((p) => {
+      <ul className="relative flex h-full p-1">
+        <li aria-hidden="true" className="contents">
+          <span className="dock-thumb" data-off={thumbAt < 0 || undefined} style={{ translate: `${Math.max(thumbAt, 0) * 100}% 0` }} />
+        </li>
+        {tabs.map((p, i) => {
           const here = p.here(pathname, today);
           const badge = badgeFor(p.id, badges);
           return (
             <li key={p.id} className="flex flex-1">
               <Link
                 href={p.span && calendar.spans ? calendar.spans[p.span.is] : hrefOf(p.href)}
+                prefetch
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${tabId}-${p.id}` : undefined}
                 onClick={(e) => {
                   // The tab of the page on screen goes back to its top, as every iPhone app's does.
-                  if (!here || window.scrollY === 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  if (!here) return setHeading(i);
+                  if (window.scrollY === 0) return;
                   e.preventDefault();
                   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                   window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
@@ -746,7 +796,7 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
               >
                 {ICONS[p.id]}
                 {navName(p)}
-                {badge && <Badge n={badge.n} className="absolute top-1 left-1/2 ml-1.5 min-w-5 text-center" />}
+                {badge && <Badge n={badge.n} dock />}
               </Link>
               {badge && (
                 <span id={`${tabId}-${p.id}`} className="sr-only">

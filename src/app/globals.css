@@ -545,10 +545,29 @@
     opacity: 0.6;
   }
   @media (pointer: coarse) {
-    /* A thumb gets 44px, the eye 34: the ground stops short of the clear edges, or a short word sits in a blob. */
+    /*
+     * A thumb gets 44px, the eye 34. The ground is drawn a little inside the button: a clear border with the fill clipped
+     * to it would bend a full radius into an oval.
+     */
+    position: relative;
+    isolation: isolate;
     min-height: 2.75rem;
-    border-block: 5px solid transparent;
-    background-clip: padding-box;
+    background-color: transparent !important;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5px 0;
+      z-index: -1;
+      border-radius: 9999px;
+      background-color: var(--hover);
+    }
+    &:hover::before,
+    &:active::before {
+      background-color: var(--press);
+    }
+    &[aria-pressed="true"]::before {
+      background-color: var(--ink);
+    }
   }
 }
 
@@ -608,6 +627,45 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
+}
+
+/*
+ * The phone's dock (nav-rail.tsx): a capsule of clear glass floating over the foot of the page. Lighter than a bar and
+ * more blurred, with a lit edge, so it reads as an object over the page and not as the end of it.
+ */
+@utility glass-dock {
+  background: var(--sheet);
+  box-shadow:
+    0 12px 32px -10px light-dark(rgb(14 12 10 / 0.3), rgb(0 0 0 / 0.8)),
+    0 1px 3px light-dark(rgb(14 12 10 / 0.1), rgb(0 0 0 / 0.5)),
+    inset 0 0 0 0.5px light-dark(rgb(14 12 10 / 0.14), rgb(236 235 230 / 0.2)),
+    inset 0 1px 0 light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.08));
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    background: color-mix(in srgb, var(--sheet) 76%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
+    backdrop-filter: blur(24px) saturate(1.8);
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--sheet);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* The current tab's ground, which slides to the tab a thumb picks. Four tabs and More: a fifth of the dock each. */
+.dock-thumb {
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc((100% - 8px) / 5);
+  border-radius: 9999px;
+  background: var(--press);
+  transition:
+    translate var(--dur-sheet) var(--ease-sheet),
+    opacity var(--dur-settle) var(--ease-axiis);
+}
+
+.dock-thumb[data-off] {
+  opacity: 0;
 }
 
 /*
@@ -712,6 +770,36 @@
   backdrop-filter: none;
 }
 
+:root {
+  /* The column a row's done box stands in: the width of its glyph, or on a phone of the round tick drawn there instead. */
+  --tick: 48px;
+  @media (max-width: 759.98px) {
+    --tick: 32px;
+  }
+  /* How far the dock floats off the bottom edge: level with the home indicator where there is one, 12px where not. */
+  --dock-b: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+}
+
+/*
+ * Hairlines on a phone's dense screen are one real pixel, as the system draws its own. At half the width they need a
+ * little more ink to read the same.
+ */
+@media (max-width: 759.98px) and (min-resolution: 2dppx) {
+  #app-shell :is(li, ul, ol, div, section, header, p).border-rule-soft {
+    --rule-soft: light-dark(rgba(20, 21, 27, 0.17), rgba(236, 235, 230, 0.18));
+    /* A card's last row has no line under it. */
+    &.border-b:not(li:last-child) {
+      border-bottom-width: 0.5px;
+    }
+    &.border-t {
+      border-top-width: 0.5px;
+    }
+  }
+  #app-shell .surface {
+    border-width: 0.5px;
+  }
+}
+
 /* The page starts under that header, so its title and the header share a line. A notice above the page keeps it clear. */
 @media (max-width: 759.98px) {
   main > [data-page]:first-child {
@@ -742,7 +830,8 @@
 @media (prefers-reduced-motion: reduce) {
   .title-bar,
   .title-bar-text,
-  .phone-header {
+  .phone-header,
+  .dock-thumb {
     transition: none;
   }
 }

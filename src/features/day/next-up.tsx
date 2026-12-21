@@ -111,7 +111,7 @@ export function NextUp({
               key={item.id}
               data-next={item.id}
               {...rowProps(quick, qi, hooks)}
-              className="group/row @container/next relative grid min-h-11 grid-cols-[48px_minmax(0,1fr)] items-center gap-x-1.5 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto]"
+              className="group/row @container/next relative grid min-h-11 grid-cols-[var(--tick)_minmax(0,1fr)] items-center gap-x-1.5 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto]"
             >
               <span className="grid place-items-center">
                 <DoneToggle type={item.type} title={title} done={state === "done"} justDone={justDone === item.id} onToggle={() => onToggleDone(item)} />

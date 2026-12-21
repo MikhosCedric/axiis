@@ -76,7 +76,7 @@ export function TaggedView({
                 <li
                   key={row.id}
                   {...rowProps(quick, qi, hooks)}
-                  className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto] ${
+                  className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto] ${
                     selected ? "row-selected" : ""
                   }`}
                 >

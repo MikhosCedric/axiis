@@ -114,3 +114,91 @@
     animation: none;
   }
 }
+
+/*
+ * On a phone a done box is a round tick (square for a checklist), as an iPhone's lists draw one: the beam's line form
+ * needs more room than a narrow row has. Blocks on the calendar and glyphs that tick nothing keep the line form.
+ */
+@media (max-width: 759.98px) {
+  .glyph {
+    width: 30px;
+  }
+
+  input[type="checkbox"] + .glyph {
+    width: 22px;
+    height: 22px;
+    color: var(--ink-3);
+  }
+
+  input[type="checkbox"] + .glyph::before {
+    display: none;
+  }
+
+  input[type="checkbox"] + .glyph .beam {
+    display: none;
+  }
+
+  input[type="checkbox"] + .glyph .head {
+    display: block;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: transparent;
+    transition:
+      background-color var(--dur-settle) var(--ease-axiis),
+      border-color var(--dur-settle) var(--ease-axiis);
+  }
+
+  input[type="checkbox"] + .checklist .head {
+    border-radius: 7px;
+  }
+
+  input[type="checkbox"] + .live {
+    color: var(--accent);
+  }
+
+  input[type="checkbox"] + .done .head {
+    border-color: var(--ink);
+    background: var(--ink);
+  }
+
+  /* The check itself, drawn over the filled ring. */
+  input[type="checkbox"] + .glyph::after {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    left: 7.5px;
+    top: 4.5px;
+    width: 6px;
+    height: 10px;
+    border: solid var(--paper);
+    border-width: 0 2px 2px 0;
+    background: none;
+    transform: rotate(42deg) scale(0);
+    opacity: 0;
+    transition:
+      transform var(--dur-spring) var(--ease-spring),
+      opacity var(--dur-quick);
+  }
+
+  input[type="checkbox"] + .done::after {
+    transform: rotate(42deg) scale(1);
+    opacity: 1;
+  }
+
+  /* The ring is small for a thumb: the label around it answers a little further out. */
+  :has(> input[type="checkbox"] + .glyph)::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+}
+
+@media (max-width: 759.98px) and (prefers-reduced-motion: reduce) {
+  input[type="checkbox"] + .glyph .head,
+  input[type="checkbox"] + .glyph::after {
+    transition: none;
+  }
+}

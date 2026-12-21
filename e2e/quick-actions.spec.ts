@@ -71,10 +71,13 @@ signedIn.describe("quick actions on a row", () => {
 
     await page.keyboard.press("e");
     await field.fill("Ring the plumber");
+    // The new name shows before it is saved, and a reload would cut the save off.
+    const saved = page.waitForResponse((r) => r.request().method() === "POST");
     await page.keyboard.press("Enter");
     const renamed = list(page).getByRole("button", { name: /^Ring the plumber/ });
     await expect(renamed).toBeVisible();
     await expect(renamed).toBeFocused();
+    await (await saved).finished();
     await page.reload();
     await expect(list(page).getByRole("button", { name: /^Ring the plumber/ })).toBeVisible();
   });

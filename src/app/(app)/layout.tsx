@@ -73,8 +73,8 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] rail:grid rail:grid-cols-[var(--rail-w,216px)_minmax(0,1fr)] motion-safe:rail:transition-[grid-template-columns] motion-safe:rail:duration-200"
       >
         <NavRail today={today} areas={areas} badges={badges} min={min} hidden={hidden} />
-        {/* On a phone the places bar is fixed to the bottom, so the page ends above it. */}
-        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(3.5rem+env(safe-area-inset-bottom))]">
+        {/* On a phone the dock floats over the foot of the page, so the page ends above it. */}
+        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(var(--dock-b)+4.5rem)]">
           {deletesOn && <DeletionBanner deletesOn={deletesOn} undo={undoDeletionAction} />}
           <OfflineNotice />
           <PendingCaptures />

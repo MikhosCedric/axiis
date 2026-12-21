@@ -13,6 +13,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-22",
+    title: "New tasks show at once after a step to another day",
+    body: "A task added after stepping or swiping to another day was saved, but did not show until the page was opened again. It shows straight away now.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Tabs that are ready when you tap",
+    body: "On a phone, Day, Week, Inbox and Due open at once instead of loading first. The bar floats over the page with + beside it, tasks have a round tick, and the calendar uses the whole width.",
+  },
+  {
     date: "2026-12-21",
     title: "An opening screen on iPhone",
     body: "Axiis opens on its mark instead of a blank screen. If it is already on your Home Screen, remove it and add it again from Safari to see this.",

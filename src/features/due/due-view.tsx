@@ -47,7 +47,7 @@ export function DueView({
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
-        <p role="status" className={`mt-4 min-h-5 text-[13px] ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+        <p role="status" className={`mt-4 min-h-5 text-[13px] max-rail:mt-1 max-rail:min-h-0 ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
           {ticks.status?.text}
         </p>
 
@@ -58,7 +58,7 @@ export function DueView({
             const inThis = inGroup(rows, group);
             if (inThis.length === 0) return null;
             return (
-              <section key={group} aria-labelledby={`due-${group}`} className="mt-6">
+              <section key={group} aria-labelledby={`due-${group}`} className="mt-6 max-rail:first-of-type:mt-4">
                 <h2 id={`due-${group}`} className="mb-2 font-display text-lg leading-[1.25] font-medium">
                   {GROUP_LABEL[group]}
                 </h2>
@@ -133,7 +133,7 @@ function DueRowView({
   return (
     <li
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
     >
       <span className="-my-1 grid place-items-center">
         <DoneToggle type={row.type} title={title} done={row.done} justDone={justDone} onToggle={onToggleDone} />

@@ -123,7 +123,7 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
             const rowArea = areaOf.get(row.areaId ?? "");
             const selected = selectedId === row.id;
             return (
-              <li key={row.id} className={`grid grid-cols-[48px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
+              <li key={row.id} className={`grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
                 {note || row.repeats ? (
                   <span className="grid h-8 place-items-center text-ink-3" title={note ? "Note" : "Repeats"}>
                     <span className="sr-only">{note ? "Note" : "Repeats"}</span>

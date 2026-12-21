@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { getTimeZone } from "@/features/day/server";
 import type { ActionResult } from "@/features/today/commands";
 import { getItemsRepo } from "@/lib/items";
