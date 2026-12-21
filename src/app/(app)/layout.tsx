@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { DESKTOP_COOKIE, RAIL_COOKIE, readRailMin, readReminders, REMINDERS_COOKIE } from "@/components/shell/cookies";
@@ -24,12 +24,15 @@ import { GoalsProvider } from "@/features/goals/context";
 import { getGoalChoices } from "@/features/goals/server";
 import { RemindersSync } from "@/features/reminders/reminders-sync";
 import { getPushKey } from "@/lib/reminders";
+import { isPhone } from "@/lib/is-phone";
+import { PhoneGuess } from "@/lib/use-narrow";
 
 /** The app draws to the edges of an iPhone's screen; its bars then keep clear of the home indicator and the notch. */
 export const viewport: Viewport = { viewportFit: "cover" };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
+  const phone = isPhone((await headers()).get("user-agent"));
   const min = readRailMin(jar.get(RAIL_COOKIE)?.value);
   // The desktop shell marks its pages with this cookie; only it shows a tray list, so the web pays nothing for one.
   const desktop = jar.get(DESKTOP_COOKIE)?.value === "1";
@@ -50,6 +53,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
 
   return (
+    <PhoneGuess phone={phone}>
     <OutboxProvider owner={owner}>
     <AreasProvider areas={areas}>
     <TemplatesProvider templates={templates}>
@@ -92,5 +96,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     </TemplatesProvider>
     </AreasProvider>
     </OutboxProvider>
+    </PhoneGuess>
   );
 }

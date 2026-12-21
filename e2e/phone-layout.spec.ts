@@ -295,3 +295,17 @@ signedIn("the day's grid reaches the screen's edges, and its List keeps the page
   await hydrated(page);
   await expect.poll(async () => (await sheet.boundingBox())?.x).toBe(16);
 });
+
+signedIn("the Week is drawn for a phone from its first byte: three days, not seven that then close up", async ({ browser, page, baseURL }) => {
+  const plain = await browser.newContext({
+    baseURL,
+    javaScriptEnabled: false,
+    viewport: { width: 375, height: 740 },
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+  await plain.addCookies(await page.context().cookies());
+  const still = await plain.newPage();
+  await still.goto("/week");
+  await expect(still.locator("[data-calendar-grid] h3")).toHaveCount(3);
+  await plain.close();
+});
