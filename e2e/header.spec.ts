@@ -64,6 +64,27 @@ for (const width of [1160, 1440, 1920]) {
   });
 }
 
+signedIn.describe("on a laptop, 1440 by 900", () => {
+  signedIn.use({ viewport: { width: 1440, height: 900 } });
+
+  signedIn("the title keeps its place from the day to the week, month and year, and the side panel fits without scrolling", async ({ page }) => {
+    await page.goto("/today");
+    await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+    const rail = page.getByRole("navigation", { name: "Primary" });
+    expect(await rail.evaluate((el) => el.firstElementChild!.scrollHeight - el.firstElementChild!.clientHeight)).toBeLessThanOrEqual(0);
+    const at = async () => {
+      const b = (await page.getByRole("heading", { level: 1 }).getByRole("button").boundingBox())!;
+      return `${Math.round(b.x)},${Math.round(b.y)}`;
+    };
+    const first = await at();
+    for (const span of ["Week", "Month", "Year"]) {
+      await rail.getByRole("link", { name: span, exact: true }).click();
+      await expect(rail.getByRole("link", { name: span, exact: true })).toHaveAttribute("aria-current", "page");
+      await expect.poll(at, span).toBe(first);
+    }
+  });
+});
+
 signedIn.describe("at 375px", () => {
   signedIn.use({ viewport: { width: 375, height: 812 } });
 
