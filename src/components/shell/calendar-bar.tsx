@@ -16,6 +16,7 @@ import { addDays, FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { placeNear } from "@/lib/placement";
 import { useNarrow } from "@/lib/use-narrow";
 import { MiniMonth } from "./mini-month";
+import { useSwipeDays } from "./use-swipe-days";
 import { useWeekStart } from "./week-start-context";
 
 const button =
@@ -33,11 +34,11 @@ function Chevron({ to }: { to: "back" | "on" | "down" }) {
   );
 }
 
-/** A neighbouring day, week or month. It is fetched only once a pointer rests on it or focus reaches it. */
-function StepLink({ href, className, children, ...rest }: { href: string; className: string; children: ReactNode; "aria-keyshortcuts": string; title: string }) {
+/** A neighbouring day, week or month. It is fetched only once a pointer rests on it, focus reaches it or a swipe heads for it (`near`). */
+function StepLink({ href, near = false, className, children, ...rest }: { href: string; near?: boolean; className: string; children: ReactNode; "aria-keyshortcuts": string; title: string }) {
   const [warm, setWarm] = useState(false);
   return (
-    <Link href={href} prefetch={warm} onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} className={className} {...rest}>
+    <Link href={href} prefetch={warm || near} onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} className={className} {...rest}>
       {children}
     </Link>
   );
@@ -164,6 +165,22 @@ export function CalendarBar({
   const next = now.step("next");
   const { anchor } = now;
 
+  // On a phone a swipe across the days steps as the arrows do. The Month and the Year keep to their arrows.
+  const place = `${span} ${three ?? date} ${mode}`;
+  const [heading, setHeading] = useState<{ place: string; way: "previous" | "next" } | null>(null);
+  const near = heading?.place === place ? heading.way : null;
+  useSwipeDays({
+    on: span === "day" || span === "week",
+    place,
+    near: (way) => setHeading({ place, way }),
+    go: (way) => {
+      const to = way === "next" ? next : previous;
+      if (now.same(to)) return false;
+      router.push(keep(now.href(to)), { scroll: false });
+      return true;
+    },
+  });
+
   // A layout effect, so the listener for this page is swapped in the same commit that draws it. A passive effect
   // left the last page's listener on for a moment after the new one showed, and a quick ] then moved two steps.
   useLayoutEffect(() => {
@@ -213,13 +230,13 @@ export function CalendarBar({
         </Link>
         {/* One pair, so the steps never wrap apart. */}
         <span className="inline-flex flex-none">
-          <StepLink href={keep(now.href(previous))} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
+          <StepLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
               Previous {words.one}, {now.name(previous)}
             </span>
           </StepLink>
-          <StepLink href={keep(now.href(next))} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
+          <StepLink href={keep(now.href(next))} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
             <Chevron to="on" />
             <span className="sr-only">
               Next {words.one}, {now.name(next)}

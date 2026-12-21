@@ -25,7 +25,7 @@ Match Google Calendar unless `PRODUCT.md` forbids it.
 - Click a block: a small popover with title, time, area, the done tick, Edit (the existing detail panel) and Delete. Double-click or Enter opens the detail panel directly.
 - Click empty time: a quick-create popover at that slot, with the app's default length; dragging empty time draws the length first.
 - Repeating items, skipped days, overrides, due marks, subtask counts and tags keep working. Existing commands and server actions are reused, not rewritten.
-- Phone (375px): Day is one column; Week shows three days, with arrows and no swipe between days (the product rejected that swipe); the side panel is the existing bottom bar plus a sheet.
+- Phone (375px): Day is one column; Week shows three days, with arrows and, since 2026-12-21, a swipe between days (first rejected because the Score scrolled sideways; the owner then asked for it); the side panel is the existing bottom bar plus a sheet.
 - Accessibility: the grid works by keyboard and screen reader, each block a button with a full label ("Standup, Monday 9 November, 9:30 to 9:45, Work, planned"); axe clean in light, dark and at 375px; reduced motion respected.
 
 ## How the shell stage built items 3 and 4

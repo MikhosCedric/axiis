@@ -125,7 +125,7 @@ function WeekPage({
         <FilterChips filter={filter} className="mt-2.5" />
       </PageHeader>
       <LeftoverBar data={leftover} />
-      {grid}
+      <div data-day-sheet="">{grid}</div>
       {weekFull && <p className="mt-2 text-[13px] text-ink-3">{WEEK_FULL}</p>}
     </>
   );
