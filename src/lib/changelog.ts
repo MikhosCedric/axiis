@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-21",
+    title: "Minutes mean minutes",
+    body: "\"Call Sam in 12 minutes\" at 11:30 now lands at 11:42 instead of the next quarter hour. Hours still go up to the quarter hour.",
+  },
+  {
     date: "2026-12-15",
     title: "Reminders on your phone",
     body: "Turn them on in Settings, Reminders, on each phone or browser you use. Ten minutes before a class or timed item you get its name and time, and at 8:00 one message with what is due today and tomorrow. On an iPhone, add Axiis to the Home Screen first.",

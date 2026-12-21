@@ -30,8 +30,14 @@ export type DayWord =
 /** An area a line names with "@": the stored one it matched. */
 export type CaptureArea = Pick<Area, "id" | "name">;
 
-/** "in 2 hours": minutes from the moment the line is read, and the length only when one was typed. */
-export type CaptureSoon = { after: number; length: number | null };
+/**
+ * "in 2 hours": minutes from the moment the line is read, and how finely that is placed. Said in hours it is loose, so
+ * it goes up to the quarter hour; "in 12 minutes" means that minute.
+ */
+type SoonWord = { after: number; step: 1 | 15 };
+
+/** The same with a length, only when one was typed. */
+export type CaptureSoon = SoonWord & { length: number | null };
 
 /** A start in minutes past local midnight, and the length only when one was typed. */
 export type CaptureTime = { start: number; length: number | null };
@@ -112,7 +118,7 @@ type Hit =
   | { slot: "day"; day: DayWord; starting: boolean }
   | { slot: "time"; start: number; length: number | null; bare: boolean }
   | { slot: "length"; minutes: number }
-  | { slot: "soon"; after: number }
+  | ({ slot: "soon" } & SoonWord)
   | { slot: "due"; day: DayWord }
   | { slot: "area"; area: CaptureArea }
   | { slot: "tag"; name: TagName }
@@ -183,12 +189,12 @@ function dayHit(p: string): DayWord | null {
 const dateHit = dayHit;
 
 /** "in 2 hours", "in 30 min", "in an hour", "in half an hour": minutes from now, up to two days. */
-function soonHit(p: string): number | null {
+function soonHit(p: string): SoonWord | null {
   const m = /^in (\d{1,4}|an?|one|half an) ?(h|hr|hrs|hours?|m|min|mins|minutes?)$/.exec(p);
   if (!m) return null;
   const hours = m[2].startsWith("h");
   const after = m[1] === "half an" ? (hours ? 30 : 0) : countWord(m[1]) * (hours ? 60 : 1);
-  return after >= 1 && after <= 2 * DAY_MINUTES ? after : null;
+  return after >= 1 && after <= 2 * DAY_MINUTES ? { after, step: hours ? 15 : 1 } : null;
 }
 
 /** "due friday", "due 20 dec", "due by tomorrow": a deadline. */
@@ -338,7 +344,7 @@ function hitAt(tokens: readonly Token[], from: number, to: number, areas: readon
   const length = lengthHit(p);
   if (length !== null) return { slot: "length", minutes: length };
   const soon = soonHit(p);
-  if (soon !== null) return { slot: "soon", after: soon };
+  if (soon) return { slot: "soon", ...soon };
   const due = dueHit(p);
   if (due) return { slot: "due", day: due };
   const repeat = cadenceHit(p);
@@ -533,7 +539,7 @@ function readCapture(text: string, areas?: readonly CaptureArea[]): CaptureText 
     day,
     time: time ? { start: time.start, length: time.length ?? length?.minutes ?? null } : null,
     tags: firstSpellings(hits.flatMap((h) => (h.slot === "tag" ? [h.name] : []))),
-    ...(soon && { soon: { after: soon.after, length: length?.minutes ?? null } }),
+    ...(soon && { soon: { after: soon.after, step: soon.step, length: length?.minutes ?? null } }),
     ...(due && { due: due.day }),
     ...(area && { area: area.area }),
     ...(estimate && { estimate: estimate.minutes }),
@@ -672,7 +678,7 @@ export type Moment = {
   today: LocalDate;
   begun: (minutes: number) => boolean;
   /** Where "in 2 hours" lands, see `soonAt`. */
-  soon?: (after: number) => { on: LocalDate; start: number };
+  soon?: (soon: SoonWord) => { on: LocalDate; start: number };
   /**
    * The wall-clock minutes a span typed on `on` shows once saved with `spanAt`:
    * as typed, unless the clocks skip a time that day.
@@ -680,20 +686,18 @@ export type Moment = {
   shown?: (on: LocalDate, start: number, end: number) => { start: number; end: number };
 };
 
-/** How finely a start counted from now is placed: the Score's quarter hour. */
-const SOON_SNAP = 15;
-
 /**
  * Where a start `after` minutes from `now` lands: the wall clock of that
- * instant in `timeZone`, moved up to the quarter hour so it is never sooner
+ * instant in `timeZone`, moved up to the next `step` so it is never sooner
  * than asked, on the day that instant falls on (tomorrow, past midnight). The
  * minutes are counted in real time, so across a clock change "in 2 hours" is
  * still two hours away.
  */
-export function soonAt(after: number, now: Date, timeZone: string): { on: LocalDate; start: number } {
+export function soonAt({ after, step }: SoonWord, now: Date, timeZone: string): { on: LocalDate; start: number } {
   const at = new Date(now.getTime() + after * 60_000);
   const on = toLocalDate(at, timeZone);
-  const start = Math.ceil(wallMinutes(at, timeZone) / SOON_SNAP) * SOON_SNAP;
+  // Whole minutes, as a clock shows them: 11:30:40 and 12 minutes is 11:42.
+  const start = Math.ceil(Math.floor(wallMinutes(at, timeZone)) / step) * step;
   return start >= DAY_MINUTES ? { on: addDays(on, 1), start: 0 } : { on, start };
 }
 
@@ -707,7 +711,7 @@ export function momentAt(now: Date, timeZone: string): Moment {
   return {
     today,
     begun: (minutes) => instantAt(today, minutes, timeZone).getTime() <= now.getTime(),
-    soon: (after) => soonAt(after, now, timeZone),
+    soon: (soon) => soonAt(soon, now, timeZone),
     shown: (on, start, end) => {
       const span = spanAt(on, start, end, timeZone);
       return { start: wallMinutes(span.start, timeZone), end: wallMinutes(span.end, timeZone) };
@@ -916,7 +920,7 @@ const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 
 /** "today, 14:15 to 14:45" once the moment is known; before that, "in 2 hours". */
 function soonWords(soon: CaptureSoon, clock: Clock, moment: Moment | undefined): string {
-  const at = moment?.soon?.(soon.after);
+  const at = moment?.soon?.(soon);
   if (!moment || !at) {
     const after = soon.after % 60 === 0 ? plural(soon.after / 60, "hour") : plural(soon.after, "minute");
     return `in ${after}${soon.length === null ? "" : ` for ${plural(soon.length, "minute")}`}`;

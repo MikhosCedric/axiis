@@ -199,26 +199,33 @@ describe("a start counted from now", () => {
   // 2026-11-18 14:07 UTC, in a zone with no change that day.
   const now = new Date("2026-11-18T14:07:00Z");
   it("rounds up to the quarter hour, never sooner than asked", () => {
-    expect(soonAt(120, now, "UTC")).toEqual({ on: "2026-11-18", start: 16 * 60 + 15 });
-    expect(soonAt(30, now, "UTC")).toEqual({ on: "2026-11-18", start: 14 * 60 + 45 });
-    expect(soonAt(8, new Date("2026-11-18T14:07:00Z"), "UTC")).toEqual({ on: "2026-11-18", start: 14 * 60 + 15 });
+    expect(soonAt({ after: 120, step: 15 }, now, "UTC")).toEqual({ on: "2026-11-18", start: 16 * 60 + 15 });
+    expect(soonAt({ after: 30, step: 15 }, now, "UTC")).toEqual({ on: "2026-11-18", start: 14 * 60 + 45 });
+    expect(soonAt({ after: 8, step: 15 }, new Date("2026-11-18T14:07:00Z"), "UTC")).toEqual({ on: "2026-11-18", start: 14 * 60 + 15 });
+  });
+  it("keeps to the minute when said in minutes, whatever the second", () => {
+    for (const at of ["2026-11-18T11:30:00Z", "2026-11-18T11:30:59Z"]) {
+      expect(soonAt({ after: 12, step: 1 }, new Date(at), "UTC")).toEqual({ on: "2026-11-18", start: 11 * 60 + 42 });
+    }
+    expect(soonAt({ after: 20, step: 1 }, new Date("2026-11-18T23:50:00Z"), "UTC")).toEqual({ on: "2026-11-19", start: 10 });
   });
   it("rolls to tomorrow past midnight, and past the quarter before it", () => {
-    expect(soonAt(120, new Date("2026-11-18T23:00:00Z"), "UTC")).toEqual({ on: "2026-11-19", start: 60 });
-    expect(soonAt(1, new Date("2026-11-18T23:50:00Z"), "UTC")).toEqual({ on: "2026-11-19", start: 0 });
+    expect(soonAt({ after: 120, step: 15 }, new Date("2026-11-18T23:00:00Z"), "UTC")).toEqual({ on: "2026-11-19", start: 60 });
+    expect(soonAt({ after: 1, step: 15 }, new Date("2026-11-18T23:50:00Z"), "UTC")).toEqual({ on: "2026-11-19", start: 0 });
   });
   it("counts real time across a clock change", () => {
     // Europe/London: 2026-03-29 01:00 UTC is when 01:00 GMT becomes 02:00 BST.
-    expect(soonAt(120, new Date("2026-03-29T00:30:00Z"), "Europe/London")).toEqual({ on: "2026-03-29", start: 3 * 60 + 30 });
+    expect(soonAt({ after: 120, step: 15 }, new Date("2026-03-29T00:30:00Z"), "Europe/London")).toEqual({ on: "2026-03-29", start: 3 * 60 + 30 });
     // US fall back: 2026-11-01 06:00 UTC is 01:00 EST after 01:59 EDT.
-    expect(soonAt(120, new Date("2026-11-01T04:30:00Z"), "America/New_York")).toEqual({ on: "2026-11-01", start: 60 + 30 });
+    expect(soonAt({ after: 120, step: 15 }, new Date("2026-11-01T04:30:00Z"), "America/New_York")).toEqual({ on: "2026-11-01", start: 60 + 30 });
   });
   it("reads the phrase and previews the time it picked", () => {
     const moment = momentAt(now, "UTC");
     for (const [text, said] of [
       ["call Sam in 2 hours", "today, 16:15"],
-      ["call Sam in 30 min", "today, 14:45"],
-      ["call Sam in 90m", "today, 15:45"],
+      ["call Sam in 12 minutes", "today, 14:19"],
+      ["call Sam in 30 min", "today, 14:37"],
+      ["call Sam in 90m", "today, 15:37"],
       ["call Sam in an hour", "today, 15:15"],
       ["call Sam in half an hour", "today, 14:45"],
     ] as const) {
