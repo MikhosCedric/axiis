@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-21",
+    title: "An opening screen on iPhone",
+    body: "Axiis opens on its mark instead of a blank screen. If it is already on your Home Screen, remove it and add it again from Safari to see this.",
+  },
+  {
+    date: "2026-12-21",
     title: "Swipe between days",
     body: "On a phone, swipe left or right across the day to go to the next or the one before. On the Week it moves three days.",
   },

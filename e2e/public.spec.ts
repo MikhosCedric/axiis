@@ -133,6 +133,20 @@ test("sitemap.xml lists only the public pages", async ({ request }) => {
   expect(locs.sort()).toEqual(["/", "/changelog", "/help", "/privacy", "/terms"]);
 });
 
+test("an iPhone's opening screens are linked, drawn at the phone's own size, and open to everyone", async ({ page, request }) => {
+  await page.goto("/login");
+  const links = page.locator('link[rel="apple-touch-startup-image"]');
+  const phone = page.locator('link[rel="apple-touch-startup-image"][media*="light"][media*="device-width: 393px"]');
+  expect(await links.count()).toBeGreaterThan(20);
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+  const image = await request.get((await phone.getAttribute("href"))!);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  // A PNG says its size in the bytes after its first header.
+  const bytes = await image.body();
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1179, 2556]);
+  expect((await request.get("/pwa-icon/launch/1x1-light")).status()).toBe(404);
+});
+
 test("the web manifest names the app and starts on today", async ({ request }) => {
   const response = await request.get("/manifest.webmanifest");
   expect(response.status()).toBe(200);
