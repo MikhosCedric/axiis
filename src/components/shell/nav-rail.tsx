@@ -656,9 +656,12 @@ function SignOut({ className }: { className: string }) {
 
 /**
  * A phone's top line. A page's own title starts in it, with the palette (how a phone searches and jumps) at its end, so
- * the line is clear until the page moves; then it is glass, and holds the title in a smaller size. The Day and the Week
+ * the line is clear until that title has scrolled out of it; then it is glass, and holds the title in a smaller size. The Day and the Week
  * bring that small title themselves (title-bar.tsx).
  */
+/** A page's large title starts level with the line, so it counts as gone once its foot is this near the top. */
+const TITLE_GONE_PX = 24;
+
 function PhoneHeader({ pathname }: { pathname: string }) {
   const openPalette = useOpenPalette();
   const [moved, setMoved] = useState(false);
@@ -666,10 +669,17 @@ function PhoneHeader({ pathname }: { pathname: string }) {
 
   useEffect(() => {
     function look() {
-      setMoved(window.scrollY > 4);
       const heading = document.querySelector<HTMLElement>("#main h1");
-      const gone = heading && !document.querySelector(".title-bar") && heading.getBoundingClientRect().bottom < 24;
-      setTitle(gone ? heading.innerText.replace(/\s+/g, " ").trim() : "");
+      // A page whose large title is in its own content turns the line to glass only as that title leaves it, and
+      // shows the small title in the same moment, so the line is never an empty bar over a half-hidden heading.
+      if (heading && !document.querySelector(".title-bar")) {
+        const gone = heading.getBoundingClientRect().bottom < TITLE_GONE_PX;
+        setMoved(gone);
+        setTitle(gone ? heading.innerText.replace(/\s+/g, " ").trim() : "");
+        return;
+      }
+      setMoved(window.scrollY > 4);
+      setTitle("");
     }
     look();
     window.addEventListener("scroll", look, { passive: true });
