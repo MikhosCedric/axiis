@@ -1062,6 +1062,72 @@
   }
 }
 
+/*
+ * Between the calendar's spans the page zooms, on every width: out to a wider span (the Day to the Week), the old
+ * page settling back as the wider one comes down to meet it; in to a narrower one, the reverse. PageTransition sets
+ * data-zoom on the root for that one change. Both pages move together, so it reads as one view getting closer or farther.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-zoom]::view-transition-old(.page-out) {
+    animation:
+      200ms ease-out both vt-fade reverse,
+      280ms var(--ease-zoom) both vt-zoom-old;
+  }
+
+  :root[data-zoom]::view-transition-new(.page-in) {
+    animation:
+      240ms ease-out 40ms both vt-fade,
+      360ms var(--ease-zoom) both vt-zoom-new;
+  }
+
+  :root[data-zoom]::view-transition-old(.page-out),
+  :root[data-zoom]::view-transition-new(.page-in) {
+    --ease-zoom: cubic-bezier(0.16, 1, 0.3, 1);
+    transform-origin: 50% min(50%, 40vh);
+  }
+
+  :root[data-zoom="out"] {
+    --zoom-old: 0.96;
+    --zoom-new: 1.04;
+  }
+
+  :root[data-zoom="in"] {
+    --zoom-old: 1.04;
+    --zoom-new: 0.96;
+  }
+}
+
+/*
+ * The phone's bars stay over the page while it changes. A page that only the new view has is layered last,
+ * over everything the old view had, so without these it would cover the bar for the length of the change.
+ */
+::view-transition-group(phone-head),
+::view-transition-group(phone-dock),
+::view-transition-group(phone-create) {
+  z-index: 1;
+}
+
+::view-transition-group(more-sheet) {
+  z-index: 2;
+}
+
+/* The More sheet, caught closing as its link changes the page: it carries on down rather than zooming with the page. */
+::view-transition-old(more-sheet) {
+  animation: 220ms var(--ease-exit) both vt-sheet-out;
+}
+
+@keyframes vt-zoom-old {
+  to {
+    scale: var(--zoom-old);
+  }
+}
+
+@keyframes vt-zoom-new {
+  from {
+    scale: var(--zoom-new);
+  }
+}
+
 /* A card clearing (Left over, Plan your day): it fades and drops 4px where it stood. */
 ::view-transition-old(.card-out) {
   animation: var(--dur-quick) var(--ease-exit) both vt-card-out;

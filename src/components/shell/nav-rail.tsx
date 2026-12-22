@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HIDDEN_AREAS_COOKIE, hiddenAreasValue, RAIL_COOKIE } from "./cookies";
 import type { AreaColor } from "@/domain/area-color";
 import type { LocalDate } from "@/domain/item";
@@ -546,7 +546,7 @@ function PhoneCreate({ pathname }: { pathname: string }) {
       type="button"
       onClick={create}
       aria-label="Create"
-      className="press fixed right-3 bottom-(--dock-b) z-30 grid size-15 place-items-center rounded-full bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
+      className="press fixed right-3 bottom-(--dock-b) z-30 [view-transition-name:phone-create] grid size-15 place-items-center rounded-full bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
     >
       <svg viewBox="0 0 16 16" width={24} height={24} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
         <path d="M8 3v10M3 8h10" />
@@ -689,7 +689,7 @@ function PhoneHeader({ pathname }: { pathname: string }) {
   return (
     <header
       data-clear={moved ? undefined : ""}
-      className="phone-header glass pointer-events-none sticky top-0 z-30 flex h-12 items-center gap-3 border-b border-rule-soft px-4 rail:hidden"
+      className="phone-header glass pointer-events-none sticky top-0 z-30 [view-transition-name:phone-head] flex h-12 items-center gap-3 border-b border-rule-soft px-4 rail:hidden"
     >
       <span aria-hidden="true" className={`min-w-0 flex-1 truncate font-display text-[17px] leading-tight font-medium transition-opacity duration-200 ${title ? "" : "opacity-0"}`}>
         {title}
@@ -777,15 +777,19 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   useSheetDrag(sheet, close);
   useFreshOnReturn(pathname);
 
-  // A link in the sheet navigates; the sheet goes with the page it was opened on.
-  useEffect(() => {
-    sheet.current?.close();
+  // A link in the sheet to another page leaves the sheet open until that page is drawn, then shuts it at once
+  // as the page changes: the change of page carries it down (globals.css), so it is never seen half-closed twice.
+  useLayoutEffect(() => {
+    const open = sheet.current;
+    if (!open?.open) return;
+    open.dataset.instant = "";
+    open.close();
   }, [pathname]);
 
   return (
     <nav
       aria-label="Primary"
-      className={`glass-dock fixed bottom-(--dock-b) left-3 z-30 h-15 rounded-full rail:hidden ${NO_CREATE.test(pathname) ? "right-3" : "right-20"}`}
+      className={`glass-dock fixed bottom-(--dock-b) left-3 z-30 [view-transition-name:phone-dock] h-15 rounded-full rail:hidden ${NO_CREATE.test(pathname) ? "right-3" : "right-20"}`}
     >
       <ul className="relative flex h-full p-1">
         <li aria-hidden="true" className="contents">
@@ -830,7 +834,11 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
             type="button"
             aria-haspopup="dialog"
             aria-controls="more-sheet"
-            onClick={() => sheet.current?.showModal()}
+            onClick={() => {
+              if (!sheet.current) return;
+              delete sheet.current.dataset.instant;
+              sheet.current.showModal();
+            }}
             className={moreHere ? `${tabHere} [&>svg]:[fill-opacity:1]!` : tabQuiet}
           >
             <MoreIcon />
@@ -845,7 +853,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
         aria-label="More"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         onClose={() => button.current?.focus()}
-        className={styles.sheet}
+        // Its own layer when a page change catches it closing, so it drops away instead of zooming with the page.
+        className={`${styles.sheet} [view-transition-name:more-sheet]`}
       >
         <div className="mx-auto mt-2 mb-1 h-1 w-9 rounded-full bg-rule" aria-hidden="true" />
         {/* The pages come first, all in one look: nothing to scroll past on the way to one. */}
@@ -856,7 +865,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
               place={p}
               href={p.span && calendar.spans ? calendar.spans[p.span.is] : undefined}
               here={p.here(pathname, today)}
-              onGo={close}
+              // Only the page already on screen closes it here; any other closes as it arrives.
+              onGo={p.here(pathname, today) ? close : undefined}
             />
           ))}
         </ul>
@@ -916,12 +926,15 @@ function SheetSection({ heading, children }: { heading: string; children: ReactN
 }
 
 /** A place in the More sheet: its icon over its name, a tile a thumb cannot miss. */
-function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; here: boolean; onGo: () => void }) {
+function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; here: boolean; onGo?: () => void }) {
   const hrefOf = usePlaceHref();
   return (
     <li>
       <WarmLink
         href={href ?? hrefOf(place.href)}
+        // A touch gives no hover to fetch ahead on, so the Month and the Year are fetched whole as the sheet opens:
+        // tapped, they arrive drawn rather than as an outline.
+        near={place.span !== undefined}
         aria-current={here ? "page" : undefined}
         onClick={onGo}
         className={`flex h-15 flex-col items-center justify-center gap-1.5 rounded-lg text-[13px] leading-none ${
