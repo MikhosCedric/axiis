@@ -139,10 +139,10 @@ export function TimeRow({
           Any time
           <span
             aria-hidden="true"
-            className={`relative h-4 w-7 flex-none rounded-full border transition-colors ${shown ? "border-rule bg-transparent" : "border-ink bg-ink"}`}
+            className={`relative h-[22px] w-9 flex-none rounded-full transition-colors pointer-coarse:h-[28px] pointer-coarse:w-[46px] ${shown ? "bg-press" : "bg-accent"}`}
           >
             <span
-              className={`absolute top-1/2 size-2.5 -translate-y-1/2 rounded-full transition-[left] ${shown ? "left-0.5 bg-ink-3" : "left-[calc(100%-0.75rem)] bg-paper"}`}
+              className={`absolute top-1/2 size-[18px] -translate-y-1/2 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.25)] transition-[left] pointer-coarse:size-6 ${shown ? "left-0.5" : "left-[calc(100%-20px)] pointer-coarse:left-[calc(100%-26px)]"}`}
             />
           </span>
         </button>

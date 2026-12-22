@@ -647,6 +647,20 @@
   .head {
     top: 3rem;
   }
+
+  /* One day: the header above already names it, so its head row is read out but not drawn. */
+  .single .corner {
+    display: none;
+  }
+
+  .single .dayHead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Earlier hours and Later hours: the ends of the grid, so nothing is hidden or out of reach. */
