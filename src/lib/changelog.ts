@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Smoother between Day, Week, Month and Year",
+    body: "Switching between the Day, the Week, the Month and the Year now zooms out to the wider view and in to the narrower one, as a phone's calendar does. On a phone the bottom bar stays still while the page changes, and the Month and the Year load as the More sheet opens, so they arrive drawn.",
+  },
+  {
+    date: "2026-12-22",
     title: "Rounder Day and Search on a phone",
     body: "In the Day's list on a phone, what is next sits in a soft card instead of a box. Search has a round button and a softer field.",
   },

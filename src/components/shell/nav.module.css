@@ -60,6 +60,12 @@
       opacity: 0;
     }
   }
+
+  /* Shut by a change of page, which draws the drop itself. */
+  .sheet[data-instant],
+  .sheet[data-instant]::backdrop {
+    transition: none;
+  }
 }
 
 /*
