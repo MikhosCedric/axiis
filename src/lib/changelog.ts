@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Swipe between months on a phone",
+    body: "On a phone, a swipe across the Month goes to the month before or after, as it already does between days on the Day and the Week. The month follows your finger and the next one slides in from that side.",
+  },
+  {
+    date: "2026-12-22",
     title: "Smoother between Day, Week, Month and Year",
     body: "Switching between the Day, the Week, the Month and the Year now zooms out to the wider view and in to the narrower one, as a phone's calendar does. On a phone the bottom bar stays still while the page changes, and the Month and the Year load as the More sheet opens, so they arrive drawn.",
   },

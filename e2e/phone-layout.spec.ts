@@ -214,6 +214,21 @@ signedIn("a swipe on the Week moves three days, and the List swipes beside its r
   await expect(page).toHaveURL(/2026-11-11\?view=list$/);
 });
 
+signedIn("a swipe on the Month goes to the next month and back, without opening a day", async ({ page }) => {
+  await page.goto("/month/2026-03");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  const grid = (await page.locator("[data-day-sheet]").boundingBox())!;
+  const y = grid.y + grid.height / 2;
+  await (await swipe(page, -160, { y })).lift();
+  await expect(page).toHaveURL(/\/month\/2026-04$/);
+  await expect(page.locator("#month-h")).toHaveText(/April 2026/);
+  await page.waitForTimeout(1100);
+  await (await swipe(page, 160, { y })).lift();
+  await expect(page).toHaveURL(/\/month\/2026-03$/);
+  await expect(page.locator("[popover]:popover-open")).toHaveCount(0);
+});
+
 signedIn("the tabs are ready before they are tapped, and again after a change", async ({ page, context }) => {
   await page.goto("/inbox");
   await hydrated(page);

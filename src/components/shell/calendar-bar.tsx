@@ -156,12 +156,12 @@ export function CalendarBar({
   const next = now.step("next");
   const { anchor } = now;
 
-  // On a phone a swipe across the days steps as the arrows do. The Month and the Year keep to their arrows.
+  // On a phone a swipe across the days or the month steps as the arrows do. The Year, a long column, keeps to its arrows.
   const place = `${span} ${three ?? date} ${mode}`;
   const [heading, setHeading] = useState<{ place: string; way: "previous" | "next" } | null>(null);
   const near = heading?.place === place ? heading.way : null;
   useSwipeDays({
-    on: span === "day" || span === "week",
+    on: span === "day" || span === "week" || span === "month",
     place,
     near: (way) => setHeading({ place, way }),
     go: (way) => {

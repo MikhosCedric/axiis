@@ -433,7 +433,7 @@ export function MonthView({
 
         <LeftoverBar data={leftover} />
 
-        <section aria-label="Days of the month" className="@container/month">
+        <section data-day-sheet="" aria-label="Days of the month" className="@container/month">
           <div
             ref={grid}
             role="grid"

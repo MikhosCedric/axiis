@@ -30,7 +30,7 @@ function sideways(target: Element): boolean {
 }
 
 /**
- * On a phone, a swipe across the Day or the Week goes to the days before or after, as the arrows do. The sheet
+ * On a phone, a swipe across the Day, the Week or the Month goes to the days before or after, as the arrows do. The sheet
  * (`data-day-sheet`) follows the finger, leaves on that side and the next comes in from the other. A list's rows keep
  * their own swipes, a block held for a moment is being moved, and anything that scrolls sideways scrolls.
  *
