@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "More of the Day on a phone",
+    body: "On a phone the Day no longer repeats its date under the header, so the hours start higher. The Any time switch is the size and shape of an iPhone's, and turns the accent colour when on.",
+  },
+  {
+    date: "2026-12-22",
     title: "Softer forms",
     body: "Buttons such as Add area, Add goal and Set term are filled and round, like the rest of the app, and text boxes have softer corners. In an item's details, Estimate is a chip like Task and Area above it.",
   },

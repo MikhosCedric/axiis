@@ -677,7 +677,7 @@ export function CalendarGrid({
         ref={scroller}
         data-calendar-grid={mode}
         data-from={hoursShown.from}
-        className={`${styles.frame} ${mode === "week" ? styles.week : ""} ${dim ? styles.dim : ""} ${fit ? styles.fit : ""}`}
+        className={`${styles.frame} ${mode === "week" ? styles.week : ""} ${days.length === 1 ? styles.single : ""} ${dim ? styles.dim : ""} ${fit ? styles.fit : ""}`}
         onScroll={(e) => {
           if (Math.abs(e.currentTarget.scrollTop - opened.current.top) > 3) opened.current.moved = true;
         }}
