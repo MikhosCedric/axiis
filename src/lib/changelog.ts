@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Rounder Day and Search on a phone",
+    body: "In the Day's list on a phone, what is next sits in a soft card instead of a box. Search has a round button and a softer field.",
+  },
+  {
+    date: "2026-12-22",
     title: "A softer capture line",
     body: "As you type, what Axiis understood, such as Friday, 3:00 PM, #math, shows as a soft rounded tag under the box, and the choices after a paste are round buttons.",
   },

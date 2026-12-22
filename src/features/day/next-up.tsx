@@ -84,7 +84,7 @@ export function NextUp({
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((o) => !o)}
-        className="press flex min-h-11 w-full items-center gap-2 rounded-lg border border-rule bg-sheet px-3 text-left text-[13px] font-medium text-ink hover:bg-hover active:bg-press rail:hidden"
+        className="surface press flex min-h-12 w-full items-center gap-2 rounded-[14px]! px-4 text-left text-[13px] font-medium text-ink active:bg-press rail:hidden"
       >
         <span className="sr-only">Next up: </span>
         <span className="min-w-0 flex-1 truncate">{stripWords(entries, timeZone, clock, titleOf)}</span>
