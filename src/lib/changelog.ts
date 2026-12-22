@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "A cleaner top line on a phone",
+    body: "The line at the top of a phone page, with the search button, stays clear while the page's big title shows, and turns to frosted glass with the small title only once the big one has scrolled away, so it never shows as an empty bar. Settings' section tabs fade at the edge to show there are more.",
+  },
+  {
+    date: "2026-12-22",
     title: "Tidier on a phone",
     body: "On a phone, the Day's Focus button matches the switch beside it, Due no longer lists Today and Tomorrow under each item (swipe or the dots menu still plan it), and the Weekly review's buttons are round like the rest. Short event names in a narrow Week column break between words, not inside them.",
   },
