@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Softer forms",
+    body: "Buttons such as Add area, Add goal and Set term are filled and round, like the rest of the app, and text boxes have softer corners. In an item's details, Estimate is a chip like Task and Area above it.",
+  },
+  {
+    date: "2026-12-22",
     title: "A cleaner top line on a phone",
     body: "The line at the top of a phone page, with the search button, stays clear while the page's big title shows, and turns to frosted glass with the small title only once the big one has scrolled away, so it never shows as an empty bar. Settings' section tabs fade at the edge to show there are more.",
   },

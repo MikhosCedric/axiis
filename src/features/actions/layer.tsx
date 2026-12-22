@@ -479,7 +479,7 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
           max={LAST_DATE}
           value={picked}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-2 text-ink tabular"
+          className="h-9 min-w-0 flex-1 rounded-[10px] border border-rule bg-sheet px-2 text-ink tabular"
         />
         <button type="submit" className={choice} disabled={!picked}>
           Plan
@@ -507,7 +507,7 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
               }}
               aria-invalid={error !== null}
               aria-describedby={error ? `${timeId}-error` : undefined}
-              className="h-9 w-24 rounded-md border border-rule bg-sheet px-2 text-ink tabular"
+              className="h-9 w-24 rounded-[10px] border border-rule bg-sheet px-2 text-ink tabular"
             />
             <button type="submit" className={choice}>
               Set time
@@ -615,7 +615,7 @@ function DuePanel({ quick, layer, onClosed }: PanelProps) {
           max={LAST_DATE}
           value={picked}
           onChange={(e) => setPicked(e.currentTarget.value)}
-          className="h-9 min-w-0 flex-1 rounded-md border border-rule bg-sheet px-2 text-ink tabular"
+          className="h-9 min-w-0 flex-1 rounded-[10px] border border-rule bg-sheet px-2 text-ink tabular"
         />
         <button type="submit" className={choice} disabled={!picked}>
           Set

@@ -24,7 +24,7 @@ export type PickerAction = {
 const CHIP =
   "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-hover pr-2.5 text-[13px] font-medium text-ink hover:bg-press active:bg-press aria-expanded:bg-press pointer-coarse:h-11";
 const FIELD =
-  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border border-rule-soft pr-1.5 pl-2 text-ink hover:border-rule aria-expanded:border-field aria-expanded:bg-sheet pointer-coarse:h-11";
+  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-[10px] border border-rule-soft pr-1.5 pl-2 text-ink hover:border-rule aria-expanded:border-field aria-expanded:bg-sheet pointer-coarse:h-11";
 const ROW =
   "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-offset-[-2px] active:bg-press pointer-coarse:h-11";
 

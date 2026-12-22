@@ -538,7 +538,7 @@ export function DetailSheet({
                 </span>
                 <Picker
                   label="Estimate"
-                  look="field"
+                  look="chip"
                   value={estimateShown === null ? "" : String(estimateShown)}
                   options={[
                     { value: "", label: "None" },

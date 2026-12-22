@@ -29,7 +29,7 @@ export type ClassPageActions = {
 const serverActions: ClassPageActions = { unlink: unlinkFromClassAction, addStep: addClassStepAction, setDone: setDoneAction };
 
 const field =
-  "h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
 const textButton = "inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink pointer-coarse:min-h-11";
 
 /** One class: when it meets and where, when it meets next, the next piece of work to add, and its coursework. */
@@ -208,7 +208,7 @@ function AddStep({ classId, addStep, onSaid }: { classId: string; addStep: Class
           autoComplete="off"
           className={field}
         />
-        <button type="submit" disabled={saving} className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11">
+        <button type="submit" disabled={saving} className="h-9 flex-none rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:h-11">
           Add
         </button>
       </span>
