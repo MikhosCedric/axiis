@@ -26,7 +26,7 @@ export type GoalsActions = {
 const serverActions: GoalsActions = { create: createGoalAction, archive: archiveGoalAction };
 
 const field =
-  "h-9 w-full rounded-md border border-rule bg-sheet px-2.5 text-ink focus:border-field pointer-coarse:h-11";
+  "h-9 w-full rounded-[10px] border border-rule bg-sheet px-2.5 text-ink focus:border-field pointer-coarse:h-11";
 
 /** Every goal, open first, each with a calm progress line. A goal opens to its own page. */
 export function GoalsView({
@@ -136,7 +136,7 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
         <button
           type="submit"
           disabled={saving}
-          className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11"
+          className="h-9 flex-none rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:h-11"
         >
           Add goal
         </button>

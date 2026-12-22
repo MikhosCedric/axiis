@@ -31,7 +31,7 @@ export type TimetableActions = {
 export type TimetableArea = { id: string; name: string; color: AreaColor | null };
 
 const quietButton =
-  "inline-flex h-8 items-center rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
+  "inline-flex h-8 items-center rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
 const field = `${smallField} min-w-0`;
 const label = "text-[13px] text-ink-2";
 
