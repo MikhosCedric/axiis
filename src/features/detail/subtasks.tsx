@@ -237,7 +237,7 @@ export function Subtasks({
           onChange={(e) => setDraft(e.target.value)}
           maxLength={TITLE_MAX}
           placeholder="Add a subtask"
-          className="h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11"
+          className="h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11"
         />
       </form>
       <p role="status" className="mt-1.5 text-[13px] text-ink-2 empty:hidden">

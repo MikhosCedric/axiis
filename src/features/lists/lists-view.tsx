@@ -287,7 +287,7 @@ function ArchivedLists({ rows, unarchive }: { rows: ArchivedRow[]; unarchive: (i
                   type="button"
                   onClick={() => bringBack(row)}
                   aria-label={`Unarchive ${row.title}`}
-                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                  className="flex-none rounded-full bg-hover px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-press active:bg-press pointer-coarse:min-h-11"
                 >
                   Unarchive
                 </button>

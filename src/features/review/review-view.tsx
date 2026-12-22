@@ -310,7 +310,7 @@ function Row({
               id={selectId}
               value={on}
               onChange={(e) => setOn(e.currentTarget.value as LocalDate)}
-              className="h-8 rounded-md border border-rule bg-sheet px-2 text-[13px] text-ink pointer-coarse:min-h-11"
+              className="h-8 rounded-[10px] border border-rule bg-sheet px-2 text-[13px] text-ink pointer-coarse:min-h-11"
             >
               {choices.map((c) => (
                 <option key={c.on} value={c.on}>

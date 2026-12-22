@@ -284,7 +284,7 @@ export function AreasSection({
                   type="button"
                   aria-label={`Unarchive ${area.name}`}
                   onClick={() => bringBack(area.id)}
-                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                  className="flex-none rounded-full bg-hover px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-press active:bg-press pointer-coarse:min-h-11"
                 >
                   Unarchive
                 </button>
@@ -375,12 +375,12 @@ function AddArea({ onAdd, onError }: { onAdd: AreaActions["add"]; onError: (mess
         onChange={(e) => setValue(e.target.value)}
         maxLength={AREA_NAME_MAX}
         placeholder="New area, like Studio or Family"
-        className="min-w-0 flex-1 rounded-lg border border-field bg-sheet px-3 py-2 text-ink"
+        className="min-w-0 flex-1 rounded-[10px] border border-field bg-sheet px-3 py-2 text-ink"
       />
       <button
         type="submit"
         aria-disabled={pending || undefined}
-        className="rounded-lg border border-rule px-3.5 py-2 font-medium text-ink hover:bg-hover active:bg-press aria-disabled:opacity-60 pointer-coarse:min-h-11"
+        className="rounded-full bg-hover px-3.5 py-2 font-medium text-ink hover:bg-press active:bg-press aria-disabled:opacity-60 pointer-coarse:min-h-11"
       >
         {pending ? "Adding" : "Add area"}
       </button>
