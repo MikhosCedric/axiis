@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "Tidier on a phone",
+    body: "On a phone, the Day's Focus button matches the switch beside it, Due no longer lists Today and Tomorrow under each item (swipe or the dots menu still plan it), and the Weekly review's buttons are round like the rest. Short event names in a narrow Week column break between words, not inside them.",
+  },
+  {
+    date: "2026-12-22",
     title: "Softer menus, quicker choices",
     body: "Click an item on the calendar and Mark done and Open details come first, side by side. Menus and sheets have rounder corners and quieter buttons. More opens straight to your places and areas. On a phone, Year opens on this month, and Done and Lists fit more on the screen. Pages hold still as they load, with no sideways shift on a wide screen and no Week that closes up on a phone.",
   },
