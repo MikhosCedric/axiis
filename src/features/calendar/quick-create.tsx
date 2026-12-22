@@ -104,7 +104,7 @@ export function QuickCreate({
                 preview && (
                   <>
                     <span className="sr-only">Understood: </span>
-                    <span className="rounded border border-rule px-1.5 py-px">{preview}</span>
+                    <span className="rounded-full bg-hover px-2 py-0.5 [box-decoration-break:clone]">{preview}</span>
                   </>
                 )
               )}

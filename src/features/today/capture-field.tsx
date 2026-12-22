@@ -95,7 +95,7 @@ export type PasteActions = {
 const serverPaste: PasteActions = { items: captureLinesAction, list: captureListAction };
 
 const OFFER_BUTTON =
-  "press rounded border border-rule px-2 py-0.5 font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:px-3 pointer-coarse:py-2";
+  "press rounded-full bg-hover px-2.5 py-0.5 font-medium text-ink hover:bg-press active:bg-press pointer-coarse:px-3.5 pointer-coarse:py-2";
 
 export function CaptureField({
   captureAction,
@@ -360,7 +360,7 @@ export function CaptureField({
           {preview && !pasted && (
             <p id="capture-preview" className="text-ink-2">
               <span className="sr-only">Understood: </span>
-              <span className="rounded border border-rule px-1.5 py-px">
+              <span className="rounded-full bg-hover px-2 py-0.5 [box-decoration-break:clone]">
                 {/* Inline, in the line's own box, so the preview keeps its height with or without a dot. */}
                 {previewColor && <AreaMark color={previewColor} className="mr-1.5 align-baseline" />}
                 {preview}
