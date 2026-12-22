@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-22",
+    title: "A softer capture line",
+    body: "As you type, what Axiis understood, such as Friday, 3:00 PM, #math, shows as a soft rounded tag under the box, and the choices after a paste are round buttons.",
+  },
+  {
+    date: "2026-12-22",
     title: "More of the Day on a phone",
     body: "On a phone the Day no longer repeats its date under the header, so the hours start higher. The Any time switch is the size and shape of an iPhone's, and turns the accent colour when on.",
   },
