@@ -182,7 +182,7 @@ export function DayView({
                   aria-pressed={focusOn}
                   onClick={toggleFocus}
                   title="Dim everything but what is happening now, and show only what is next"
-                  className={`press rounded-lg border border-rule px-3.5 py-2 font-medium pointer-coarse:py-3 ${focusOn ? "border-ink bg-ink text-paper" : "text-ink-2 hover:bg-hover active:bg-press"}`}
+                  className={`press h-[38px] rounded-[10px] px-3.5 font-medium pointer-coarse:h-12 ${focusOn ? "bg-ink text-paper" : "bg-press text-ink-2 hover:text-ink"}`}
                 >
                   Focus
                 </button>

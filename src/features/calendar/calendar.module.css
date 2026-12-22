@@ -321,7 +321,8 @@
 
 .title {
   font-weight: 600;
-  overflow-wrap: anywhere;
+  /* Whole words to a line; a word longer than the block is still broken, so nothing spills out. */
+  overflow-wrap: break-word;
 }
 
 .meta {

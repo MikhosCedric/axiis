@@ -164,7 +164,7 @@ function DueRowView({
           )}
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}
           {quick && !row.done && !row.when && row.type !== "note" && (
-            <span className="inline-flex gap-1 pointer-fine:-my-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
+            <span className="inline-flex gap-1 pointer-coarse:hidden pointer-fine:-my-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
               {(["today", "tomorrow"] as const).map((when) => (
                 <button
                   key={when}
