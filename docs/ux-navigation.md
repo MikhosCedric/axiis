@@ -14,7 +14,7 @@ Each candidate in the brief was checked against the running app before anything 
 - **Breadcrumbs on drilled-in pages.** A note has "All notes" and a tag page "All tags" at the top; a missing note or tag links back too. Nothing to do.
 - **Prefetching.** Next links prefetch when they enter the viewport in a production build, which covers the day and week steps and the rail. The Month's neighbours wait for a hover or focus on purpose (a month load is the heaviest read). Nothing to do.
 - **Dates and tags in the palette.** "next friday", "nov 3", "in 2 weeks", "2026-12-24", "nov 2026" and `#tag` already jump. Items are searched as you type and each result has actions (open, done, plan today or tomorrow, tag).
-- **Swipe between days and weeks.** Dropped here; built on 2026-12-21 at the owner's request, once the Score was gone. The reason then: the Score scrolls sideways inside itself on a phone, so a horizontal swipe on the day would fight the axis, and a swipe that works on the Week but not the day is a rule nobody can guess. The Previous and Next pair is already one 44px control in the head.
+- **Swipe between days and weeks.** Dropped here; built on 2026-12-21 at the owner's request, once the Score was gone, and extended to the Month on 2026-12-22. The reason then: the Score scrolls sideways inside itself on a phone, so a horizontal swipe on the day would fight the axis, and a swipe that works on the Week but not the day is a rule nobody can guess. The Previous and Next pair is already one 44px control in the head.
 - **Week opening at today on a phone.** Kept out, as `ux-clarity` decided: scrolling past Monday hides the at-a-glance line. A link to today's column is built instead (below).
 
 ## Friction, ranked
