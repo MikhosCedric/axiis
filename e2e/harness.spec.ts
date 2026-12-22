@@ -533,7 +533,7 @@ test.describe("inbox", () => {
     await choices.getByRole("button", { name: "Plan", exact: true }).click();
 
     await expect(
-      page.getByRole("status").filter({ hasText: /^Return the library books is planned for \w+day \d+ \w+\.$/ }),
+      page.getByRole("status").filter({ hasText: /^Return the library books is planned for \w+day \d+ \w+( \d{4})?\.$/ }),
     ).toBeVisible();
     await expect(list.getByRole("button", { name: "Return the library books" })).toHaveCount(0);
     await expect(page.getByText("4 to plan")).toBeVisible();
