@@ -103,9 +103,15 @@ signedIn.describe("on a wide window, 1920 by 1080", () => {
 
   for (const [name, path] of [["Due", "/due"], ["Week", "/week"], ["Notes", "/notes"]] as const) {
     signedIn(`${name}'s placeholder stands where its page lands, so nothing shifts sideways`, async ({ page }) => {
+      // The fetch ahead that brings the placeholder: the second of two, after the one for the route's shape. A slow
+      // machine can call the network idle before it is over.
+      const ahead = page.waitForEvent("requestfinished", (r) => {
+        const headers = r.headers();
+        return new URL(r.url()).pathname === path && headers["next-router-prefetch"] === "1" && !headers["next-router-segment-prefetch"];
+      });
       await page.goto("/inbox");
       await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
-      await page.waitForLoadState("networkidle");
+      await ahead;
       // Hold the page's own data back, so the placeholder it fetched ahead is what shows first.
       let release = () => {};
       const held = new Promise<void>((r) => (release = r));

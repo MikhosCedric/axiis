@@ -34,8 +34,16 @@ test.describe("with motion on", () => {
   test.use({ reducedMotion: "no-preference" });
 
   test("an Inbox item travels to its block over the page, then the page is still", async ({ page }) => {
+    // The trip is short, so note each look-alike as it is drawn rather than hoping to look while one is there.
+    await page.addInitScript(() => {
+      const w = window as unknown as { trips: number };
+      w.trips = 0;
+      new MutationObserver((records) => {
+        for (const r of records) for (const n of r.addedNodes) if (n instanceof Element && (n.matches("[data-item-copy]") || n.querySelector("[data-item-copy]"))) w.trips++;
+      }).observe(document, { childList: true, subtree: true });
+    });
     const had = await planFromTray(page);
-    await expect.poll(() => copies(page), { timeout: 2000 }).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => (window as unknown as { trips: number }).trips), { timeout: 5000 }).toBeGreaterThan(0);
     await expect.poll(() => copies(page), { timeout: 3000 }).toBe(0);
     await expect(page.locator(THURSDAY)).toHaveCount(had + 1);
   });

@@ -141,17 +141,30 @@ signedIn.describe("phone reminders", () => {
     await context.grantPermissions(["notifications"], { origin: baseURL });
     await page.goto("/privacy");
     await page.evaluate(() => navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready));
+    // What the browser accepted, kept by the worker: a busy headless browser's own list, getNotifications(), at times
+    // drops one it has shown.
+    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+    await worker.evaluate(() => {
+      const scope = self as unknown as { accepted: object[]; ServiceWorkerRegistration: { prototype: ServiceWorkerRegistration } };
+      const { prototype } = scope.ServiceWorkerRegistration;
+      const show = prototype.showNotification;
+      scope.accepted = [];
+      prototype.showNotification = async function (title, options) {
+        await show.call(this, title, options);
+        scope.accepted.push({ title, body: options?.body, tag: options?.tag, url: options?.data.url });
+      };
+    });
     const cdp = await context.newCDPSession(page);
     const found = new Promise<string>((resolve) => cdp.on("ServiceWorker.workerRegistrationUpdated", (e) => e.registrations[0] && resolve(e.registrations[0].registrationId)));
     await cdp.send("ServiceWorker.enable");
     const deliver = async (data: string) => cdp.send("ServiceWorker.deliverPushMessage", { origin: new URL(baseURL!).origin, registrationId: await found, data });
-    const shown = () =>
-      page.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => ({ title: n.title, body: n.body, tag: n.tag, url: n.data.url })));
+    const accepted = () => worker.evaluate(() => (self as unknown as { accepted: object[] }).accepted);
 
+    const biology = { title: "Biology", body: "Starts at 10:00.", tag: "start:1@2", url: "/today?item=1" };
     await deliver(JSON.stringify({ key: "start:1@2", title: "Biology", body: "Starts at 10:00.", url: "/today?item=1" }));
-    await expect.poll(shown).toEqual([{ title: "Biology", body: "Starts at 10:00.", tag: "start:1@2", url: "/today?item=1" }]);
+    await expect.poll(accepted).toEqual([biology]);
     await deliver("not json");
-    await expect.poll(async () => (await shown()).map((n) => n.title).sort()).toEqual(["Axiis", "Biology"]);
+    await expect.poll(accepted).toEqual([biology, { title: "Axiis", body: "Something is about to start.", tag: "axiis", url: "/today" }]);
   });
 
   signedIn("tapping a reminder opens its item in the open window, never another site, and signing out ends reminders here", async ({ page, context }) => {
