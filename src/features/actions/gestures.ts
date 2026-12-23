@@ -1,5 +1,5 @@
 import { rowEntries, type Quick, type RowEntry } from "./context";
-import type { Box } from "./model";
+import { canDo, type Box } from "./model";
 import { SWIPE, swipeAxis, swipeEnd, swipeReach } from "./gesture-model";
 
 type Track = {
@@ -20,7 +20,7 @@ const STRIP =
 
 /**
  * Swipes and long presses on the rows of the lists (rows marked `data-swipe`: Today's List, the Inbox, Due,
- * Lists), on a touch screen only. Right ticks a row; left leaves Plan and Delete showing at its end; a long
+ * Lists, Notes), on a touch screen only. Right ticks a row; left leaves Plan and Delete showing at its end (Delete alone on a note); a long
  * press opens its menu. The row does not move: a strip grows from the edge the finger left, so nothing under
  * it jumps, and a scroll that starts on a row is still a scroll (rows take `touch-action: pan-y`). The Score
  * is never marked, since its axis scrolls sideways. Returns a function that takes the listeners off.
@@ -72,7 +72,8 @@ export function attachGestures(api: { current: Quick | null }): () => void {
       });
       return b;
     };
-    el.replaceChildren(button("Plan", "plan", "text-ink"), button("Delete", "delete", "bg-ink text-paper"));
+    const remove = button("Delete", "delete", "bg-ink text-paper");
+    el.replaceChildren(...(canDo(entry.item, "plan") ? [button("Plan", "plan", "text-ink"), remove] : [remove]));
     el.querySelector("button")?.focus({ preventScroll: true });
   }
 
@@ -127,6 +128,12 @@ export function attachGestures(api: { current: Quick | null }): () => void {
     }
     if (track.axis !== "x") return;
     const side = dx >= 0 ? "done" : "actions";
+    // A note, or a whole series, is never done: that way there is nothing behind the row.
+    if (side === "done" && !canDo(track.entry.item, "done")) {
+      clearStrip(strip);
+      strip = null;
+      return;
+    }
     if (strip?.dataset.swipeStrip !== side) {
       clearStrip(strip);
       strip = makeStrip(track.row, track.entry, side);
@@ -160,14 +167,15 @@ export function attachGestures(api: { current: Quick | null }): () => void {
     }
     const { row, entry, axis, dx } = track;
     track = null;
-    if (axis !== "x" || !strip) return;
+    if (axis !== "x") return;
     swallowClick = true;
+    if (!strip) return;
     const el = strip;
     strip = null;
     el.style.transition = "";
     const end = e.type === "pointercancel" ? "close" : swipeEnd(dx);
     if (end === "open") {
-      el.style.width = `${SWIPE.open}px`;
+      el.style.width = `${canDo(entry.item, "plan") ? SWIPE.open : SWIPE.open / 2}px`;
       addActions(el, entry, row);
       shown = { row, strip: el };
       return;

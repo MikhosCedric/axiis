@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-24",
+    title: "Lists with less in them",
+    body: "The day's list no longer writes Inbox beside every waiting row. On a phone, Due, Lists and Done have more air, the handle that reorders a checklist is at the end of its row, and a note is swiped or held like any other row.",
+  },
+  {
+    date: "2026-12-24",
     title: "Settings, one part at a time on a phone",
     body: "Settings opens as a short list on a phone, and each part opens on its own from it at once. Choices such as the theme and the time format use the same sliding switch as the rest of the app, on every size of screen.",
   },
