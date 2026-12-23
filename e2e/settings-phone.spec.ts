@@ -54,15 +54,16 @@ signedIn("a link to a part, or to a line inside one, opens it, and it stays open
   await expect(page).toHaveURL(/\/settings$/);
 });
 
+// One test a part: a full scan is slow on a busy runner, and eight in one test outlast its time.
 for (const scheme of ["light", "dark"] as const) {
-  signedIn(`the list and each part read well in ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    for (const part of ["", "areas", "tags", "templates", "display", "reminders", "calendar-feed", "your-data"]) {
+  for (const part of ["", "areas", "tags", "templates", "display", "reminders", "calendar-feed", "your-data"]) {
+    signedIn(`${part || "the list"} reads well in ${scheme}`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
       await page.goto(part ? `/settings?part=${part}` : "/settings");
       await hydrated(page);
       const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`), part).toEqual([]);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth), part).toBeLessThanOrEqual(375);
-    }
-  });
+      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    });
+  }
 }
