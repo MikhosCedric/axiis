@@ -50,6 +50,7 @@ export const WORDS: [string, string][] = [
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
+  ["First free time", "In Plan (P, or a swipe to the left on a phone), for something on a day: puts it in the day's first gap between 8:00 and 22:00 that is long enough for its estimate, or for half an hour without one."],
   ["Countdown", "A task, checklist or event with a date that you pinned (Pin as a countdown in its details or its More menu). Today names the nearest three with the days left; the Countdowns page (G then C) has them all. Once the day has gone it leaves Today and waits under Past until you remove it."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   ["Timetable", "Set the term once, add each class with its weekdays and times, and add the breaks. Classes repeat on the Day, Week and Month until the term ends and skip the breaks; changing a class changes every week of it."],

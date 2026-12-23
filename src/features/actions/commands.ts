@@ -5,11 +5,14 @@ import { parseItemKey } from "@/domain/item-key";
 import { byName, tagColors, type TagColors, type TagName } from "@/domain/tag";
 import { byUse } from "@/features/tags/model";
 import type { ActionResult } from "@/features/today/commands";
-import { resolveKey } from "@/lib/items/occurrences";
+import { daySpan, loadOccurrences, resolveKey } from "@/lib/items/occurrences";
 import type { ItemsRepo } from "@/lib/items/repo";
 import { saveFailure } from "@/lib/quota";
-import { takesDue } from "@/features/detail/model";
-import { parseLocalDate, toLocalDate } from "@/lib/dates";
+import { setTime } from "@/features/detail/commands";
+import { firstDay, takesDue } from "@/features/detail/model";
+import { firstFree } from "@/features/day/free-time";
+import { DEFAULT_MINUTES } from "@/features/score/drop";
+import { dayRangeFor, parseLocalDate, toLocalDate } from "@/lib/dates";
 import { itemsMarkdown, type TextItem } from "./copy-text";
 
 const MISSING = "That item is not here any more.";
@@ -29,6 +32,39 @@ export async function restoreItems(repo: ItemsRepo, rawIds: unknown): Promise<Ac
   try {
     for (const id of [...ids.data].reverse()) await repo.restore(id as ItemId);
     return { ok: true };
+  } catch (error) {
+    return { ok: false, error: saveFailure(error, NOT_SAVED) };
+  }
+}
+
+export type FreeTimeResult = { ok: true; start: number } | { ok: false; error: string };
+
+/**
+ * Gives an item the first free time on the day it is on: long enough for the time it has, else its estimate,
+ * else half an hour. A day that has passed has no free time, and a day too full for it says so; neither writes.
+ */
+export async function placeFree(repo: ItemsRepo, rawKey: unknown, now: Date, timeZone: string): Promise<FreeTimeResult> {
+  const key = parseItemKey(rawKey);
+  if (!key) return { ok: false, error: MISSING };
+  try {
+    const found = await resolveKey(repo, key, timeZone);
+    if (!found) return { ok: false, error: MISSING };
+    const { item } = found;
+    const date = firstDay(item.schedule, timeZone);
+    if (item.type === "note" || !date) return { ok: false, error: "It needs a day before it can have a time." };
+    if (date < toLocalDate(now, timeZone)) return { ok: false, error: "That day has passed. Plan it for today first." };
+    const length =
+      item.schedule.kind === "timed"
+        ? Math.round((item.schedule.end.getTime() - item.schedule.start.getTime()) / 60_000)
+        : (item.estimateMinutes ?? DEFAULT_MINUTES);
+    const [{ scheduled }, { occurrences }] = await Promise.all([
+      repo.listForDay(dayRangeFor(date, timeZone)),
+      loadOccurrences(repo, daySpan(date, timeZone), timeZone),
+    ]);
+    const start = firstFree([...scheduled, ...occurrences], { date, length, now, timeZone, except: item.id });
+    if (start === null) return { ok: false, error: `Nothing that long is free ${date === toLocalDate(now, timeZone) ? "for the rest of today" : "on that day"}.` };
+    const saved = await setTime(repo, rawKey, { start, length }, timeZone);
+    return saved.ok ? { ok: true, start } : saved;
   } catch (error) {
     return { ok: false, error: saveFailure(error, NOT_SAVED) };
   }

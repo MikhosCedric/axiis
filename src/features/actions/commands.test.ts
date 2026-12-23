@@ -4,11 +4,49 @@ import { occurrenceKey } from "@/domain/item-key";
 import type { Rule } from "@/domain/recurrence";
 import { deleteItem } from "@/features/detail/commands";
 import { area, fakeRepo, makeItem } from "@/features/today/test-support";
-import { duplicateItem, itemsText, restoreItems, setDues, tagChoices } from "./commands";
+import { duplicateItem, itemsText, placeFree, restoreItems, setDues, tagChoices } from "./commands";
 
 const TZ = "UTC";
 const d = (s: string) => s as LocalDate;
 const daily: Rule = { freq: "daily", interval: 1, end: { kind: "never" } };
+
+describe("placeFree", () => {
+  const DAY = d("2026-11-02");
+  const at = (h: number, m = 0) => new Date(Date.UTC(2026, 10, 2, h, m));
+  const timed = (from: Date, to: Date, over = {}) => makeItem({ schedule: { kind: "timed", start: from, end: to }, ...over });
+  const task = (over = {}) => makeItem({ schedule: { kind: "day", on: DAY }, ...over });
+  const morning = at(6);
+
+  it("takes the first gap its estimate fits in, and keeps that length", async () => {
+    const item = task({ estimateMinutes: 60 });
+    const fake = fakeRepo([item, timed(at(8), at(9)), timed(at(9, 30), at(11))]);
+    expect(await placeFree(fake.repo, item.id, morning, TZ)).toEqual({ ok: true, start: 11 * 60 });
+    expect(fake.items[0].schedule).toEqual({ kind: "timed", start: at(11), end: at(12) });
+  });
+
+  it("starts at the next quarter hour today, and at 08:00 on a later day", async () => {
+    const item = task();
+    expect(await placeFree(fakeRepo([item]).repo, item.id, at(13, 5), TZ)).toEqual({ ok: true, start: 13 * 60 + 15 });
+    expect(await placeFree(fakeRepo([item]).repo, item.id, new Date("2026-11-01T13:05:00Z"), TZ)).toEqual({ ok: true, start: 8 * 60 });
+  });
+
+  it("works around something that repeats, and not around the item itself", async () => {
+    const standup = timed(new Date("2026-10-05T08:00:00Z"), new Date("2026-10-05T08:30:00Z"), { recurrence: { kind: "series", rule: daily } });
+    const item = timed(at(8, 30), at(9, 30));
+    expect(await placeFree(fakeRepo([standup, item]).repo, item.id, morning, TZ)).toEqual({ ok: true, start: 8 * 60 + 30 });
+  });
+
+  it("says so and writes nothing when the day is full, has passed, or there is no day", async () => {
+    const item = task();
+    const full = fakeRepo([item, timed(at(8), at(22))]);
+    expect(await placeFree(full.repo, item.id, morning, TZ)).toMatchObject({ ok: false, error: "Nothing that long is free for the rest of today." });
+    expect(full.items[0].schedule).toEqual({ kind: "day", on: DAY });
+    expect((await placeFree(fakeRepo([item]).repo, item.id, new Date("2026-11-03T09:00:00Z"), TZ)).ok).toBe(false);
+    const loose = makeItem();
+    expect((await placeFree(fakeRepo([loose]).repo, loose.id, morning, TZ)).ok).toBe(false);
+    expect((await placeFree(fakeRepo([]).repo, "nope", morning, TZ)).ok).toBe(false);
+  });
+});
 
 describe("restoreItems", () => {
   it("brings back what a delete took, subtasks and all, as it was", async () => {

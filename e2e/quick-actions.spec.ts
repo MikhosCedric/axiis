@@ -53,6 +53,36 @@ signedIn.describe("quick actions on a row", () => {
     await expect(rename).toHaveCSS("opacity", "1");
   });
 
+  signedIn("First free time puts a task in the day's first gap, says when, and Undo takes it out again", async ({ page }) => {
+    await openList(page);
+    const plumber = row(page, "Call the plumber");
+    const focus = () => plumber.getByRole("button", { name: /^Call the plumber/ }).focus();
+    // Tomorrow, so the hour the test runs at does not matter.
+    await focus();
+    await page.keyboard.press("p");
+    await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
+    await expect(note(page)).toHaveText(/^Call the plumber is planned for/);
+    const now = new Date();
+    const tomorrow = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1)).toISOString().slice(0, 10);
+    await page.goto(`/day/${tomorrow}?view=list`);
+    await hydrated(page);
+    await expect(plumber).toContainText("18:00 to 18:15");
+
+    await focus();
+    await page.keyboard.press("p");
+    const free = page.getByRole("button", { name: "First free time" });
+    await expect(free).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    await free.click();
+    await expect(note(page)).toHaveText(/^Call the plumber is at .+ now\./);
+    const at = (await note(page).innerText()).match(/is at (.+?) now/)![1];
+    expect(at < "18:00").toBe(true);
+    await expect(plumber).toContainText(`${at} to `);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(plumber).toContainText("18:00 to 18:15");
+  });
+
   signedIn("rename in place with E: Enter saves, Escape keeps the old title, empty keeps it", async ({ page }) => {
     await openList(page);
     const title = list(page).getByRole("button", { name: /^Call the plumber/ });
@@ -410,7 +440,7 @@ signedIn.describe("the popovers and menus", () => {
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(plan.getByRole("button", { name: "Next week" })).toBeFocused();
-    await plan.getByRole("button", { name: "Any time" }).focus();
+    await plan.getByRole("button", { name: "First free time" }).focus();
     await page.keyboard.press("Tab");
     await expect(plan).toBeHidden();
     await expect(title).toBeFocused();

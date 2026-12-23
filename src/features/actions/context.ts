@@ -8,7 +8,7 @@ import type { DeleteResult } from "@/features/detail/commands";
 import type { Scope, TimeOfDay, TypeChoice } from "@/features/detail/model";
 import type { PlanFor } from "@/features/inbox/model";
 import type { ActionResult } from "@/features/today/commands";
-import type { DuesResult, DuplicateResult, TagChoices, TextResult } from "./commands";
+import type { DuesResult, DuplicateResult, FreeTimeResult, TagChoices, TextResult } from "./commands";
 import type { SaveTemplateResult } from "@/features/templates/commands";
 import type { Box, QuickAction, QuickItem } from "./model";
 
@@ -23,6 +23,8 @@ export type QuickActions = {
   unplan: (key: string) => Promise<ActionResult>;
   setTime: (key: string, time: TimeOfDay, scope?: Scope) => Promise<ActionResult>;
   clearTime: (key: string, scope?: Scope) => Promise<ActionResult>;
+  /** Puts it at the first free time on its day, and says when that is. Without it (a harness), First free time is not offered. */
+  placeFree?: (key: string) => Promise<FreeTimeResult>;
   setArea: (key: string, areaId: string | null, scope?: Scope) => Promise<ActionResult>;
   /** Makes an area from the popup's Area menu. Without it, "New area…" is not offered. */
   addArea?: (name: string, color: string | null) => Promise<AddAreaResult>;

@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-24",
+    title: "First free time",
+    body: "Plan has a new choice for anything on a day: First free time puts it in the first gap between 8:00 and 22:00 that is long enough for its estimate, or for half an hour without one. It says when that is, and Undo puts it back.",
+  },
+  {
+    date: "2026-12-24",
     title: "Lists with less in them",
     body: "The day's list no longer writes Inbox beside every waiting row. On a phone, Due, Lists and Done have more air, the handle that reorders a checklist is at the end of its row, and a note is swiped or held like any other row.",
   },
