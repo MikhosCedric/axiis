@@ -2,14 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-export type SettingsPart = { id: string; name: string };
-
 /**
- * The page's sections as links. On a phone and a tablet a quiet row under the heading; from 1180px a list that
+ * The page's sections as links. On a tablet a quiet row under the heading (a phone has its own list, settings-frame.tsx); from 1180px a list that
  * stays beside the page and marks the section being read. The mark follows scrolling, so it is a plain
  * `aria-current`, never focus; a link click still moves focus to the section with the browser's own jump.
  */
-export function SectionIndex({ parts }: { parts: readonly SettingsPart[] }) {
+export function SectionIndex({ parts }: { parts: readonly { id: string; name: string }[] }) {
   const [current, setCurrent] = useState<string | null>(null);
   const ids = parts.map((p) => p.id).join(" ");
 
@@ -47,9 +45,9 @@ export function SectionIndex({ parts }: { parts: readonly SettingsPart[] }) {
   return (
     <nav
       aria-label="Settings sections"
-      className="mt-6 max-rail:mt-2 min-[1180px]:sticky min-[1180px]:top-8 min-[1180px]:mt-10 min-[1180px]:self-start"
+      className="mt-6 max-rail:hidden min-[1180px]:sticky min-[1180px]:top-8 min-[1180px]:mt-10 min-[1180px]:self-start"
     >
-      <ul className="-mx-2 flex flex-wrap gap-x-1 max-rail:-mx-4 max-rail:flex-nowrap max-rail:overflow-x-auto max-rail:px-2 max-rail:whitespace-nowrap max-rail:[scrollbar-width:none] max-rail:[mask-image:linear-gradient(to_right,#000_calc(100%-40px),transparent)] max-rail:border-0 border-y border-rule-soft py-1 min-[1180px]:mx-0 min-[1180px]:grid min-[1180px]:gap-px min-[1180px]:border-0 min-[1180px]:py-0">
+      <ul className="-mx-2 flex flex-wrap gap-x-1 border-y border-rule-soft py-1 min-[1180px]:mx-0 min-[1180px]:grid min-[1180px]:gap-px min-[1180px]:border-0 min-[1180px]:py-0">
         {parts.map((part) => {
           const here = current === part.id;
           return (

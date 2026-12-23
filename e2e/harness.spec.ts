@@ -414,15 +414,13 @@ test.describe("settings layout", () => {
     });
   }
 
-  test("at 375px the index is a row above the stacked sections, with no sideways scroll", async ({ page }) => {
+  test("at 375px it is a list of its parts, with no sideways scroll", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/dev/settings");
-    const index = page.getByRole("navigation", { name: "Settings sections" });
-    await expect(index).toBeVisible();
-    const row = (await index.boundingBox())!;
-    const areas = (await page.getByRole("region", { name: "Areas" }).boundingBox())!;
-    expect(row.y + row.height).toBeLessThan(areas.y);
-    await expect(page.getByRole("region", { name: "Display" })).toBeAttached();
+    await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
+    const list = page.getByRole("navigation", { name: "Settings", exact: true });
+    await expect(list.getByRole("link")).toHaveText([/^Areas/, /^Tags/, "Display", "Calendar feed", "Your data and help"]);
+    await expect(page.getByRole("region", { name: "Display" })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 });
@@ -453,7 +451,7 @@ test("settings: Theme sits beside Density under Display, is kept on reload, and 
 
 test("settings: a long area name that does not fit ends in an ellipsis and keeps the whole name as its title", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/dev/settings");
+  await page.goto("/dev/settings?part=areas");
   const name = "A longer area name that runs to forty";
   const field = page.getByRole("region", { name: "Areas" }).getByRole("textbox", { name: `Rename ${name}`, exact: true });
 

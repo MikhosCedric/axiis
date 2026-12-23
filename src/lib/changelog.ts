@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-24",
+    title: "Settings, one part at a time on a phone",
+    body: "Settings opens as a short list on a phone, and each part opens on its own from it at once. Choices such as the theme and the time format use the same sliding switch as the rest of the app, on every size of screen.",
+  },
+  {
     date: "2026-12-23",
     title: "A new front page",
     body: "The front page shows Axiis as it is now, with a phone you can try: choose a day, tick a row. What it does is a short list in four groups, and Help has a part on using it on a phone.",

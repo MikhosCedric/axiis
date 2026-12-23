@@ -224,6 +224,9 @@
    */
   --animate-panel-in: panel-in var(--dur-travel) var(--ease-axiis) both;
   --animate-panel-rise: panel-rise var(--dur-travel) var(--ease-axiis) both;
+  /* One level down in Settings on a phone, and back up: a short slide the way the move goes. */
+  --animate-push-in: push-in var(--dur-travel) var(--ease-axiis) both;
+  --animate-push-out: push-out var(--dur-travel) var(--ease-axiis) both;
   --animate-sheet-rise: sheet-rise var(--dur-sheet) var(--ease-sheet) both;
 
   /* A popover or menu arriving: a 4px rise, a 3% scale from its anchor and a fade, on the house curve. */
@@ -256,6 +259,18 @@
   @keyframes panel-in {
     from {
       transform: translateX(16px);
+    }
+  }
+
+  @keyframes push-in {
+    from {
+      transform: translateX(28px);
+    }
+  }
+
+  @keyframes push-out {
+    from {
+      transform: translateX(-28px);
     }
   }
 
@@ -731,6 +746,18 @@
   box-shadow:
     0 1px 3px light-dark(rgb(14 12 10 / 0.16), rgb(0 0 0 / 0.5)),
     0 0 0 0.5px light-dark(rgb(14 12 10 / 0.08), rgb(236 235 230 / 0.14));
+}
+
+/* On a phone the part's name is the page's own title (settings-frame.tsx), so the one over the part is only read out. */
+@media (max-width: 759.98px) {
+  [data-settings-part] > :first-child h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /*

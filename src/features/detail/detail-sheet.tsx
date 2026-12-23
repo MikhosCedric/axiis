@@ -1,5 +1,6 @@
 "use client";
 
+import { partHref } from "@/features/account/settings-part";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
@@ -290,7 +291,7 @@ export function DetailSheet({
           },
         ]
       : []),
-    { id: "manage", label: "Manage areas", icon: <ManageIcon />, run: () => router.push("/settings#areas") },
+    { id: "manage", label: "Manage areas", icon: <ManageIcon />, run: () => router.push(partHref("areas")) },
   ];
   const showDue = view.due.editable ? view.due.on !== null || dueOpen : view.due.on !== null;
   // A series or an occurrence for all of them is moved by its First day, so the day is not shown twice.
