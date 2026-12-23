@@ -21,6 +21,8 @@ export const CHANGELOG: readonly ChangelogEntry[] = [
     date: "2026-12-24",
     title: "Lists with less in them",
     body: "The day's list no longer writes Inbox beside every waiting row. On a phone, Due, Lists and Done have more air, the handle that reorders a checklist is at the end of its row, and a note is swiped or held like any other row.",
+    title: "No blank bar at the top of a phone",
+    body: "Going to another page by a tap left an empty bar above its title, with only the search icon in it, until the app was opened again. Pages now start at the top every time.",
   },
   {
     date: "2026-12-24",
