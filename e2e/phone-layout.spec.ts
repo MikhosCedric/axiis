@@ -25,7 +25,7 @@ signedIn("Create opens the capture card over any page, takes a line, and gets ou
     expect(await page.evaluate(() => window.scrollY)).toBe(at);
     const title = `Carded ${Date.now()}`;
     await page.keyboard.type(`${title} due friday`);
-    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await page.getByRole("button", { name: "Add item", exact: true }).click();
     await expect(page.locator("#capture")).toHaveValue("");
     // The next thought can follow at once.
     await expect(page.locator("#capture")).toBeFocused();

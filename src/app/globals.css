@@ -332,10 +332,9 @@
 /*
  * The head of every signed-in page (page-header.tsx): a grid of named slots, so nothing is ever
  * placed by chance. title (the heading), sum (summary and filter), nav (Today and the steps),
- * ctl (the page's controls, the Guide last), cap (capture with its status line in its own space).
+ * ctl (the page's controls, the Guide last), cap (the page's status line, or a first day's capture).
  * Calendar pages (`data-bar`) answer to the `page` container: one column on a phone; the steps
- * and controls on one row under the title; then title, steps and controls on one row with capture
- * under; then, with room to spare (`data-inline`), capture sits between the title and the steps.
+ * and controls on one row under the title; then title, steps and controls on one row.
  */
 @utility page-header {
   display: grid;
@@ -385,8 +384,12 @@
   & > [data-slot="cap"] {
     grid-area: cap;
     min-width: 0;
-    margin-top: 1rem;
+    /* A line of news under the summary, or a first day's field. */
+    margin-top: 0.25rem;
     max-width: 44rem;
+    &:has(form) {
+      margin-top: 1rem;
+    }
   }
 
   &[data-bar] {
@@ -464,19 +467,6 @@
     }
   }
 
-  @container page (width >= 90rem) {
-    &[data-inline] {
-      grid-template-columns: minmax(18rem, 1fr) minmax(22rem, 30rem) auto auto;
-      grid-template-areas:
-        "title cap nav ctl"
-        "sum cap nav ctl";
-      padding-bottom: 1.5rem;
-      & > [data-slot="cap"] {
-        margin-top: 0;
-        align-self: center;
-      }
-    }
-  }
 }
 
 /* A text control inside a row: under a coarse pointer its hit area reaches 44px tall without moving the text. */
@@ -782,6 +772,27 @@
 
 .composer[data-open] {
   pointer-events: auto;
+}
+
+/* With room beside it the card needs no scrim: the page stays live, and a press on it closes the card and still lands. */
+@media (min-width: 760px) {
+  .composer[data-open] {
+    pointer-events: none;
+  }
+
+  .composer[data-open] .composer-card {
+    pointer-events: auto;
+  }
+
+  .composer-scrim {
+    display: none;
+  }
+
+  .composer-card {
+    top: 72px;
+    width: min(560px, calc(100vw - 48px));
+    margin-inline: auto;
+  }
 }
 
 .composer[data-open] .composer-scrim {

@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "More room for your day on a computer",
+    body: "The capture field no longer takes a row at the top of every page. Create, or C, opens it as a card over the page you are on, and a click anywhere else puts it away. A first day still starts with the field in the page.",
+  },
+  {
+    date: "2026-12-23",
     title: "Fewer buttons on a phone",
     body: "Rows in the Inbox, Due, Lists, Done and the Day's list no longer carry a menu button on a phone: swipe a row, or press and hold it for everything else. Areas in Settings, a new goal and Search show less until you need it.",
   },

@@ -129,7 +129,7 @@ export function ListsView({
             })}
           </ul>
         ) : (
-          <p className="mt-2 max-w-[52ch] text-ink-2">Name a checklist above and its lines go in beside it.</p>
+          <p className="mt-2 max-w-[52ch] text-ink-2">Create names a checklist, then its lines go in beside it.</p>
         )}
         {movable && <ReorderHint id={order.hintId} said={order.said} />}
         <p role="status" className="mt-2 text-[13px] text-ink-2 empty:hidden">

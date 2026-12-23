@@ -391,9 +391,11 @@ signedIn.describe("the popovers and menus", () => {
     await page.keyboard.press("p");
     const plan = page.getByRole("dialog", { name: "Plan Call the plumber" });
     await expect(plan).toBeVisible();
-    await page.getByRole("textbox", { name: /Capture/ }).click();
+    const create = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: /^Create/ });
+    await create.click();
     await expect(plan).toBeHidden();
-    await expect(page.getByRole("textbox", { name: /Capture/ })).toBeFocused();
+    // Create hands focus on to the card's field.
+    await expect(page.getByRole("textbox", { name: "Capture anything" })).toBeFocused();
   });
 
   signedIn("Tab past the last control closes it and goes back to the row; arrows move between its choices", async ({ page }) => {

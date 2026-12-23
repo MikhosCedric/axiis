@@ -91,12 +91,15 @@ export function NewAreaForm({
 export function AreaColorForm({
   name,
   color,
+  onPick,
   save,
   onMessage,
   onDone,
 }: {
   name: string;
   color: AreaColor | null;
+  /** The colour to draw now: the pick at once, and the one before it again if the save fails. Called outside the save's transition, which would hold it back until the save is over. */
+  onPick?: (color: AreaColor | null) => void;
   save: (color: AreaColor | null) => Promise<ActionResult>;
   onMessage: (message: string) => void;
   onDone: () => void;
@@ -114,11 +117,13 @@ export function AreaColorForm({
   function pick(next: AreaColor | null) {
     const before = shown;
     setShown(next);
+    onPick?.(next);
     start(async () => {
       const result = await reach(save(next));
       if (result.ok) onMessage(next === null ? `${name} has no colour now.` : `${name} is ${areaColorLabel(next)} now.`);
       else {
         setShown(before);
+        onPick?.(before);
         onMessage(result.error);
       }
     });

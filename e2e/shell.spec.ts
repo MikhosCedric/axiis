@@ -50,7 +50,7 @@ test.describe("the rail", () => {
     for (const name of ["Work", "Home", "Health"]) await expect(rail.getByRole("checkbox", { name: new RegExp(`^${name}`) })).toBeChecked();
     await expect(rail.getByRole("link", { name: "Search" })).toHaveCount(0);
 
-    // Create comes first and shows its key; like C, it goes to the page's capture field (the palette captures where a page has none).
+    // Create comes first and shows its key; like C, it brings in the capture card.
     const create = rail.getByRole("button", { name: /^Create/ });
     await expect(create).toHaveAttribute("aria-keyshortcuts", "c");
     await create.click();

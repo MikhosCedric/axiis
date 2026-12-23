@@ -72,5 +72,5 @@ Match Google Calendar unless `PRODUCT.md` forbids it.
 
 - **On a phone the switch is in the header, not the bottom bar.** Day, Week, Month and Year are one segmented control in the header (`PhoneSpans` in `nav-rail.tsx`); the bottom bar has one Calendar tab, which opens the span last used, and the More sheet no longer lists Month and Year. It is still the only switch on the screen. This replaces the Year's "not on the phone bar" note above.
 - **The page's own bar stays in sight.** Under the header, `CalendarBar` is a sticky bar (`phone-bar`): the date, Today when the page is elsewhere, and the steps. On the Day a strip of the week (`week-strip.tsx`) stands in for the steps, and the one page control is the list button.
-- **Create is a card.** On a phone the capture field is a card at the top of the screen (`composer`), brought in by Create, and is on every page. A first day keeps its field in the page.
+- **Create is a card.** The capture field is a card near the top of the screen (`composer`), brought in by Create or C, and is on every page. First on a phone, then the same day on every width: the field stood under a Create button that only focused it. A first day keeps its field in the page.
 - **Focus is for wider screens.** Its button had no room in the phone's bar, and a phone shows one column with little beside it to dim.

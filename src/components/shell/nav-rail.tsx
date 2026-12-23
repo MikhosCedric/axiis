@@ -44,7 +44,6 @@ import {
 } from "./icons";
 import { WarmLink } from "@/components/warm-link";
 import { CaptureField } from "@/features/today/capture-field";
-import { useNarrow } from "@/lib/use-narrow";
 import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
 import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
@@ -182,6 +181,7 @@ export function NavRail({
       <PhoneHeader pathname={pathname} today={today} />
       <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
       <PhoneCreate pathname={pathname} />
+      {!OWN_CAPTURE.test(pathname) && <CaptureField />}
       <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
     </>
   );
@@ -537,20 +537,17 @@ function useCreate(): () => void {
   };
 }
 
-/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
-/** Pages with a capture of their own. On a phone the rest get the app's, so Create does one thing everywhere. */
-const OWN_CAPTURE = /^\/(today|day\/|week|month|inbox|lists)/;
+/** Pages with a capture of their own (the browser-test pages bring theirs). The rest get the app's, so Create does one thing everywhere. */
+const OWN_CAPTURE = /^\/(dev\/|today|day\/|week|month|inbox|lists)/;
 
+/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
 const NO_CREATE = /^\/(notes\/|settings|timetable)/;
 
 /** The phone's Create: a round button in reach of the thumb, at the end of the dock, so it never lies on the page's own words. */
 function PhoneCreate({ pathname }: { pathname: string }) {
   const create = useCreate();
-  const narrow = useNarrow();
   if (NO_CREATE.test(pathname)) return null;
   return (
-    <>
-    {narrow && !OWN_CAPTURE.test(pathname) && <CaptureField />}
     <button
       type="button"
       onClick={create}
@@ -561,7 +558,6 @@ function PhoneCreate({ pathname }: { pathname: string }) {
         <path d="M8 3v10M3 8h10" />
       </svg>
     </button>
-    </>
   );
 }
 

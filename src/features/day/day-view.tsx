@@ -328,8 +328,8 @@ function DayPage({
         heading={<CalendarBar span="day" date={date} today={today} mode={mode} titleId="day-title" phoneControl={phoneControl} />}
         controls={controls}
         bar
-        inline={!firstDay}
-        capture={<CaptureField inline={!firstDay} captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
+       
+        capture={<CaptureField captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
         {load && (
