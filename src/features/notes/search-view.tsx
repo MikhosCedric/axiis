@@ -46,10 +46,12 @@ export function SearchView({
             maxLength={QUERY_MAX}
             autoComplete="off"
             placeholder="Tasks, notes, checklists"
+            enterKeyHint="search"
             className="w-full rounded-[14px] border border-field bg-sheet py-2.5 pr-3 pl-9 text-ink"
           />
         </div>
-        <button type="submit" className="rounded-full bg-ink px-4 font-medium text-paper hover:opacity-90">
+        {/* A phone's keyboard has its own Search key. */}
+        <button type="submit" className="rounded-full bg-ink px-4 font-medium text-paper hover:opacity-90 max-rail:not-focus:sr-only">
           Search
         </button>
       </form>

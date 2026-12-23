@@ -84,6 +84,8 @@ export function AreasSection({
   const prefix = useId();
   const refocus = useRef<{ id: AreaId; direction: MoveDirection } | null>(null);
   const [picking, setPicking] = useState<AreaId | null>(null);
+  // On a phone a row is its name and colour; its other buttons come out under it when asked for, one row at a time.
+  const [managing, setManaging] = useState<AreaId | null>(null);
   // Arrow keys through the palette choose a colour per press; only the last of a run needs to reach the server.
   const saveColor = useLatestSave((id: string, color: AreaColor | null) => actions.color(id, color));
   const moveButtonId = (id: AreaId, direction: MoveDirection) => `${prefix}-${direction}-${id}`;
@@ -161,22 +163,40 @@ export function AreasSection({
           {shown.map((area, index) => (
             <li
               key={area.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1 rail:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
               <AreaName
                 area={area}
                 onSave={(name) => run({ kind: "rename", id: area.id, name }, () => actions.rename(area.id, name))}
                 onError={setError}
               />
-              <span className="group/actions flex items-center">
+              <span className="flex items-center">
                 <SwatchButton
                   name={area.name}
                   color={area.color}
                   open={picking === area.id}
                   controls={`${prefix}-colors-${area.id}`}
                   onToggle={() => setPicking((open) => (open === area.id ? null : area.id))}
-                  className="group-has-[[role=group]]/actions:hidden"
                 />
+                <button
+                  type="button"
+                  aria-label={`More for ${area.name}`}
+                  aria-expanded={managing === area.id}
+                  aria-controls={`${prefix}-manage-${area.id}`}
+                  onClick={() => setManaging((open) => (open === area.id ? null : area.id))}
+                  className={`${iconButton} rail:hidden`}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width={16} height={16} fill="currentColor">
+                    <circle cx="3" cy="8" r="1.4" />
+                    <circle cx="8" cy="8" r="1.4" />
+                    <circle cx="13" cy="8" r="1.4" />
+                  </svg>
+                </button>
+              </span>
+              <span
+                id={`${prefix}-manage-${area.id}`}
+                className={`group/actions flex items-center max-rail:order-last max-rail:col-span-full max-rail:justify-end ${managing === area.id ? "motion-safe:max-rail:animate-pop-in" : "max-rail:hidden"}`}
+              >
                 {(["up", "down"] as const).map((direction) => {
                   const atEnd = direction === "up" ? index === 0 : index === shown.length - 1;
                   return (

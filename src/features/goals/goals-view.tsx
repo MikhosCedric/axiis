@@ -76,6 +76,8 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   const [areaId, setAreaId] = useState("");
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  // One quiet line until it is wanted; then the date, the area and Add. It stays open, so nothing closes under a tap.
+  const [open, setOpen] = useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,9 +104,9 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 grid gap-3" aria-label="Add a goal">
+    <form onSubmit={submit} className="mt-4 grid max-w-[560px] gap-3" aria-label="Add a goal" onFocus={() => setOpen(true)}>
       <div className="grid gap-1">
-        <label htmlFor={titleId} className="text-[13px] font-medium text-ink-2">
+        <label htmlFor={titleId} className="sr-only">
           New goal
         </label>
         <input
@@ -113,12 +115,12 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={GOAL_TITLE_MAX}
-          placeholder="Finish the thesis, run a 10k"
+          placeholder="New goal, like finish the thesis"
           autoComplete="off"
-          className={field}
+          className="w-full rounded-xl border border-rule bg-sheet px-3.5 py-2.5 text-ink shadow-raise"
         />
       </div>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3 max-rail:gap-x-2">
+      <div hidden={!open} className="flex flex-wrap items-end gap-x-4 gap-y-3 max-rail:gap-x-2 motion-safe:animate-pop-in [&[hidden]]:hidden">
         <div className="grid gap-1 max-rail:min-w-32 max-rail:flex-1">
           <label htmlFor={dateId} className="text-[13px] font-medium text-ink-2">
             Aiming for <span className="font-normal text-ink-3">(optional)</span>

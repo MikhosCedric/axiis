@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Fewer buttons on a phone",
+    body: "Rows in the Inbox, Due, Lists, Done and the Day's list no longer carry a menu button on a phone: swipe a row, or press and hold it for everything else. Areas in Settings, a new goal and Search show less until you need it.",
+  },
+  {
+    date: "2026-12-23",
     title: "A calendar header made for a phone",
     body: "On a phone, Day, Week, Month and Year sit in one switch at the top, and the date stays in sight while the hours scroll. The Day has its week under the date: tap a day to go to it, or swipe the row for another week. The bottom bar is now Calendar, Inbox, Due, Notes and More.",
   },
