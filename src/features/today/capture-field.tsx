@@ -444,7 +444,7 @@ export function CaptureField({
       {screenStatus && <div className="text-[13px] rail:h-5">{screenStatus}</div>}
       {awake
         ? createPortal(
-            <div className="composer" data-open={open || undefined}>
+            <div role="region" aria-label="Create" className="composer" data-open={open || undefined}>
               <div aria-hidden="true" className="composer-scrim" onClick={close} />
               {form}
             </div>,

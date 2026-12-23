@@ -245,8 +245,19 @@ export function CalendarGrid({
         set = window.scrollY;
       };
       put();
+      // Reached from another page, the router then sends the window to its top, in this same commit: take it back
+      // before anything is drawn, or the day opens on its first hour from there and on now from a fresh load.
+      let gone = false;
+      queueMicrotask(() => {
+        if (gone) return;
+        set = -1;
+        put();
+      });
       const timers = [150, 450, 1000].map((ms) => window.setTimeout(put, ms));
-      return () => timers.forEach(window.clearTimeout);
+      return () => {
+        gone = true;
+        timers.forEach(window.clearTimeout);
+      };
     }
     // As on a phone, 8px short of that minute, so its hour label (centred on its line) is not cut in half by the head.
     el.scrollTop = top > 0 ? top - 8 : 0;

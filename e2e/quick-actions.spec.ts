@@ -441,14 +441,20 @@ signedIn.describe("the popovers and menus", () => {
 signedIn.describe("quick actions under a coarse pointer", () => {
   signedIn.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
 
-  signedIn("keep one 44px More button per row, whose menu holds every action", async ({ page }) => {
+  signedIn("draw no buttons on a row: a held press opens the menu with every action, and a screen reader keeps More", async ({ page }) => {
     await openList(page);
+    await page.locator("html[data-gestures]").waitFor({ state: "attached" });
     const plumber = row(page, "Call the plumber");
     await expect(plumber.getByRole("button", { name: "Rename Call the plumber" })).toBeHidden();
     const more = plumber.getByRole("button", { name: "More Call the plumber" });
-    await expect(more).toBeVisible();
-    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await more.click();
+    // Named for assistive tech, but it takes no room.
+    await expect(more).toHaveCount(1);
+    expect((await plumber.locator("[data-quick-cluster]").boundingBox())!.width).toBeLessThanOrEqual(1);
+    const title = (await plumber.getByRole("button", { name: /^Call the plumber/ }).boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: title.x + 20, y: title.y + title.height / 2 }] });
+    await page.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const menu = page.getByRole("menu", { name: "Actions for Call the plumber" });
     await expect(menu.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
     await menu.getByRole("menuitem", { name: /^Delete/ }).click();
