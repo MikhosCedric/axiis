@@ -28,7 +28,6 @@ import { CAPTURE_PARAM, readPrefill } from "./capture-prefill";
 import { TITLE_MAX } from "./model";
 import { useQueueCapture } from "@/components/shell/outbox";
 import { reach, UNREACHABLE } from "@/lib/reach";
-import { useNarrow } from "@/lib/use-narrow";
 import { pickTemplate, templateCommand } from "@/domain/template-name";
 import { insertTemplateAction } from "@/features/templates/actions";
 import { useTemplates } from "@/features/templates/context";
@@ -102,9 +101,10 @@ const OFFER_BUTTON =
 const noChange = () => () => {};
 
 /**
- * Where everything is typed in. On a wide screen it is a field at the head of the page. On a phone it takes no room there:
- * it is a card that waits out of sight at the top of the screen and comes in, over a scrim, when Create gives it focus
- * (`composer` in globals.css). It is at the top because a keyboard covers the foot. A first day keeps the field in the page.
+ * Where everything is typed in. It takes no room in the page: it is a card that waits out of sight near the top of the
+ * screen and comes in when Create, or C, gives it focus (`composer` in globals.css). On a phone it lies over a scrim, at the
+ * very top because a keyboard covers the foot; on a wider screen the page behind stays live, and a press on it closes the
+ * card and still lands. A first day keeps the field in the page, where it leads.
  */
 export function CaptureField({
   captureAction,
@@ -114,7 +114,6 @@ export function CaptureField({
   plans = true,
   firstDay = false,
   screenStatus,
-  inline = false,
   viewedDay,
 }: {
   // Some screens still type their capture as a plain ActionResult; the server sends the full CaptureResult.
@@ -133,8 +132,6 @@ export function CaptureField({
    * page reserves one line of room for news under the field, not two.
    */
   screenStatus?: ReactNode;
-  /** In a calendar view's one-row head (wide): fill the room, and lay the status under the field without taking row height. */
-  inline?: boolean;
   /**
    * The day the page shows (a Day page). A time with no day lands on it rather than today, and the preview
    * says so; "today", "tomorrow" and dates keep their meaning. It is sent with the line and kept with it offline.
@@ -179,9 +176,8 @@ export function CaptureField({
   const example = useExample(firstDay);
   const pathname = usePathname();
   const queue = useQueueCapture();
-  const narrow = useNarrow();
   const awake = useSyncExternalStore(noChange, () => true, () => false);
-  const composer = narrow && !firstDay;
+  const composer = !firstDay;
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(pathname);
   if (on !== pathname) {
@@ -194,6 +190,23 @@ export function CaptureField({
     setStatus(null);
     input.current?.blur();
   }
+
+  // On a wide screen nothing covers the page, so a press beside the card, or Tab out of it, is what puts it away.
+  useEffect(() => {
+    if (!composer || !open) return;
+    const outside = (e: Event) => {
+      // A phone's scrim closes the card on the whole tap, or the end of it would press what is under.
+      if (!(e.target instanceof Element) || e.target.closest(".composer")) return;
+      setOpen(false);
+      setStatus(null);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [composer, open]);
 
   useEffect(() => () => unmark.current(), []);
 
@@ -306,7 +319,7 @@ export function CaptureField({
     <form
       onSubmit={submit}
       autoComplete="off"
-      className={composer ? (awake ? "composer-card" : "hidden") : `max-w-[440px] ${inline ? "@min-[90rem]/page:relative @min-[90rem]/page:max-w-none" : ""}`}
+      className={composer ? (awake ? "composer-card" : "hidden") : "max-w-[440px]"}
     >
       <label htmlFor="capture" className="sr-only">
         {label}
@@ -368,14 +381,16 @@ export function CaptureField({
             </svg>
           </button>
         )}
-        <kbd
-          aria-hidden="true"
-          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
-        >
-          C
-        </kbd>
+        {!composer && (
+          <kbd
+            aria-hidden="true"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
+          >
+            C
+          </kbd>
+        )}
       </div>
-      <div className={`mt-1.5 ${inline ? "@min-[90rem]/page:absolute @min-[90rem]/page:inset-x-0 @min-[90rem]/page:top-full @min-[90rem]/page:z-[1] @min-[90rem]/page:mt-0" : ""}`}>
+      <div className="mt-1.5">
         <div className="min-h-6 min-w-0 pt-0.5 text-[13px] max-rail:min-h-5">
           {/* While the line reads as a plan, the preview takes the status line's place; the status stays for screen readers. */}
           <p id="capture-status" role="status" className={preview || pasted ? "sr-only" : status?.error ? "font-medium text-ink" : "text-ink-2"}>
@@ -426,7 +441,7 @@ export function CaptureField({
   if (!composer) return form;
   return (
     <>
-      {screenStatus && <div className="text-[13px]">{screenStatus}</div>}
+      {screenStatus && <div className="text-[13px] rail:h-5">{screenStatus}</div>}
       {awake
         ? createPortal(
             <div className="composer" data-open={open || undefined}>

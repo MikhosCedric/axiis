@@ -400,7 +400,6 @@ export function MonthView({
       <div data-month-page="" className="@container/page mx-auto w-full min-w-0 max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4">
         <PageHeader
           bar
-          inline
           heading={
             <Fragment key="nav">
               {nav ?? (
@@ -413,7 +412,6 @@ export function MonthView({
           controls={<GuideButton topics={MONTH_GUIDE} />}
           capture={
             <CaptureField
-              inline
               captureAction={(title: string) => captureOnAction(title, active)}
               // The line lands on the active day, so the preview names it.
               viewedDay={active}

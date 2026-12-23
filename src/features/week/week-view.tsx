@@ -107,7 +107,6 @@ function WeekPage({
       <TitleBar heading="week-title">{formatWeekHeading(narrow ? narrowDays(from) : days)}</TitleBar>
       <PageHeader
         bar
-        inline
         heading={<CalendarBar span="week" date={days[0]} from={from} today={today} titleId="week-title" />}
         controls={
           <>
@@ -117,7 +116,7 @@ function WeekPage({
             <GuideButton topics={WEEK_GUIDE} />
           </>
         }
-        capture={<CaptureField inline captureAction={capture} screenStatus={ctx.status} />}
+        capture={<CaptureField captureAction={capture} screenStatus={ctx.status} />}
       >
         <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" title={summary}>
           {summary}

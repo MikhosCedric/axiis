@@ -32,17 +32,11 @@ export function SkeletonFrame({ title = "w-40", width, calendar, children }: { t
   );
 }
 
-/** Where a page opens on the capture field: a field-sized outline, so the field lands where it was drawn. A phone has none. */
-export function CaptureBone() {
-  return <div className="mt-6 h-[42px] max-w-[440px] rounded-lg border border-rule-soft max-rail:hidden" />;
-}
-
 /** Shown while a list-shaped page loads: a heading, a summary line and a card of rows, as the list pages draw theirs. */
-export function PageSkeleton({ capture = false, width = "max-w-[880px]" }: { capture?: boolean; width?: string }) {
+export function PageSkeleton({ width = "max-w-[880px]" }: { width?: string }) {
   return (
     <SkeletonFrame width={width}>
-      {capture && <CaptureBone />}
-      <div className={`surface px-3 max-rail:mt-4 ${capture ? "mt-9" : "mt-8"}`}>
+      <div className="surface mt-8 px-3 max-rail:mt-4">
         {[0, 1, 2, 3, 4].map((i) => (
           <div key={i} className="flex h-12 items-center gap-3 border-b border-rule-soft last:border-b-0">
             <Bone className="size-5 rounded-full!" />
@@ -62,7 +56,7 @@ export function GridBone({ days }: { days: number }) {
   const columns = Array.from({ length: days }, (_, i) => i);
   const tracks = { gridTemplateColumns: `var(--gutter) repeat(${days}, minmax(0, 1fr))` };
   return (
-    <div className="surface mt-10 max-rail:-mx-4 max-rail:mt-4 max-rail:rounded-none max-rail:border-x-0 overflow-clip [--gutter:44px] rail:[--gutter:56px]">
+    <div className="surface mt-7 max-rail:-mx-4 max-rail:mt-4 max-rail:rounded-none max-rail:border-x-0 overflow-clip [--gutter:44px] rail:[--gutter:56px]">
       <div className="grid border-b border-rule" style={tracks}>
         <div />
         {columns.map((i) => (
