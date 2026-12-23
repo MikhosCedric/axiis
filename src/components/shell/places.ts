@@ -18,7 +18,8 @@ export type PlaceId = "today" | "week" | "month" | "year" | "due" | "countdowns"
 /**
  * Every page a person can go to, for the side panel, the phone bar, the palette and the G-then-letter keys.
  * `group` puts a place under a panel heading; Search and Settings have none, because the panel reaches
- * them through its search field and its account menu. `tab` makes it one of the phone's four tabs.
+ * them through its search field and its account menu. `tab` makes it one of the phone's four tabs: the calendar is
+ * one of them, opened at Today, since its spans are switched in the phone's header.
  */
 export type Place = {
   id: PlaceId;
@@ -70,7 +71,7 @@ export const PLACES: readonly Place[] = [
     href: "/week",
     hint: "Seven days side by side",
     group: "Calendar",
-    tab: true,
+    tab: false,
     go: "w",
     also: ["planner"],
     here: under("/week"),
@@ -134,7 +135,7 @@ export const PLACES: readonly Place[] = [
   },
   { id: "lists", label: "Lists", href: LISTS_PATH, hint: "Checklists and how far along each is", group: "Library", tab: false, go: "l", also: ["checklists"], here: at(LISTS_PATH) },
   { id: "goals", label: "Goals", href: GOALS_PATH, hint: "Bigger things, and what feeds them", group: "Library", tab: false, go: "o", also: [], here: under(GOALS_PATH) },
-  { id: "notes", label: "Notes", href: "/notes", hint: "Writing", group: "Library", tab: false, go: "n", also: [], here: under("/notes") },
+  { id: "notes", label: "Notes", href: "/notes", hint: "Writing", group: "Library", tab: true, go: "n", also: [], here: under("/notes") },
   {
     id: "tags",
     label: "Tags",

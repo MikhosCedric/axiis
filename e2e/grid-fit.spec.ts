@@ -201,8 +201,13 @@ test.describe("on a phone", () => {
     expect(own.overflow).toBe("visible");
     expect(own.taller).toBe(false);
     await page.evaluate(() => window.scrollBy(0, 500));
-    await expect.poll(() => page.evaluate(() => document.querySelector<HTMLElement>("[data-head]")!.getBoundingClientRect().top)).toBeGreaterThan(40);
-    expect(await page.evaluate(() => document.querySelector<HTMLElement>("[data-head]")!.getBoundingClientRect().top)).toBeLessThan(140);
+    // Right under the calendar's own bar, which stays too.
+    const under = () =>
+      page.evaluate(() => {
+        const [head, bar] = ["[data-head]", "[data-phone-bar]"].map((pick) => document.querySelector(pick)!.getBoundingClientRect());
+        return bar.top > 0 && Math.abs(head.top - bar.bottom) <= 1;
+      });
+    await expect.poll(under).toBe(true);
   });
 
   test("Next up is one line that opens the card", async ({ page }) => {

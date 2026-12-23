@@ -9,47 +9,116 @@ signedIn.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies([{ name: "axiis-e2e-account", value: "flows", url: baseURL! }]);
 });
 
-signedIn("Create goes to the page's capture field, and opens the palette where there is none", async ({ page }) => {
-  await page.goto("/today");
-  await hydrated(page);
-  const create = page.getByRole("button", { name: "Create", exact: true });
-  await page.waitForTimeout(1100);
-  await page.evaluate(() => window.scrollTo(0, 500));
-  await create.click();
-  const field = page.locator("#capture");
-  await expect(field).toBeFocused();
-  const header = (await page.locator("header.glass").boundingBox())!;
-  await expect.poll(async () => (await field.boundingBox())!.y).toBeGreaterThan(header.y + header.height);
-
-  await page.goto("/due");
-  await hydrated(page);
-  await create.click();
-  await expect(page.getByRole("combobox").first()).toBeFocused();
+signedIn("Create opens the capture card over any page, takes a line, and gets out of the way", async ({ page }) => {
+  for (const path of ["/today", "/due"]) {
+    await page.goto(path);
+    await hydrated(page);
+    await page.waitForTimeout(1100);
+    await page.evaluate(() => window.scrollTo(0, 300));
+    const at = await page.evaluate(() => window.scrollY);
+    const card = page.locator(".composer-card");
+    await expect(card).toHaveCSS("opacity", "0");
+    await page.getByRole("button", { name: "Create", exact: true }).click();
+    await expect(page.locator("#capture")).toBeFocused();
+    await expect(card).toHaveCSS("opacity", "1");
+    // The page stays where it was read.
+    expect(await page.evaluate(() => window.scrollY)).toBe(at);
+    const title = `Carded ${Date.now()}`;
+    await page.keyboard.type(`${title} due friday`);
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(page.locator("#capture")).toHaveValue("");
+    // The next thought can follow at once.
+    await expect(page.locator("#capture")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCSS("opacity", "0");
+    await page.goto("/due");
+    await expect(page.getByText(title).first()).toBeVisible();
+  }
 
   await page.goto("/settings");
   await hydrated(page);
-  await expect(create).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
 });
 
-signedIn("a folded title shows in the header's own line, and search still works", async ({ page }) => {
+signedIn("a tap beside the capture card closes it, and does not press what is under it", async ({ page }) => {
+  await page.goto("/inbox");
+  await hydrated(page);
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  const card = page.locator(".composer-card");
+  await expect(card).toHaveCSS("opacity", "1");
+  await page.touchscreen.tap(190, 400);
+  await expect(card).toHaveCSS("opacity", "0");
+  await expect(page).toHaveURL(/inbox$/);
+});
+
+signedIn("the calendar's date and its switch stay in sight while the hours scroll", async ({ page }) => {
   await page.goto("/today");
   await hydrated(page);
-  const title = page.locator(".title-bar");
   await page.waitForTimeout(1100);
   await page.evaluate(() => window.scrollTo(0, 600));
-  await expect(title).toHaveAttribute("data-folded");
-  const [bar, header] = [(await title.boundingBox())!, (await page.locator("header.glass").boundingBox())!];
-  expect(bar.y).toBe(header.y);
-  expect(bar.y + bar.height).toBeLessThanOrEqual(header.y + header.height);
+  const spans = page.getByRole("navigation", { name: "Calendar view" });
+  await expect(spans.getByRole("link", { name: "Day" })).toBeInViewport();
+  await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+  await expect(page.getByRole("group", { name: "Days of the week" })).toBeInViewport();
+  // The grid's own head sits right under it, with no gap for the hours to show through.
+  const [bar, head] = await page.evaluate(() =>
+    ["[data-phone-bar]", "[data-head]"].map((pick) => document.querySelector(pick)!.getBoundingClientRect().toJSON() as DOMRect),
+  );
+  expect(Math.abs(bar.y + bar.height - head.y)).toBeLessThanOrEqual(1);
   await page.getByRole("button", { name: "Search or go to" }).click();
   await expect(page.getByRole("combobox").first()).toBeVisible();
 });
 
-for (const path of ["/today", "/week", "/month", "/year"]) {
-  signedIn(`${path}: Today and the steps share the title's row`, async ({ page }) => {
+signedIn("the header switches the span and keeps the day, and Calendar returns to the span last used", async ({ page }) => {
+  await page.goto("/day/2026-11-10");
+  await hydrated(page);
+  const spans = page.getByRole("navigation", { name: "Calendar view" });
+  await spans.getByRole("link", { name: "Month" }).click();
+  await expect(page).toHaveURL(/\/month\/2026-11$/);
+  await expect(spans.getByRole("link", { name: "Month" })).toHaveAttribute("aria-current", "page");
+  const dock = page.getByRole("navigation", { name: "Primary" });
+  await dock.getByRole("link", { name: "Inbox" }).click();
+  await expect(page).toHaveURL(/inbox$/);
+  await expect(spans).toHaveCount(0);
+  await dock.getByRole("link", { name: "Calendar" }).click();
+  await expect(page).toHaveURL(/\/month$/);
+});
+
+signedIn("the Day opens on now from another view as it does from a fresh load", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "axiis-e2e-at", value: "15:00", url: baseURL! }]);
+  await page.goto("/today");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  const fresh = await page.evaluate(() => window.scrollY);
+  expect(fresh).toBeGreaterThan(100);
+  await page.goto("/month");
+  await hydrated(page);
+  await page.getByRole("navigation", { name: "Calendar view" }).getByRole("link", { name: "Day" }).click();
+  await expect(page).toHaveURL(/today$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(fresh);
+});
+
+signedIn("the Day's week goes to a day by a tap, and to another week by a swipe", async ({ page }) => {
+  await page.goto("/day/2026-11-10");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  const strip = page.getByRole("group", { name: "Days of the week" });
+  await strip.getByRole("link", { name: "Thursday 12 November" }).click();
+  await expect(page).toHaveURL(/2026-11-12$/);
+  await expect(strip.getByRole("link", { name: "Thursday 12 November" })).toHaveAttribute("aria-current", "date");
+  await page.waitForTimeout(700);
+  await strip.evaluate((el) => el.scrollTo({ left: el.clientWidth * 2, behavior: "smooth" }));
+  await expect(page).toHaveURL(/2026-11-19$/);
+  // Back on its middle week, ready for the next swipe.
+  await expect.poll(() => strip.evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(1);
+  await expect(strip.getByRole("link", { name: "Thursday 19 November" })).toBeInViewport();
+});
+
+for (const path of ["/week", "/month", "/year"]) {
+  signedIn(`${path}: the steps share the title's row`, async ({ page }) => {
     await page.goto(path);
     await hydrated(page);
-    // Both in one reading: today scrolls itself to the hour soon after it opens.
+    // Both in one reading: a page can scroll itself soon after it opens.
     const [title, steps] = await page.evaluate(
       (picks) => picks.map((pick) => document.querySelector(pick)!.getBoundingClientRect().toJSON() as DOMRect),
       ["h1", "[data-calendar-bar]"],
@@ -108,14 +177,14 @@ signedIn("a pull closes the More sheet, a short one lets it settle back, and it 
   await expect(sheet).toBeVisible();
   const top = (await sheet.boundingBox())!.y;
 
-  const short = await pull(page, sheet.getByRole("link", { name: "Notes" }), 60);
+  const short = await pull(page, sheet.getByRole("link", { name: "Goals" }), 60);
   expect((await sheet.boundingBox())!.y).toBeCloseTo(top + 60, 0);
   await short.lift();
   await expect.poll(async () => Math.round((await sheet.boundingBox())!.y)).toBe(Math.round(top));
   // The finger moved, so what it started on is not opened.
   await expect(page).toHaveURL(/inbox$/);
 
-  await (await pull(page, sheet.getByRole("link", { name: "Notes" }), 260)).lift();
+  await (await pull(page, sheet.getByRole("link", { name: "Goals" }), 260)).lift();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/inbox$/);
   await more.click();
@@ -139,7 +208,7 @@ signedIn("the tab of the page on screen goes back to its top", async ({ page }) 
   await page.waitForTimeout(1100);
   await page.evaluate(() => window.scrollTo(0, 400));
   const url = page.url();
-  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Week" }).click();
+  await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Calendar" }).click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   expect(page.url()).toBe(url);
 });
@@ -246,6 +315,7 @@ signedIn("the tabs are ready before they are tapped, and again after a change", 
   const title = `Ready tab ${Date.now()}`;
   await page.locator("#capture").fill(`${title} due friday`);
   await page.keyboard.press("Enter");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: new RegExp(title) }).first()).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.waitForTimeout(1500);

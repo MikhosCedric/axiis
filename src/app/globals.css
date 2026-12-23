@@ -369,7 +369,7 @@
     /* On a phone the 44px Guide button is taller than the title: share its centre, not its top. */
     align-self: center;
   }
-  & > [data-slot="nav"] {
+  & [data-slot="nav"] {
     grid-area: nav;
     margin-top: 0.75rem;
   }
@@ -412,7 +412,7 @@
       & > [data-slot="ctl"] {
         margin-top: 0;
       }
-      & > [data-slot="nav"] {
+      & [data-slot="nav"] {
         margin-top: 0;
         align-self: center;
       }
@@ -743,6 +743,74 @@
     0 0 0 0.5px light-dark(rgb(14 12 10 / 0.08), rgb(236 235 230 / 0.14));
 }
 
+/*
+ * A phone's Create (capture-field.tsx): a card at the top of the screen, clear of the keyboard. Out of sight it still takes
+ * focus, which is what brings it in, so the keyboard comes up in the same tap.
+ */
+.composer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.composer-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(8 7 10 / 0.36);
+  opacity: 0;
+  touch-action: none;
+  transition: opacity var(--dur-settle) var(--ease-exit);
+}
+
+.composer-card {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 8px);
+  right: 8px;
+  left: 8px;
+  padding: 6px 14px 12px;
+  border-radius: 22px;
+  border: 0.5px solid var(--rule);
+  background: var(--sheet);
+  box-shadow: var(--float);
+  opacity: 0;
+  transform: translateY(-16px) scale(0.97);
+  transition:
+    opacity var(--dur-quick) var(--ease-exit),
+    transform var(--dur-settle) var(--ease-exit);
+}
+
+.composer[data-open] {
+  pointer-events: auto;
+}
+
+.composer[data-open] .composer-scrim {
+  opacity: 1;
+  transition: opacity var(--dur-travel) var(--ease-axiis);
+}
+
+.composer[data-open] .composer-card {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-quick) ease-out,
+    transform var(--dur-travel) var(--ease-axiis);
+}
+
+/* The one thumb of the phone's Day, Week, Month and Year, sliding between them as the dock's does. */
+.span-thumb {
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  z-index: -1;
+  width: calc((100% - 4px) / 4);
+  border-radius: 8px;
+  background: light-dark(var(--sheet), color-mix(in srgb, var(--ink) 24%, var(--sheet)));
+  box-shadow:
+    0 1px 3px light-dark(rgb(14 12 10 / 0.16), rgb(0 0 0 / 0.5)),
+    0 0 0 0.5px light-dark(rgb(14 12 10 / 0.08), rgb(236 235 230 / 0.14));
+  transition: translate var(--dur-sheet) var(--ease-sheet);
+}
+
 /* A page's large title folded into its sticky bar (title-bar.tsx): the bar's ground and words arrive together. */
 .title-bar {
   pointer-events: none;
@@ -808,9 +876,119 @@
 
 /* The page starts under that header, so its title and the header share a line. A notice above the page keeps it clear. */
 @media (max-width: 759.98px) {
-  main > [data-page]:first-child {
+  .phone-header:not([data-spans]) ~ main > [data-page]:first-child {
     margin-top: -3rem;
   }
+
+  /*
+   * A calendar page on a phone: the header holds the spans, and under it the page's own bar (calendar-bar.tsx) keeps the
+   * date and the ways to another one in sight while the hours scroll. The two read as one bar, so only the lower has a line.
+   * The head is laid out as plain blocks there, or the bar could stick no longer than the head is tall.
+   */
+  .page-header[data-bar] {
+    display: contents;
+  }
+
+  .page-header[data-bar] > [data-slot="ctl"] {
+    display: none;
+  }
+
+  .page-header[data-bar] > [data-slot="sum"] {
+    margin-top: 0.5rem;
+  }
+
+  .page-header[data-bar] > [data-slot="cap"] {
+    margin-bottom: 0.25rem;
+  }
+
+  .phone-bar {
+    position: sticky;
+    top: 2.75rem;
+    z-index: 25;
+    margin-inline: -1rem;
+    padding: 0 1rem 0.25rem;
+    border-bottom: 1px solid var(--rule-soft);
+    view-transition-name: phone-bar;
+  }
+
+  /* A page still loading has no bar yet: without this the router, bringing it to the top, leaves it a header's height down. */
+  :root:has(.phone-header[data-spans]) {
+    scroll-padding-top: 2.75rem;
+  }
+
+  /* What a grid's sticky day heads sit under. */
+  :root:has([data-phone-bar]) {
+    --phone-head: calc(5.75rem + 1px);
+    scroll-padding-top: var(--phone-head);
+  }
+
+  :root:has([data-phone-bar="day"]) {
+    --phone-head: calc(9.25rem + 1px);
+  }
+}
+
+/* The phone Day's week (week-strip.tsx). */
+.week-strip {
+  margin-inline: -0.5rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.week-strip-day {
+  position: relative;
+  display: flex;
+  height: 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding-top: 2px;
+  font-size: 17px;
+  line-height: 34px;
+  color: var(--ink);
+  transition: color var(--dur-settle) var(--ease-axiis);
+}
+
+.week-strip-day::before {
+  content: attr(data-letter);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--ink-3);
+}
+
+.week-strip-day[data-today] > :last-child {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.week-strip-day[data-on] > :last-child {
+  font-weight: 600;
+  color: var(--paper);
+}
+
+.week-strip-disc {
+  position: absolute;
+  top: 19px;
+  left: 0;
+  width: calc(100% / 7);
+  height: 34px;
+  transition: translate var(--dur-travel) var(--ease-axiis);
+}
+
+.week-strip-disc::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin-inline: auto;
+  border-radius: 9999px;
+  background: var(--ink);
+}
+
+.week-strip-disc[data-off] {
+  opacity: 0;
 }
 
 /*
@@ -837,6 +1015,11 @@
   .title-bar,
   .title-bar-text,
   .phone-header,
+  .week-strip-day,
+  .week-strip-disc,
+  .span-thumb,
+  .composer-card,
+  .composer-scrim,
   .dock-thumb {
     transition: none;
   }
@@ -1103,7 +1286,8 @@
  */
 ::view-transition-group(phone-head),
 ::view-transition-group(phone-dock),
-::view-transition-group(phone-create) {
+::view-transition-group(phone-create),
+::view-transition-group(phone-bar) {
   z-index: 1;
 }
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { LocalDate } from "@/domain/item";
 import { dayHref, isTypingTarget, navTarget, shortcutAction, type DayNavAction } from "@/features/day/nav";
 import type { DayViewMode } from "@/features/day/types";
@@ -18,6 +18,7 @@ import { useNarrow } from "@/lib/use-narrow";
 import { WarmLink } from "@/components/warm-link";
 import { MiniMonth } from "./mini-month";
 import { useSwipeDays } from "./use-swipe-days";
+import { WeekStrip } from "./week-strip";
 import { useWeekStart } from "./week-start-context";
 
 const button =
@@ -126,6 +127,10 @@ function threeDays(from: LocalDate, today: LocalDate): ReturnType<typeof spanOf>
  * It draws no box of its own: Today, the steps and the title are laid out by the page header's top row, so on a
  * narrow page the title drops to a line of its own under Today, the steps and the page's controls.
  *
+ * On a phone it is a bar of its own that stays under the header's Day, Week, Month and Year (`phone-bar` in globals.css):
+ * the title, Today when the page is elsewhere, and the steps. The Day has its week there instead of steps (week-strip.tsx),
+ * and `phoneControl`, the one control the page keeps on a phone.
+ *
  * `date` is the day on screen, the first day of the week, or any day of the month.
  */
 export function CalendarBar({
@@ -135,6 +140,7 @@ export function CalendarBar({
   mode = "grid",
   from = null,
   titleId,
+  phoneControl,
 }: {
   span: Span;
   date: LocalDate;
@@ -144,6 +150,7 @@ export function CalendarBar({
   from?: LocalDate | null;
   /** The id the page's title carries, for the regions the view labels by it. */
   titleId: string;
+  phoneControl?: ReactNode;
 }) {
   const router = useRouter();
   const startsOn = useWeekStart();
@@ -206,10 +213,12 @@ export function CalendarBar({
   }, [router, span, date, today, mode, startsOn, keep, three]);
 
   const gap = now.title.indexOf(" ");
+  const stripHref = useCallback((to: LocalDate) => keep(dayHref(to, today, mode)), [keep, today, mode]);
 
   return (
-    <>
-      <nav aria-label={words.nav} data-slot="nav" data-calendar-bar={span} className="flex flex-none items-center gap-2">
+    <div data-slot="bar" data-phone-bar={span} className="phone-bar max-rail:glass rail:contents">
+      <div className="flex h-11 items-center gap-1 rail:contents">
+      <nav aria-label={words.nav} data-slot="nav" data-calendar-bar={span} className="flex flex-none items-center gap-2 max-rail:order-2 max-rail:gap-0">
         <Link
           href={keep(now.href(today))}
           aria-keyshortcuts="t"
@@ -220,7 +229,7 @@ export function CalendarBar({
           Today
         </Link>
         {/* One pair, so the steps never wrap apart. */}
-        <span className="inline-flex flex-none">
+        <span className={`inline-flex flex-none ${span === "day" ? "max-rail:hidden" : ""}`}>
           <WarmLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
@@ -239,14 +248,17 @@ export function CalendarBar({
         {/* A day's weekday is set lighter, so the date itself leads. */}
         {span === "day" && gap > 0 ? (
           <time dateTime={date}>
-            <span className="font-normal text-ink-2 max-rail:block">{now.title.slice(0, gap)}</span>
+            <span className="font-normal text-ink-2 max-rail:sr-only">{now.title.slice(0, gap)}</span>
             {now.title.slice(gap)}
           </time>
         ) : (
           now.title
         )}
       </DateJump>
-    </>
+        {phoneControl && <div className="order-3 flex-none rail:hidden">{phoneControl}</div>}
+      </div>
+      {span === "day" && <WeekStrip date={date} today={today} hrefFor={stripHref} />}
+    </div>
   );
 }
 
@@ -315,7 +327,7 @@ function DateJump({
 
   return (
     <>
-      <h1 id={titleId} className="headline text-[clamp(24px,2.6vw,34px)] max-rail:text-[18px] leading-[1.1] text-balance">
+      <h1 id={titleId} className="headline text-[clamp(24px,2.6vw,34px)] max-rail:order-1 max-rail:min-w-0 max-rail:flex-1 max-rail:text-[20px] leading-[1.1] text-balance">
         <button
           ref={trigger}
           type="button"

@@ -12,7 +12,7 @@ describe("PLACES", () => {
   });
 
   it("keeps four tabs for the phone bar", () => {
-    expect(PLACES.filter((p) => p.tab).map((p) => p.navLabel ?? p.label)).toEqual(["Day", "Week", "Inbox", "Due"]);
+    expect(PLACES.filter((p) => p.tab).map((p) => p.navLabel ?? p.label)).toEqual(["Day", "Inbox", "Due", "Notes"]);
   });
 
   it("gives the four calendar places the keys D, W, M and Y, and no other place a span", () => {

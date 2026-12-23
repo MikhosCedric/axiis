@@ -13,6 +13,16 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    title: "A calendar header made for a phone",
+    body: "On a phone, Day, Week, Month and Year sit in one switch at the top, and the date stays in sight while the hours scroll. The Day has its week under the date: tap a day to go to it, or swipe the row for another week. The bottom bar is now Calendar, Inbox, Due, Notes and More.",
+  },
+  {
+    date: "2026-12-23",
+    title: "Create opens a card on a phone",
+    body: "The plus button opens a card at the top of the screen on every page, with the keyboard ready, so the capture field no longer takes room on each page. Focus is now for wider screens only.",
+  },
+  {
     date: "2026-12-22",
     title: "Swipe between months on a phone",
     body: "On a phone, a swipe across the Month goes to the month before or after, as it already does between days on the Day and the Week. The month follows your finger and the next one slides in from that side.",

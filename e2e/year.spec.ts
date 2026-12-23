@@ -183,8 +183,7 @@ signedIn.describe("year", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/week");
     await hydrated(page);
-    await page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: "More" }).click();
-    await page.getByRole("dialog", { name: "More" }).getByRole("link", { name: "Year" }).click();
+    await page.getByRole("navigation", { name: "Calendar view" }).getByRole("link", { name: "Year" }).click();
     const now = page.locator("[data-year-grid] [aria-current='date']");
     await expect(now).toBeInViewport();
     await page.goto(`/year?y=${Y - 1}`);

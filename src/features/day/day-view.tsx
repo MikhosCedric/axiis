@@ -6,6 +6,8 @@ import { Segmented } from "@/components/segmented";
 import { CalendarBar } from "@/components/shell/calendar-bar";
 import { useClock } from "@/components/shell/clock-context";
 import { FOCUS_COOKIE } from "@/components/shell/cookies";
+import { useNarrow } from "@/lib/use-narrow";
+import { ListsIcon } from "@/components/shell/icons";
 import { PageHeader } from "@/components/shell/page-header";
 import { TitleBar } from "@/components/shell/title-bar";
 import type { ShownItem } from "@/domain/item";
@@ -112,7 +114,9 @@ export function DayView({
   const [focusOn, setFocus] = useState(focusSaved);
   // Where the grid draws its Inbox: in the side column, once that has mounted.
   const [trayHost, setTrayHost] = useState<HTMLElement | null>(null);
-  const focus = focusOn && isToday && !firstDay;
+  // A phone has no Focus button, so a saved Focus must not leave its day dimmed.
+  const narrow = useNarrow();
+  const focus = focusOn && isToday && !firstDay && !narrow;
   const examples = useMemo<GridExample[]>(() => (firstDay ? exampleBlocks(areas) : []), [firstDay, areas]);
 
   function toggleFocus() {
@@ -167,6 +171,18 @@ export function DayView({
           filter={filter}
           capture={actions.capture}
           paste={actions.paste}
+          // A phone has room for one control: the other way to see the day.
+          phoneControl={
+            <button
+              type="button"
+              aria-pressed={mode === "list"}
+              aria-label="Show as a list"
+              onClick={() => switchMode(mode === "list" ? "grid" : "list")}
+              className={`press -mr-2 grid size-11 place-items-center rounded-full ${mode === "list" ? "text-ink [&>svg]:rounded-md [&>svg]:bg-press" : "text-ink-2"}`}
+            >
+              <ListsIcon />
+            </button>
+          }
           controls={
             <>
               <Segmented
@@ -213,6 +229,7 @@ function DayPage({
   capture,
   paste,
   controls,
+  phoneControl,
 }: {
   ctx: CalendarContext;
   grid: ReactNode;
@@ -229,6 +246,7 @@ function DayPage({
   capture: DayActions["capture"];
   paste: DayActions["paste"];
   controls: ReactNode;
+  phoneControl: ReactNode;
 }) {
   const { date, timeZone, areas, isToday } = data;
   const { items, now, today } = ctx;
@@ -307,7 +325,7 @@ function DayPage({
     <>
       <TitleBar heading="day-title">{formatDayHeading(date)}</TitleBar>
       <PageHeader
-        heading={<CalendarBar span="day" date={date} today={today} mode={mode} titleId="day-title" />}
+        heading={<CalendarBar span="day" date={date} today={today} mode={mode} titleId="day-title" phoneControl={phoneControl} />}
         controls={controls}
         bar
         inline={!firstDay}
