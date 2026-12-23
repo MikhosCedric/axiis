@@ -29,7 +29,7 @@ export type ClassPageActions = {
 const serverActions: ClassPageActions = { unlink: unlinkFromClassAction, addStep: addClassStepAction, setDone: setDoneAction };
 
 const field =
-  "h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
 const textButton = "inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink pointer-coarse:min-h-11";
 
 /** One class: when it meets and where, when it meets next, the next piece of work to add, and its coursework. */
@@ -61,7 +61,7 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <BackLink fallback={TIMETABLE_PATH} label="Timetable" />
         <header className="mt-3">
           <h1 className="headline break-words">{cls.name}</h1>
@@ -123,7 +123,7 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
             const rowArea = areaOf.get(row.areaId ?? "");
             const selected = selectedId === row.id;
             return (
-              <li key={row.id} className={`grid grid-cols-[48px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
+              <li key={row.id} className={`grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
                 {note || row.repeats ? (
                   <span className="grid h-8 place-items-center text-ink-3" title={note ? "Note" : "Repeats"}>
                     <span className="sr-only">{note ? "Note" : "Repeats"}</span>
@@ -208,7 +208,7 @@ function AddStep({ classId, addStep, onSaid }: { classId: string; addStep: Class
           autoComplete="off"
           className={field}
         />
-        <button type="submit" disabled={saving} className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11">
+        <button type="submit" disabled={saving} className="h-9 flex-none rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:h-11">
           Add
         </button>
       </span>

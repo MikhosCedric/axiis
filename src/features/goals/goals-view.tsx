@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
+import { GoalsIcon } from "@/components/shell/icons";
 import Link from "next/link";
 import { startTransition, useId, useRef, useState } from "react";
 import { AreaLabel } from "@/components/area-mark";
@@ -24,7 +26,7 @@ export type GoalsActions = {
 const serverActions: GoalsActions = { create: createGoalAction, archive: archiveGoalAction };
 
 const field =
-  "h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-9 w-full rounded-[10px] border border-rule bg-sheet px-2.5 text-ink focus:border-field pointer-coarse:h-11";
 
 /** Every goal, open first, each with a calm progress line. A goal opens to its own page. */
 export function GoalsView({
@@ -40,9 +42,9 @@ export function GoalsView({
   openHref?: (id: string) => string;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Goals</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
-        <p className="page-summary">{goalsSummary(data)}</p>
+        {data.rows.length > 0 && <p className="page-summary">{goalsSummary(data)}</p>}
       </PageHeader>
 
       <NewGoal areas={areas} create={actions.create} />
@@ -54,10 +56,10 @@ export function GoalsView({
           ))}
         </ul>
       ) : (
-        <p className="mt-5 max-w-[56ch] text-ink-2">
+        <EmptyState icon={<GoalsIcon />}>
           A goal is something bigger than a task, like finishing a thesis. Name one above, then link tasks, checklists and notes to it from
           their details.
-        </p>
+        </EmptyState>
       )}
 
       {data.archived.length > 0 && <ArchivedGoals rows={data.archived} archive={actions.archive} openHref={openHref} />}
@@ -74,6 +76,8 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   const [areaId, setAreaId] = useState("");
   const [status, setStatus] = useState<{ text: string; error: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  // One quiet line until it is wanted; then the date, the area and Add. It stays open, so nothing closes under a tap.
+  const [open, setOpen] = useState(false);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,9 +104,9 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   }
 
   return (
-    <form onSubmit={submit} className="mt-2 grid gap-3" aria-label="Add a goal">
+    <form onSubmit={submit} className="mt-4 grid max-w-[560px] gap-3" aria-label="Add a goal" onFocus={() => setOpen(true)}>
       <div className="grid gap-1">
-        <label htmlFor={titleId} className="text-[13px] font-medium text-ink-2">
+        <label htmlFor={titleId} className="sr-only">
           New goal
         </label>
         <input
@@ -111,17 +115,17 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={GOAL_TITLE_MAX}
-          placeholder="Finish the thesis, run a 10k"
+          placeholder="New goal, like finish the thesis"
           autoComplete="off"
-          className={field}
+          className="w-full rounded-xl border border-rule bg-sheet px-3.5 py-2.5 text-ink shadow-raise"
         />
       </div>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="grid gap-1">
+      <div hidden={!open} className="flex flex-wrap items-end gap-x-4 gap-y-3 max-rail:gap-x-2 motion-safe:animate-pop-in [&[hidden]]:hidden">
+        <div className="grid gap-1 max-rail:min-w-32 max-rail:flex-1">
           <label htmlFor={dateId} className="text-[13px] font-medium text-ink-2">
             Aiming for <span className="font-normal text-ink-3">(optional)</span>
           </label>
-          <input id={dateId} type="date" value={on} onChange={(e) => setOn(e.target.value)} className={`${field} tabular w-auto`} />
+          <input id={dateId} type="date" value={on} onChange={(e) => setOn(e.target.value)} className={`${field} tabular w-auto max-rail:w-full max-rail:min-w-0`} />
         </div>
         <Picker
           label="Area"
@@ -134,7 +138,7 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
         <button
           type="submit"
           disabled={saving}
-          className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11"
+          className="h-9 flex-none rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:h-11"
         >
           Add goal
         </button>

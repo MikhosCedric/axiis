@@ -113,7 +113,7 @@ function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
       <ul aria-label="Kinds of item" className="space-y-1.5 pt-1">
         {KINDS.map((k) => (
           <li key={k.type} className={row}>
-            <Glyph type={k.type} state="planned" className="mt-0.5 !w-9" />
+            <Glyph type={k.type} state="planned" className="mt-1" />
             <span>
               <span className="font-medium text-ink">{k.term}.</span> {k.says}
             </span>
@@ -123,7 +123,7 @@ function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
       <ul aria-label="Line forms" className="space-y-1.5 pt-2">
         {STATES.map((s) => (
           <li key={s.state} className={row}>
-            <Glyph type="task" state={s.state} className="mt-0.5 !w-9" />
+            <Glyph type="task" state={s.state} className="mt-1" />
             <span>
               <span className="font-medium text-ink">{s.term}.</span> {s.says}
             </span>

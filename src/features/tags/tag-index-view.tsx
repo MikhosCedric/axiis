@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/empty-state";
+import { TagsIcon } from "@/components/shell/icons";
 import Link from "next/link";
 import { AreaMark } from "@/components/area-mark";
 import { PageHeader } from "@/components/shell/page-header";
@@ -18,14 +20,11 @@ export function TagIndexView({
   actions?: TagActions;
 }) {
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Tags</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
-        <p className="page-summary">
-          {tags.length === 0
-            ? "No tags yet. Add one from any item's details."
-            : `${tags.length === 1 ? "One tag" : `${tags.length} tags`}. Open one to see everything that carries it.`}
-        </p>
+        {tags.length > 0 && <p className="page-summary">{tags.length === 1 ? "One tag" : `${tags.length} tags`}</p>}
       </PageHeader>
+      {tags.length === 0 && <EmptyState icon={<TagsIcon />}>No tags yet. Add one from any item&apos;s details.</EmptyState>}
       {actions && tags.length > 0 && (
         <div className="mt-6">
           <TagsSection bare tags={tags} actions={actions} hrefFor={hrefFor} />

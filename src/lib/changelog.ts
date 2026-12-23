@@ -13,6 +13,146 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-24",
+    title: "First free time",
+    body: "Plan has a new choice for anything on a day: First free time puts it in the first gap between 8:00 and 22:00 that is long enough for its estimate, or for half an hour without one. It says when that is, and Undo puts it back.",
+  },
+  {
+    date: "2026-12-24",
+    title: "Lists with less in them",
+    body: "The day's list no longer writes Inbox beside every waiting row. On a phone, Due, Lists and Done have more air, the handle that reorders a checklist is at the end of its row, and a note is swiped or held like any other row.",
+  },
+  {
+    date: "2026-12-24",
+    title: "No blank bar at the top of a phone",
+    body: "Going to another page by a tap left an empty bar above its title, with only the search icon in it, until the app was opened again. Pages now start at the top every time.",
+  },
+  {
+    date: "2026-12-24",
+    title: "Settings, one part at a time on a phone",
+    body: "Settings opens as a short list on a phone, and each part opens on its own from it at once. Choices such as the theme and the time format use the same sliding switch as the rest of the app, on every size of screen.",
+  },
+  {
+    date: "2026-12-23",
+    title: "A new front page",
+    body: "The front page shows Axiis as it is now, with a phone you can try: choose a day, tick a row. What it does is a short list in four groups, and Help has a part on using it on a phone.",
+  },
+  {
+    date: "2026-12-23",
+    title: "More room for your day on a computer",
+    body: "The capture field no longer takes a row at the top of every page. Create, or C, opens it as a card over the page you are on, and a click anywhere else puts it away. A first day still starts with the field in the page.",
+  },
+  {
+    date: "2026-12-23",
+    title: "Fewer buttons on a phone",
+    body: "Rows in the Inbox, Due, Lists, Done and the Day's list no longer carry a menu button on a phone: swipe a row, or press and hold it for everything else. Areas in Settings, a new goal and Search show less until you need it.",
+  },
+  {
+    date: "2026-12-23",
+    title: "A calendar header made for a phone",
+    body: "On a phone, Day, Week, Month and Year sit in one switch at the top, and the date stays in sight while the hours scroll. The Day has its week under the date: tap a day to go to it, or swipe the row for another week. The bottom bar is now Calendar, Inbox, Due, Notes and More.",
+  },
+  {
+    date: "2026-12-23",
+    title: "Create opens a card on a phone",
+    body: "The plus button opens a card at the top of the screen on every page, with the keyboard ready, so the capture field no longer takes room on each page. Focus is now for wider screens only.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Swipe between months on a phone",
+    body: "On a phone, a swipe across the Month goes to the month before or after, as it already does between days on the Day and the Week. The month follows your finger and the next one slides in from that side.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Smoother between Day, Week, Month and Year",
+    body: "Switching between the Day, the Week, the Month and the Year now zooms out to the wider view and in to the narrower one, as a phone's calendar does. On a phone the bottom bar stays still while the page changes, and the Month and the Year load as the More sheet opens, so they arrive drawn.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Rounder Day and Search on a phone",
+    body: "In the Day's list on a phone, what is next sits in a soft card instead of a box. Search has a round button and a softer field.",
+  },
+  {
+    date: "2026-12-22",
+    title: "A softer capture line",
+    body: "As you type, what Axiis understood, such as Friday, 3:00 PM, #math, shows as a soft rounded tag under the box, and the choices after a paste are round buttons.",
+  },
+  {
+    date: "2026-12-22",
+    title: "More of the Day on a phone",
+    body: "On a phone the Day no longer repeats its date under the header, so the hours start higher. The Any time switch is the size and shape of an iPhone's, and turns the accent colour when on.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Softer forms",
+    body: "Buttons such as Add area, Add goal and Set term are filled and round, like the rest of the app, and text boxes have softer corners. In an item's details, Estimate is a chip like Task and Area above it.",
+  },
+  {
+    date: "2026-12-22",
+    title: "A cleaner top line on a phone",
+    body: "The line at the top of a phone page, with the search button, stays clear while the page's big title shows, and turns to frosted glass with the small title only once the big one has scrolled away, so it never shows as an empty bar. Settings' section tabs fade at the edge to show there are more.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Tidier on a phone",
+    body: "On a phone, the Day's Focus button matches the switch beside it, Due no longer lists Today and Tomorrow under each item (swipe or the dots menu still plan it), and the Weekly review's buttons are round like the rest. Short event names in a narrow Week column break between words, not inside them.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Softer menus, quicker choices",
+    body: "Click an item on the calendar and Mark done and Open details come first, side by side. Menus and sheets have rounder corners and quieter buttons. More opens straight to your places and areas. On a phone, Year opens on this month, and Done and Lists fit more on the screen. Pages hold still as they load, with no sideways shift on a wide screen and no Week that closes up on a phone.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Less on every page",
+    body: "On a phone, lists fit more on the screen and the Guide moves into More. New note sits beside the title. Pages with nothing on them yet say what they are for. On a computer, a page starts loading when you point at its name, so it opens sooner.",
+  },
+  {
+    date: "2026-12-22",
+    title: "A calmer look on every screen",
+    body: "Tasks have a round tick everywhere, and events a short bar. The side panel starts with one switch for Day, Week, Month and Year and fits without scrolling. Titles sit in the same place on every calendar page.",
+  },
+  {
+    date: "2026-12-22",
+    title: "New tasks show at once after a step to another day",
+    body: "A task added after stepping or swiping to another day was saved, but did not show until the page was opened again. It shows straight away now.",
+  },
+  {
+    date: "2026-12-22",
+    title: "Tabs that are ready when you tap",
+    body: "On a phone, Day, Week, Inbox and Due open at once instead of loading first. The bar floats over the page with + beside it, tasks have a round tick, and the calendar uses the whole width.",
+  },
+  {
+    date: "2026-12-21",
+    title: "An opening screen on iPhone",
+    body: "Axiis opens on its mark instead of a blank screen. If it is already on your Home Screen, remove it and add it again from Safari to see this.",
+  },
+  {
+    date: "2026-12-21",
+    title: "Swipe between days",
+    body: "On a phone, swipe left or right across the day to go to the next or the one before. On the Week it moves three days.",
+  },
+  {
+    date: "2026-12-21",
+    title: "More at home on an iPhone",
+    body: "Pull a sheet down to close it. Pages open with their own title at the top, tabs switch at once, and tapping the tab you are on goes back to the top.",
+  },
+  {
+    date: "2026-12-21",
+    title: "A roomier phone layout",
+    body: "A + button in reach of your thumb, every page at the top of More, one bar at the top instead of two, and less empty space.",
+  },
+  {
+    date: "2026-12-21",
+    title: "Pages keep to the screen on an iPhone",
+    body: "Tapping a text box no longer zooms the page in and leaves it wider than the screen.",
+  },
+  {
+    date: "2026-12-21",
+    title: "Minutes mean minutes",
+    body: "\"Call Sam in 12 minutes\" at 11:30 now lands at 11:42 instead of the next quarter hour. Hours still go up to the quarter hour.",
+  },
+  {
     date: "2026-12-15",
     title: "Reminders on your phone",
     body: "Turn them on in Settings, Reminders, on each phone or browser you use. Ten minutes before a class or timed item you get its name and time, and at 8:00 one message with what is due today and tomorrow. On an iPhone, add Axiis to the Home Screen first.",

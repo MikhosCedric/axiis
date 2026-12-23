@@ -35,11 +35,11 @@ test("the Tags index starts at the same left edge as Lists", async ({ page }) =>
 test.describe("the rail", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("holds Create, a small month, the areas as ticks, then Calendar, Tasks and Library, each place with a hint", async ({ page }) => {
+  test("holds Create, the calendar switch, a small month, Tasks and Library, then the areas as ticks, each place with a hint", async ({ page }) => {
     await page.goto("/dev/palette");
     await hydrated(page);
     const rail = page.getByRole("navigation", { name: "Primary" });
-    await expect(rail.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library"]);
+    await expect(rail.getByRole("heading")).toHaveText(["Calendar", "Tasks", "Library", "Areas"]);
     await expect(rail.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText(["Day", "Week", "Month", "Year"]);
     await expect(rail.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Inbox/, /^Due/, "Done"]);
     await expect(rail.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText(["Lists", "Goals", "Notes", "Tags", "Timetable"]);
@@ -50,7 +50,7 @@ test.describe("the rail", () => {
     for (const name of ["Work", "Home", "Health"]) await expect(rail.getByRole("checkbox", { name: new RegExp(`^${name}`) })).toBeChecked();
     await expect(rail.getByRole("link", { name: "Search" })).toHaveCount(0);
 
-    // Create comes first and shows its key; like C, it goes to the page's capture field (the palette captures where a page has none).
+    // Create comes first and shows its key; like C, it brings in the capture card.
     const create = rail.getByRole("button", { name: /^Create/ });
     await expect(create).toHaveAttribute("aria-keyshortcuts", "c");
     await create.click();
@@ -175,27 +175,28 @@ test.describe("shell on a phone", () => {
     await page.goto("/dev/palette");
     const nav = page.getByRole("navigation", { name: "Primary" });
     const bar = nav.getByRole("listitem");
-    await expect(bar).toHaveText(["Day", "Week", "Inbox", "Due", "More"]);
+    await expect(bar).toHaveText(["Calendar", "Inbox", "Due", "Notes", "More"]);
     const box = (await nav.boundingBox())!;
-    expect(box.y + box.height).toBeCloseTo(812, 0);
+    // The dock floats 12px clear of the screen's edges, with Create beside it and not over the page.
+    expect(box.y + box.height).toBeCloseTo(800, 0);
+    const create = (await page.getByRole("button", { name: "Create", exact: true }).boundingBox())!;
+    expect(create.x).toBeGreaterThanOrEqual(box.x + box.width);
+    expect(create.y).toBeCloseTo(box.y, 0);
 
     const more = nav.getByRole("button", { name: "More" });
     await more.click();
     const sheet = page.getByRole("dialog", { name: "More" });
-    await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Calendar", "Tasks", "Library", "Account"]);
-    await expect(sheet.getByRole("list", { name: "Calendar" }).getByRole("link")).toHaveText([/^Month/, /^Year/]);
-    await expect(sheet.getByRole("list", { name: "Tasks" }).getByRole("link")).toHaveText([/^Done/]);
+    await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Account"]);
+    const pages = sheet.getByRole("list", { name: "Pages" }).getByRole("link");
+    await expect(pages).toHaveText(["Lists", "Timetable", "Goals", "Countdowns", "Weekly review", "Done", "Tags", "Search", "Settings"]);
+    // Every page is in view as the sheet opens.
+    for (const link of await pages.all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
-    await expect(sheet.getByRole("link", { name: /, today/ })).toHaveAttribute("aria-current", "date");
-    await expect(sheet.getByRole("link", { name: /^Month/ })).toHaveAccessibleName("Month The whole month at a glance");
-    await expect(sheet.getByRole("list", { name: "Library" }).getByRole("link")).toHaveText([/^Lists/, /^Goals/, /^Notes/, /^Tags/, /^Timetable/]);
-    await expect(sheet.getByRole("link", { name: /^Lists/ })).toHaveAccessibleName("Lists Checklists and how far along each is");
-    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText([/Theme/, /^Settings/, /Sign out/]);
+    await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText(["Guide", /Theme/, /Sign out/]);
     for (const control of [
       sheet.getByRole("link", { name: /^Search/ }),
-      sheet.getByRole("link", { name: /^Month/ }),
       sheet.getByRole("link", { name: /^Lists/ }),
-      sheet.getByRole("link", { name: /^Notes/ }),
+      sheet.getByRole("link", { name: /^Goals/ }),
       sheet.getByRole("link", { name: /^Tags/ }),
       sheet.getByRole("link", { name: /^Timetable/ }),
       sheet.getByRole("link", { name: /^Settings/ }),
@@ -211,5 +212,14 @@ test.describe("shell on a phone", () => {
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await expect(more).toBeFocused();
+
+    // A phone's headers carry no help button: the Guide opens from here, and closes back onto the page.
+    await expect(page.getByRole("main").getByRole("button", { name: "Guide" })).toHaveCount(0);
+    await more.click();
+    await sheet.getByRole("button", { name: "Guide" }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.getByRole("dialog", { name: "Guide" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Guide" })).toBeHidden();
   });
 });

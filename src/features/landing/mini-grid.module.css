@@ -1,14 +1,14 @@
 /*
  * The landing's small time grid: the app's grid in miniature, on the same tokens. Hours run down a gutter,
- * days are columns, an Any time row sits above, and blocks are the area's colour as a soft tint with the line
- * form as the small mark inside. Layout comes from calendar/grid-layout (scale and packing), not from here.
+ * days are columns, an Any time row sits above, and blocks are the area's colour as a soft tint with the app's
+ * done ring as the small mark inside. Layout comes from calendar/grid-layout (scale and packing), not from here.
  */
 .grid {
   --gut: 58px;
   display: grid;
   grid-template-columns: var(--gut) repeat(var(--cols), minmax(0, 1fr));
-  border: 1px solid var(--rule);
-  border-radius: 6px;
+  border: 1px solid var(--rule-soft);
+  border-radius: 14px;
   background: var(--sheet);
   font-size: 12.5px;
   overflow: clip;
@@ -232,26 +232,34 @@
   color: color-mix(in srgb, var(--tint) 55%, var(--ink));
 }
 
+/* The app's own mark: a ring, verdigris while its time is now, filled with a check once done. */
 .mark i {
+  position: relative;
   display: block;
-  width: 12px;
-}
-
-.planned .mark i {
-  height: 2.5px;
-  background: repeating-linear-gradient(to right, currentColor 0 3.5px, transparent 3.5px 5.5px);
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
 }
 
 .live .mark i {
-  height: 3.5px;
-  border-radius: 2px;
-  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .done .mark i {
-  height: 8px;
-  border: 1.5px solid currentColor;
-  border-radius: 4px;
+  background: currentColor;
+}
+
+.done .mark i::after {
+  content: "";
+  position: absolute;
+  left: 2.6px;
+  top: 0.6px;
+  width: 2.5px;
+  height: 5px;
+  border: solid var(--sheet);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
 }
 
 .done {

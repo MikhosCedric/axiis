@@ -84,6 +84,8 @@ export function AreasSection({
   const prefix = useId();
   const refocus = useRef<{ id: AreaId; direction: MoveDirection } | null>(null);
   const [picking, setPicking] = useState<AreaId | null>(null);
+  // On a phone a row is its name and colour; its other buttons come out under it when asked for, one row at a time.
+  const [managing, setManaging] = useState<AreaId | null>(null);
   // Arrow keys through the palette choose a colour per press; only the last of a run needs to reach the server.
   const saveColor = useLatestSave((id: string, color: AreaColor | null) => actions.color(id, color));
   const moveButtonId = (id: AreaId, direction: MoveDirection) => `${prefix}-${direction}-${id}`;
@@ -138,7 +140,7 @@ export function AreasSection({
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         Each area tints its blocks. Removing one keeps its items under No area.
         {canArchive &&
-          " Archiving puts an area away on every device: it and its items leave your views, and Search still finds them. To set one aside on this device only, untick it in the side panel."}
+          " Archiving puts one away with its items; Search still finds them."}
       </p>
       {hint && wantsColorNudge(shown) && (
         <p data-color-hint className="mt-3 flex max-w-[60ch] flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-rule-soft bg-sheet px-3 py-2 text-[13px] text-ink-2 [--ground:var(--sheet)]">
@@ -161,22 +163,40 @@ export function AreasSection({
           {shown.map((area, index) => (
             <li
               key={area.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1"
+              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1 rail:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
               <AreaName
                 area={area}
                 onSave={(name) => run({ kind: "rename", id: area.id, name }, () => actions.rename(area.id, name))}
                 onError={setError}
               />
-              <span className="group/actions flex items-center">
+              <span className="flex items-center">
                 <SwatchButton
                   name={area.name}
                   color={area.color}
                   open={picking === area.id}
                   controls={`${prefix}-colors-${area.id}`}
                   onToggle={() => setPicking((open) => (open === area.id ? null : area.id))}
-                  className="group-has-[[role=group]]/actions:hidden"
                 />
+                <button
+                  type="button"
+                  aria-label={`More for ${area.name}`}
+                  aria-expanded={managing === area.id}
+                  aria-controls={`${prefix}-manage-${area.id}`}
+                  onClick={() => setManaging((open) => (open === area.id ? null : area.id))}
+                  className={`${iconButton} rail:hidden`}
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width={16} height={16} fill="currentColor">
+                    <circle cx="3" cy="8" r="1.4" />
+                    <circle cx="8" cy="8" r="1.4" />
+                    <circle cx="13" cy="8" r="1.4" />
+                  </svg>
+                </button>
+              </span>
+              <span
+                id={`${prefix}-manage-${area.id}`}
+                className={`group/actions flex items-center max-rail:order-last max-rail:col-span-full max-rail:justify-end ${managing === area.id ? "motion-safe:max-rail:animate-pop-in" : "max-rail:hidden"}`}
+              >
                 {(["up", "down"] as const).map((direction) => {
                   const atEnd = direction === "up" ? index === 0 : index === shown.length - 1;
                   return (
@@ -228,7 +248,7 @@ export function AreasSection({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 border-y border-rule py-3 text-ink-2">No areas yet. Everything sits under No area until you add one.</p>
+        <p className="mt-4 text-ink-3">No areas yet. Everything sits under No area until you add one.</p>
       )}
 
       <p role="status" className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 text-[13px] text-ink-2">
@@ -284,7 +304,7 @@ export function AreasSection({
                   type="button"
                   aria-label={`Unarchive ${area.name}`}
                   onClick={() => bringBack(area.id)}
-                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                  className="flex-none rounded-full bg-hover px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-press active:bg-press pointer-coarse:min-h-11"
                 >
                   Unarchive
                 </button>
@@ -375,12 +395,12 @@ function AddArea({ onAdd, onError }: { onAdd: AreaActions["add"]; onError: (mess
         onChange={(e) => setValue(e.target.value)}
         maxLength={AREA_NAME_MAX}
         placeholder="New area, like Studio or Family"
-        className="min-w-0 flex-1 rounded-lg border border-field bg-sheet px-3 py-2 text-ink"
+        className="min-w-0 flex-1 rounded-[10px] border border-field bg-sheet px-3 py-2 text-ink"
       />
       <button
         type="submit"
         aria-disabled={pending || undefined}
-        className="rounded-lg border border-rule px-3.5 py-2 font-medium text-ink hover:bg-hover active:bg-press aria-disabled:opacity-60 pointer-coarse:min-h-11"
+        className="rounded-full bg-hover px-3.5 py-2 font-medium text-ink hover:bg-press active:bg-press aria-disabled:opacity-60 pointer-coarse:min-h-11"
       >
         {pending ? "Adding" : "Add area"}
       </button>

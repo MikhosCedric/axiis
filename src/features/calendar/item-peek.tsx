@@ -26,9 +26,9 @@ import { reach } from "@/lib/reach";
 import { peekOptions, peekWhen } from "./peek-model";
 
 const TYPE_WORD: Record<QuickItem["type"], string> = { task: "Task", event: "Event", checklist: "Checklist", note: "Note" };
-const quiet = "press h-8 rounded-md border border-rule px-2.5 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:h-11";
+const quiet = "press h-8 rounded-full bg-hover px-3 text-[13px] font-medium text-ink hover:bg-press active:bg-press pointer-coarse:h-10";
 const chip =
-  "press h-8 rounded-full border border-rule px-2.5 text-[13px] font-medium text-ink hover:bg-hover active:bg-press aria-pressed:border-ink pointer-coarse:h-11";
+  "press h-8 rounded-full bg-hover px-3 text-[13px] font-medium text-ink hover:bg-press active:bg-press aria-pressed:bg-ink aria-pressed:text-paper pointer-coarse:h-10";
 /** A part of the popup, set off by a rule; its lines are `Row`s, so every control starts at one left edge. */
 const section = "grid gap-2 border-t border-rule-soft pt-2.5";
 
@@ -140,8 +140,10 @@ export default function ItemPeek({ quick, item, dueOn, at, onClosed, onOpen, onT
       onClosed={onClosed}
       beside
       pinned
+      sheet
       className="max-h-[calc(100dvh-32px)] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto p-3.5 max-rail:top-auto! max-rail:bottom-0! max-rail:left-0! max-rail:max-h-[85dvh] max-rail:w-full max-rail:rounded-b-none max-rail:pb-[calc(0.875rem+env(safe-area-inset-bottom))]"
     >
+      <div aria-hidden="true" className="mx-auto -mt-1.5 mb-2 h-1 w-9 rounded-full bg-rule rail:hidden" />
       {/* One grid throughout: the 16px icon column of `Row`, then everything else from the same left edge. */}
       <div data-peek className="grid gap-2.5">
         <Row icon={<Swatch color={area?.color ?? null} size={12} />}>
@@ -170,24 +172,19 @@ export default function ItemPeek({ quick, item, dueOn, at, onClosed, onOpen, onT
           )}
         </Row>
 
-        {options.done && (
-          // The line form says the state, and the words say what a press does.
-          <Row
-            icon={
-              // Drawn at the size of the icons and scaled, so the whole line form shows, not just its head.
-              <span className="block w-4">
-                <Glyph type={type} state={done ? "done" : "planned"} className="!w-[30px] origin-left scale-[0.55]" />
-              </span>
-            }
-          >
-            <div className="flex items-center gap-2.5">
-              <button type="button" data-autofocus className={quiet} onClick={toggleDone}>
+        <Row icon={null}>
+          <div className="flex flex-wrap items-center gap-2">
+            {options.done && (
+              <button type="button" data-autofocus className={`${quiet} inline-flex items-center gap-1.5`} onClick={toggleDone}>
+                <Glyph type={type === "event" ? "task" : type} state={done ? "done" : "planned"} />
                 {done ? "Mark not done" : "Mark done"}
               </button>
-              <span className="text-[13px] text-ink-2">{done ? "Done" : "Not done"}</span>
-            </div>
-          </Row>
-        )}
+            )}
+            <button type="button" data-autofocus={options.done ? undefined : ""} className={quiet} onClick={onOpen}>
+              Open details
+            </button>
+          </div>
+        </Row>
 
         {options.scoped && (
           <Row icon={null}>
@@ -293,9 +290,6 @@ export default function ItemPeek({ quick, item, dueOn, at, onClosed, onOpen, onT
               )}
               <button type="button" className={quiet} onClick={remove}>
                 {options.scoped && scope === "all" ? "Delete every time" : options.scoped ? "Skip this one" : "Delete"}
-              </button>
-              <button type="button" data-autofocus={options.done ? undefined : ""} className={`${quiet} border-ink!`} onClick={onOpen}>
-                Open details
               </button>
             </div>
           </Row>

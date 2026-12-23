@@ -16,7 +16,7 @@ export const CAPTURE_WORDS: [string, string][] = [
     "for, on or by before a day plans that day (“call mum on friday”, “groceries for sunday”), at the end of the line only, so “plan for monday’s meeting” and “waiting for godot” stay as typed; “rent due by friday” is still a deadline",
   ],
   ["Times", "9:00, 14:30, 9am, 2:30pm, noon, midnight, at 9, or 9 and 0930 right after a day; a range as 2-3pm or from 2 to 3:30pm. A time with no day plans for today, or, on another day’s page, for that day; today, tomorrow and dates still count from today"],
-  ["Soon", "in 2 hours or in 30 min: today at that time, to the next quarter hour, or tomorrow past midnight"],
+  ["Soon", "in 12 minutes: today at that minute; in 2 hours: up to the next quarter hour. Tomorrow past midnight"],
   ["Length", "after a time, 1h, 15m, 90min or for 45m; otherwise 30 minutes"],
   ["Due", "due friday or due 20 dec sets the deadline, apart from the day it is planned; later, Due… in a row’s More menu changes it"],
   ["Estimate", "~30m, ~1h, ~1h30 or ~90m says how long it will take; the detail panel's Estimate row changes it"],
@@ -33,15 +33,15 @@ export const CAPTURE_WORDS: [string, string][] = [
 ];
 
 export const KINDS: { type: ItemType; term: string; says: string }[] = [
-  { type: "task", term: "Task", says: "Something to do. A round head; it can move." },
-  { type: "event", term: "Event", says: "Something at a fixed time. Ticks at both ends; it says its whole time." },
-  { type: "checklist", term: "Checklist", says: "A list of small lines. A square head." },
+  { type: "task", term: "Task", says: "Something to do. A ring you tick; it can move." },
+  { type: "event", term: "Event", says: "Something at a fixed time. It says its whole time." },
+  { type: "checklist", term: "Checklist", says: "A list of small lines. Its mark is a rounded square." },
 ];
 
 export const STATES: { state: BeamState; term: string; says: string }[] = [
-  { state: "planned", term: "Planned", says: "Dashed: still to come, or with no time yet." },
-  { state: "live", term: "Happening", says: "Solid green: its time is now." },
-  { state: "done", term: "Done", says: "Hollow. A done block fades and its title is struck; in the List, done items fold into one Done line." },
+  { state: "planned", term: "Planned", says: "An open ring: still to come, or with no time yet." },
+  { state: "live", term: "Happening", says: "A green ring: its time is now." },
+  { state: "done", term: "Done", says: "A filled ring with a check. A done block fades and its title is struck; in the List, done items fold into one Done line." },
 ];
 
 export const WORDS: [string, string][] = [
@@ -50,6 +50,7 @@ export const WORDS: [string, string][] = [
   ["Passed", "Its time is over and it was never ticked."],
   ["Due", "A deadline, apart from when you planned it. The flag fills once the day has come. The number beside Due counts what is due today or earlier and not done."],
   ["Planned and free", "Under a day's date: the time its timed items take plus the estimates of what has no time, and what is left of the hours the grid shows. When the estimates need more, it says by about how much."],
+  ["First free time", "In Plan (P, or a swipe to the left on a phone), for something on a day: puts it in the day's first gap between 8:00 and 22:00 that is long enough for its estimate, or for half an hour without one."],
   ["Countdown", "A task, checklist or event with a date that you pinned (Pin as a countdown in its details or its More menu). Today names the nearest three with the days left; the Countdowns page (G then C) has them all. Once the day has gone it leaves Today and waits under Past until you remove it."],
   ["Left over", "Planned for an earlier day and still open: a strip beside today, and a line on the Week and the Month."],
   ["Timetable", "Set the term once, add each class with its weekdays and times, and add the breaks. Classes repeat on the Day, Week and Month until the term ends and skip the breaks; changing a class changes every week of it."],

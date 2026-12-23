@@ -39,7 +39,7 @@ export function DueView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <PageHeader heading={<h1 className="headline">Due</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
           <p className="page-summary">
             {scopePrefix(filter)}
@@ -47,7 +47,7 @@ export function DueView({
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
-        <p role="status" className={`mt-4 min-h-5 text-[13px] ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+        <p role="status" className={`mt-4 min-h-5 text-[13px] max-rail:mt-1 max-rail:min-h-0 ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
           {ticks.status?.text}
         </p>
 
@@ -58,7 +58,7 @@ export function DueView({
             const inThis = inGroup(rows, group);
             if (inThis.length === 0) return null;
             return (
-              <section key={group} aria-labelledby={`due-${group}`} className="mt-6">
+              <section key={group} aria-labelledby={`due-${group}`} className="mt-6 max-rail:first-of-type:mt-4">
                 <h2 id={`due-${group}`} className="mb-2 font-display text-lg leading-[1.25] font-medium">
                   {GROUP_LABEL[group]}
                 </h2>
@@ -133,7 +133,7 @@ function DueRowView({
   return (
     <li
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) max-rail:py-2.5 pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
     >
       <span className="-my-1 grid place-items-center">
         <DoneToggle type={row.type} title={title} done={row.done} justDone={justDone} onToggle={onToggleDone} />
@@ -164,7 +164,7 @@ function DueRowView({
           )}
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}
           {quick && !row.done && !row.when && row.type !== "note" && (
-            <span className="inline-flex gap-1 pointer-fine:-my-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
+            <span className="inline-flex gap-1 pointer-coarse:hidden pointer-fine:-my-1 pointer-fine:opacity-0 pointer-fine:group-hover/row:opacity-100 pointer-fine:focus-within:opacity-100">
               {(["today", "tomorrow"] as const).map((when) => (
                 <button
                   key={when}

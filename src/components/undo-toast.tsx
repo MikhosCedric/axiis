@@ -66,7 +66,7 @@ export function UndoToast({ note, onDone }: { note: UndoNote | null; onDone: () 
 
   // The status stays mounted with nothing in it, so a screen reader hears each new note; Undo sits beside it, not in it.
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex justify-center px-4 rail:bottom-6 rail:left-[216px]">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--dock-b)+4.5rem)] z-40 flex justify-center px-4 rail:bottom-6 rail:left-[216px]">
       <div
         ref={box}
         onPointerEnter={() => setHeld(true)}

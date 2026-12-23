@@ -22,9 +22,9 @@ export type PickerAction = {
 };
 
 const CHIP =
-  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full border border-rule pr-2.5 text-[13px] font-medium text-ink hover:bg-hover active:bg-press aria-expanded:bg-press pointer-coarse:h-11";
+  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-full bg-hover pr-2.5 text-[13px] font-medium text-ink hover:bg-press active:bg-press aria-expanded:bg-press pointer-coarse:h-11";
 const FIELD =
-  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-md border border-rule-soft pr-1.5 pl-2 text-ink hover:border-rule aria-expanded:border-field aria-expanded:bg-sheet pointer-coarse:h-11";
+  "inline-flex h-8 max-w-full items-center gap-1.5 rounded-[10px] border border-rule-soft pr-1.5 pl-2 text-ink hover:border-rule aria-expanded:border-field aria-expanded:bg-sheet pointer-coarse:h-11";
 const ROW =
   "flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-left text-sm text-ink hover:bg-hover focus-visible:bg-hover focus-visible:outline-offset-[-2px] active:bg-press pointer-coarse:h-11";
 
@@ -273,7 +273,7 @@ export function Picker({
           label={shownPanel ? shownPanel.label.replace(/…$/, "") : label}
           role={shownPanel ? "dialog" : "menu"}
           onClosed={(refocus) => close(refocus)}
-          className={`max-w-[min(320px,calc(100vw-32px))] rounded-xl! ${shownPanel ? "w-[min(296px,calc(100vw-32px))] p-3" : "w-max min-w-[208px] p-1"}`}
+          className={`max-w-[min(320px,calc(100vw-32px))] ${shownPanel ? "w-[min(296px,calc(100vw-32px))] p-3" : "w-max min-w-[208px] p-1"}`}
         >
           {shownPanel ? (
             <Panel render={shownPanel.panel!} done={close} />

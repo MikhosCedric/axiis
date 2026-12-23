@@ -1,5 +1,6 @@
 "use client";
 
+import { partHref } from "@/features/account/settings-part";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { startTransition, useEffect, useOptimistic, useRef, useState, type ReactNode } from "react";
@@ -48,8 +49,8 @@ const EVENT_NEEDS_TIME = "An event needs a time. Add one under Time.";
 const EVENT_NEEDS_DAY = "An event needs a day and a time. Plan it under When.";
 /** A type's glyph, small, as the Month draws it: the shape says the type, never a colour. */
 const typeMark = (t: ItemType) => (
-  <span aria-hidden="true" className="w-[22px] flex-none overflow-hidden">
-    <Glyph type={t} state="planned" className="!w-[30px] origin-left scale-[0.72]" />
+  <span aria-hidden="true" className="flex-none">
+    <Glyph type={t} state="planned" />
   </span>
 );
 
@@ -290,7 +291,7 @@ export function DetailSheet({
           },
         ]
       : []),
-    { id: "manage", label: "Manage areas", icon: <ManageIcon />, run: () => router.push("/settings#areas") },
+    { id: "manage", label: "Manage areas", icon: <ManageIcon />, run: () => router.push(partHref("areas")) },
   ];
   const showDue = view.due.editable ? view.due.on !== null || dueOpen : view.due.on !== null;
   // A series or an occurrence for all of them is moved by its First day, so the day is not shown twice.
@@ -340,7 +341,7 @@ export function DetailSheet({
 
       <div className="flex items-start gap-1">
         {item.type !== "note" && !isSeries && (
-          <span className="-ml-2 pt-1">
+          <span className="-ml-2 pt-1 max-rail:-ml-0.5">
             <GlyphCheckbox type={type} done={done} justDone={justDone} label={`Done: ${item.title}`} onChange={markDone} />
           </span>
         )}
@@ -538,7 +539,7 @@ export function DetailSheet({
                 </span>
                 <Picker
                   label="Estimate"
-                  look="field"
+                  look="chip"
                   value={estimateShown === null ? "" : String(estimateShown)}
                   options={[
                     { value: "", label: "None" },

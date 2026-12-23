@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useClock } from "@/components/shell/clock-context";
 import { useWeekStart } from "@/components/shell/week-start-context";
 import { useAreas, type NamedArea } from "@/components/shell/areas-context";
@@ -95,8 +96,16 @@ export type PasteActions = {
 const serverPaste: PasteActions = { items: captureLinesAction, list: captureListAction };
 
 const OFFER_BUTTON =
-  "press rounded border border-rule px-2 py-0.5 font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:px-3 pointer-coarse:py-2";
+  "press rounded-full bg-hover px-2.5 py-0.5 font-medium text-ink hover:bg-press active:bg-press pointer-coarse:px-3.5 pointer-coarse:py-2";
 
+const noChange = () => () => {};
+
+/**
+ * Where everything is typed in. It takes no room in the page: it is a card that waits out of sight near the top of the
+ * screen and comes in when Create, or C, gives it focus (`composer` in globals.css). On a phone it lies over a scrim, at the
+ * very top because a keyboard covers the foot; on a wider screen the page behind stays live, and a press on it closes the
+ * card and still lands. A first day keeps the field in the page, where it leads.
+ */
 export function CaptureField({
   captureAction,
   pasteActions,
@@ -105,7 +114,6 @@ export function CaptureField({
   plans = true,
   firstDay = false,
   screenStatus,
-  inline = false,
   viewedDay,
 }: {
   // Some screens still type their capture as a plain ActionResult; the server sends the full CaptureResult.
@@ -124,8 +132,6 @@ export function CaptureField({
    * page reserves one line of room for news under the field, not two.
    */
   screenStatus?: ReactNode;
-  /** In a calendar view's one-row head (wide): fill the room, and lay the status under the field without taking row height. */
-  inline?: boolean;
   /**
    * The day the page shows (a Day page). A time with no day lands on it rather than today, and the preview
    * says so; "today", "tomorrow" and dates keep their meaning. It is sent with the line and kept with it offline.
@@ -170,8 +176,47 @@ export function CaptureField({
   const example = useExample(firstDay);
   const pathname = usePathname();
   const queue = useQueueCapture();
+  const awake = useSyncExternalStore(noChange, () => true, () => false);
+  const composer = !firstDay;
+  const [open, setOpen] = useState(false);
+  const [on, setOn] = useState(pathname);
+  if (on !== pathname) {
+    setOn(pathname);
+    setOpen(false);
+  }
+
+  function close() {
+    setOpen(false);
+    setStatus(null);
+    input.current?.blur();
+  }
+
+  // On a wide screen nothing covers the page, so a press beside the card, or Tab out of it, is what puts it away.
+  useEffect(() => {
+    if (!composer || !open) return;
+    const outside = (e: Event) => {
+      // A phone's scrim closes the card on the whole tap, or the end of it would press what is under.
+      if (!(e.target instanceof Element) || e.target.closest(".composer")) return;
+      setOpen(false);
+      setStatus(null);
+    };
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [composer, open]);
 
   useEffect(() => () => unmark.current(), []);
+
+  // A first capture ends the first day, and the field in the page becomes the card: open, so its answer is still in view.
+  const led = useRef(firstDay);
+  useEffect(() => {
+    if (!led.current || firstDay) return;
+    led.current = false;
+    input.current?.focus({ preventScroll: true });
+  }, [firstDay]);
 
   // Words typed into the server-drawn field before React hydrated it are in the input but not in state (a typed
   // character is not replayed), and the next render would write the empty state over them. Keep them. Safari is
@@ -186,13 +231,13 @@ export function CaptureField({
   const router = useRouter();
   const handed = params.get(CAPTURE_PARAM);
   useEffect(() => {
-    if (handed === null) return;
+    if (handed === null || (composer && !awake)) return;
     input.current?.focus();
     const rest = new URLSearchParams(params.toString());
     rest.delete(CAPTURE_PARAM);
     router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handed]);
+  }, [handed, composer, awake]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -278,8 +323,12 @@ export function CaptureField({
     });
   }
 
-  return (
-    <form onSubmit={submit} autoComplete="off" className={`max-w-[440px] ${inline ? "@min-[90rem]/page:relative @min-[90rem]/page:max-w-none" : ""}`}>
+  const form = (
+    <form
+      onSubmit={submit}
+      autoComplete="off"
+      className={composer ? (awake ? "composer-card" : "hidden") : "max-w-[440px]"}
+    >
       <label htmlFor="capture" className="sr-only">
         {label}
       </label>
@@ -315,23 +364,42 @@ export function CaptureField({
             if (e.key !== "Escape") return;
             // The first Escape withdraws a paste's offer; the next leaves the field.
             if (pasted) setPasted(null);
+            else if (composer) close();
             else e.currentTarget.blur();
           }}
+          onFocus={composer ? () => setOpen(true) : undefined}
           maxLength={TITLE_MAX}
-          placeholder={firstDay ? example : placeholder}
+          placeholder={firstDay ? example : composer && placeholder === "Capture" ? "What needs doing?" : placeholder}
+          enterKeyHint={composer ? "done" : undefined}
           aria-keyshortcuts="c"
           aria-describedby={`${firstDay ? "capture-lead " : ""}capture-status capture-preview${pasted ? " capture-pasted" : ""}`}
-          className="w-full rounded-lg border border-field bg-sheet py-2.5 pr-10 pl-3.5 text-ink"
+          className={composer ? "w-full bg-transparent py-3 pr-14 pl-1 text-[17px]! text-ink outline-none!" : "w-full rounded-xl border border-rule bg-sheet py-2.5 shadow-raise pr-10 pl-3.5 text-ink"}
         />
-        <kbd
-          aria-hidden="true"
-          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
-        >
-          C
-        </kbd>
+        {composer && (
+          <button
+            type="submit"
+            aria-label="Add item"
+            disabled={!value.trim()}
+            // Kept from taking focus, or the keyboard would drop between one thought and the next.
+            onPointerDown={(e) => e.preventDefault()}
+            className="press absolute top-1/2 right-0 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-ink text-paper transition-opacity before:absolute before:-inset-1 disabled:opacity-25"
+          >
+            <svg viewBox="0 0 16 16" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+            </svg>
+          </button>
+        )}
+        {!composer && (
+          <kbd
+            aria-hidden="true"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
+          >
+            C
+          </kbd>
+        )}
       </div>
-      <div className={`mt-1.5 ${inline ? "@min-[90rem]/page:absolute @min-[90rem]/page:inset-x-0 @min-[90rem]/page:top-full @min-[90rem]/page:z-[1] @min-[90rem]/page:mt-0" : ""}`}>
-        <div className="min-h-6 min-w-0 pt-0.5 text-[13px]">
+      <div className="mt-1.5">
+        <div className="min-h-6 min-w-0 pt-0.5 text-[13px] max-rail:min-h-5">
           {/* While the line reads as a plan, the preview takes the status line's place; the status stays for screen readers. */}
           <p id="capture-status" role="status" className={preview || pasted ? "sr-only" : status?.error ? "font-medium text-ink" : "text-ink-2"}>
             {pending ? "Saving" : status?.text}
@@ -360,16 +428,37 @@ export function CaptureField({
           {preview && !pasted && (
             <p id="capture-preview" className="text-ink-2">
               <span className="sr-only">Understood: </span>
-              <span className="rounded border border-rule px-1.5 py-px">
+              <span className="rounded-full bg-hover px-2 py-0.5 [box-decoration-break:clone]">
                 {/* Inline, in the line's own box, so the preview keeps its height with or without a dot. */}
                 {previewColor && <AreaMark color={previewColor} className="mr-1.5 align-baseline" />}
                 {preview}
               </span>
             </p>
           )}
-          {screenStatus}
+          {composer && !preview && !pasted && !pending && !status && (
+            <p aria-hidden="true" className="text-ink-3">
+              {plans ? "Add a day, a time or a #tag in plain words." : label}
+            </p>
+          )}
+          {!composer && screenStatus}
         </div>
       </div>
     </form>
+  );
+
+  if (!composer) return form;
+  return (
+    <>
+      {screenStatus && <div className="text-[13px] rail:h-5">{screenStatus}</div>}
+      {awake
+        ? createPortal(
+            <div role="region" aria-label="Create" className="composer" data-open={open || undefined}>
+              <div aria-hidden="true" className="composer-scrim" onClick={close} />
+              {form}
+            </div>,
+            document.body,
+          )
+        : form}
+    </>
   );
 }

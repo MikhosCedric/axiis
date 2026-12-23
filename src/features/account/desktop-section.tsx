@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmented } from "@/components/segmented";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { saveReminders } from "@/components/shell/prefs";
@@ -29,19 +30,16 @@ export function DesktopSection({ reminders }: { reminders: boolean }) {
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         While Axiis runs in the tray, it tells you ten minutes before a timed item starts.
       </p>
-      <div role="group" aria-label="Reminders" className="mt-4 inline-flex overflow-hidden rounded-lg border border-rule">
-        {[true, false].map((value) => (
-          <button
-            key={String(value)}
-            type="button"
-            aria-pressed={on === value}
-            onClick={() => choose(value)}
-            className={`px-3.5 py-2 font-medium pointer-coarse:py-3 ${on === value ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover active:bg-press"}`}
-          >
-            {value ? "Reminders on" : "Off"}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Reminders"
+        segments={[
+          { key: "on", label: "Reminders on" },
+          { key: "off", label: "Off" },
+        ]}
+        chosen={on ? "on" : "off"}
+        onChoose={(key) => choose(key === "on")}
+        className="mt-4 h-[38px] pointer-coarse:h-11"
+      />
       <p role="status" className="mt-2 min-h-5 text-[13px] text-ink-3">
         {said}
       </p>

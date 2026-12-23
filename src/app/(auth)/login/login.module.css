@@ -17,6 +17,11 @@
   }
 }
 
+/* One sheet and no stage beside it: the page that hands a sign-in over to the app. */
+.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .column {
   display: grid;
   align-content: center;

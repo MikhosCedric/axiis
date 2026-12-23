@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheetDrag } from "@/lib/use-sheet-drag";
 import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { placeBeside, placeNear, rovingStep, type Box } from "@/lib/placement";
 
@@ -26,6 +27,7 @@ export function Floating({
   onClosed,
   beside = false,
   pinned = false,
+  sheet = false,
   children,
 }: {
   at: Box | (() => Box);
@@ -37,10 +39,13 @@ export function Floating({
   beside?: boolean;
   /** Stays open when the page scrolls under it: a layer edited in, which a save's redraw may scroll beneath. */
   pinned?: boolean;
+  /** Drawn as a sheet at the foot of a phone (its class places it there), so a pull down closes it. */
+  sheet?: boolean;
   children: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const closed = useRef(onClosed);
+  useSheetDrag(box, () => box.current?.hidePopover(), sheet);
   useEffect(() => {
     closed.current = onClosed;
   });
@@ -133,7 +138,7 @@ export function Floating({
       role={role}
       aria-label={label}
       onKeyDown={onKeyDown}
-      className={`pointer-events-auto fixed inset-auto m-0 rounded-lg border border-rule glass-float text-ink shadow-float [--ground:var(--sheet)] motion-safe:animate-pop-in ${className}`}
+      className={`pointer-events-auto fixed inset-auto m-0 rounded-2xl border border-rule-soft glass-float text-ink shadow-float [--ground:var(--sheet)] motion-safe:animate-pop-in ${sheet ? "max-rail:motion-safe:animate-sheet-rise" : ""} ${className}`}
     >
       {children}
     </div>

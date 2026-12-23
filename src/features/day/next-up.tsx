@@ -23,7 +23,7 @@ export function GlanceLine({ glance, scope }: { glance: DayGlance; scope?: strin
       <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" data-glance>
         {glanceLine(glance, scope)}
       </p>
-      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 @min-[57.5rem]/page:hidden" />}
+      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 max-rail:hidden @min-[57.5rem]/page:hidden" />}
     </>
   );
 }
@@ -84,7 +84,7 @@ export function NextUp({
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((o) => !o)}
-        className="press flex min-h-11 w-full items-center gap-2 rounded-lg border border-rule bg-sheet px-3 text-left text-[13px] font-medium text-ink hover:bg-hover active:bg-press rail:hidden"
+        className="surface press flex min-h-12 w-full items-center gap-2 rounded-[14px]! px-4 text-left text-[13px] font-medium text-ink active:bg-press rail:hidden"
       >
         <span className="sr-only">Next up: </span>
         <span className="min-w-0 flex-1 truncate">{stripWords(entries, timeZone, clock, titleOf)}</span>
@@ -111,7 +111,7 @@ export function NextUp({
               key={item.id}
               data-next={item.id}
               {...rowProps(quick, qi, hooks)}
-              className="group/row @container/next relative grid min-h-11 grid-cols-[48px_minmax(0,1fr)] items-center gap-x-1.5 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto]"
+              className="group/row @container/next relative grid min-h-11 grid-cols-[var(--tick)_minmax(0,1fr)] items-center gap-x-1.5 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto]"
             >
               <span className="grid place-items-center">
                 <DoneToggle type={item.type} title={title} done={state === "done"} justDone={justDone === item.id} onToggle={() => onToggleDone(item)} />

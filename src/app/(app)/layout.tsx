@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import type { Viewport } from "next";
 import type { ReactNode } from "react";
 import { DESKTOP_COOKIE, RAIL_COOKIE, readRailMin, readReminders, REMINDERS_COOKIE } from "@/components/shell/cookies";
 import { NavRail } from "@/components/shell/nav-rail";
@@ -23,9 +24,15 @@ import { GoalsProvider } from "@/features/goals/context";
 import { getGoalChoices } from "@/features/goals/server";
 import { RemindersSync } from "@/features/reminders/reminders-sync";
 import { getPushKey } from "@/lib/reminders";
+import { isPhone } from "@/lib/is-phone";
+import { PhoneGuess } from "@/lib/use-narrow";
+
+/** The app draws to the edges of an iPhone's screen; its bars then keep clear of the home indicator and the notch. */
+export const viewport: Viewport = { viewportFit: "cover" };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
+  const phone = isPhone((await headers()).get("user-agent"));
   const min = readRailMin(jar.get(RAIL_COOKIE)?.value);
   // The desktop shell marks its pages with this cookie; only it shows a tray list, so the web pays nothing for one.
   const desktop = jar.get(DESKTOP_COOKIE)?.value === "1";
@@ -46,6 +53,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   ]);
 
   return (
+    <PhoneGuess phone={phone}>
     <OutboxProvider owner={owner}>
     <AreasProvider areas={areas}>
     <TemplatesProvider templates={templates}>
@@ -66,15 +74,18 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         data-tray-ids={tray.length > 0 ? JSON.stringify(tray.map((r) => r.id)) : undefined}
         data-reminders={reminders.length > 0 ? JSON.stringify(reminders) : undefined}
         style={{ "--rail-w": min ? "64px" : "216px" } as React.CSSProperties}
-        className="min-h-dvh rail:grid rail:grid-cols-[var(--rail-w,216px)_minmax(0,1fr)] motion-safe:rail:transition-[grid-template-columns] motion-safe:rail:duration-200"
+        className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] rail:grid rail:grid-cols-[var(--rail-w,216px)_minmax(0,1fr)] motion-safe:rail:transition-[grid-template-columns] motion-safe:rail:duration-200"
       >
         <NavRail today={today} areas={areas} badges={badges} min={min} hidden={hidden} />
-        {/* On a phone the places bar is fixed to the bottom, so the page ends above it. */}
-        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        {/* On a phone the dock floats over the foot of the page, so the page ends above it. */}
+        <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(var(--dock-b)+4.5rem)]">
           {deletesOn && <DeletionBanner deletesOn={deletesOn} undo={undoDeletionAction} />}
           <OfflineNotice />
           <PendingCaptures />
           <PageTransition>{children}</PageTransition>
+          {/* Where the quick actions' layers and notes are drawn. Drawn into <main> itself they came before the next
+              page, which then was not its first child and lost the line it shares with the phone's header. */}
+          <div id="layers" />
         </main>
         <TimeZoneSync />
         <ServiceWorkerRegistration />
@@ -88,5 +99,6 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     </TemplatesProvider>
     </AreasProvider>
     </OutboxProvider>
+    </PhoneGuess>
   );
 }

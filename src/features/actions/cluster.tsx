@@ -30,7 +30,9 @@ export const ACTION_KEY: Partial<Record<QuickAction, string>> = { done: "D", ren
  * The quick actions at the end of a row: hidden at rest, shown while a fine
  * pointer rests on the row (`group/row`) or focus is inside it, in room the
  * row already has, so nothing moves. Under a coarse pointer only More is
- * drawn, 44px, so every action has a way in without hovering.
+ * drawn, 44px, so every action has a way in without hovering; a row that swipes
+ * draws none, since a press held on it opens the same menu, and keeps More for
+ * a screen reader or a keyboard, which can do neither.
  */
 export function Cluster({
   item,
@@ -70,7 +72,7 @@ export function Cluster({
         reveal === "row"
           ? "transition-opacity duration-(--dur-quick) pointer-fine:pointer-events-none pointer-fine:opacity-0 pointer-fine:group-hover/row:pointer-events-auto pointer-fine:group-hover/row:opacity-100 pointer-fine:group-focus-within/row:pointer-events-auto pointer-fine:group-focus-within/row:opacity-100"
           : ""
-      } ${touch ? "" : "pointer-coarse:hidden"} ${className}`}
+      } ${!touch ? "pointer-coarse:hidden" : hooks.swipe ? "pointer-coarse:not-focus-within:sr-only" : ""} ${className}`}
     >
       {shown.map((action) => {
         const label = action === "done" && done ? "Open again" : ACTION_LABEL[action];

@@ -6,7 +6,7 @@ import { planAction } from "@/features/inbox/actions";
 import { createLinkedNoteAction } from "@/features/notes/actions";
 import { addTagAction, removeTagAction } from "@/features/tags/actions";
 import { setDoneAction } from "@/features/today/actions";
-import { duplicateItemAction, itemsTextAction, restoreItemsAction, setDuesAction, tagChoicesAction } from "./actions";
+import { duplicateItemAction, itemsTextAction, placeFreeAction, restoreItemsAction, setDuesAction, tagChoicesAction } from "./actions";
 import { setCountdownAction } from "@/features/countdowns/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
 import { currentGoalAction, linkToGoalAction, unlinkFromGoalAction } from "@/features/goals/actions";
@@ -19,6 +19,7 @@ export const serverActions: QuickActions = {
   unplan: unplanAction,
   setTime: setTimeAction,
   clearTime: clearTimeAction,
+  placeFree: placeFreeAction,
   setArea: setAreaAction,
   addArea: addAreaAction,
   addTag: addTagAction,

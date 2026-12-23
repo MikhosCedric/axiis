@@ -146,6 +146,40 @@ export const SettingsIcon = () => (
   </Icon>
 );
 
+export const AreasIcon = () => (
+  <Icon>
+    <rect x="2.5" y="2.5" width="9" height="9" rx="2" />
+    <path d="M14 6.6c.9.2 1.5 1 1.5 1.9v5a2 2 0 0 1-2 2h-5c-.9 0-1.7-.6-1.9-1.5" />
+  </Icon>
+);
+
+export const TemplatesIcon = () => (
+  <Icon>
+    <rect x="3" y="2.5" width="12" height="13" rx="1.5" />
+    <path d="M9 6.5v5M6.5 9h5" />
+  </Icon>
+);
+
+export const RemindersIcon = () => (
+  <Icon>
+    <path d="M4.5 12.5V8a4.5 4.5 0 0 1 9 0v4.5M3 12.5h12M7.7 15.2c.7.5 1.9.5 2.6 0" />
+  </Icon>
+);
+
+export const DesktopIcon = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="13" height="9" rx="1.5" />
+    <path d="M6.5 15h5M9 12v3" />
+  </Icon>
+);
+
+export const DataIcon = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="13" height="4" rx="1" />
+    <path d="M4 7v6.5A1.5 1.5 0 0 0 5.5 15h7a1.5 1.5 0 0 0 1.5-1.5V7M7.5 10h3" />
+  </Icon>
+);
+
 export const TagsIcon = () => (
   <Icon>
     <path d="M7 2.5l-1.5 13M12.5 2.5l-1.5 13M3 6.5h12.5M2.5 11.5H15" />
@@ -173,3 +207,13 @@ export const MoreIcon = () => (
     <circle cx="14.25" cy="9" r="1.25" fill="currentColor" stroke="none" />
   </Icon>
 );
+
+export function GuideIcon() {
+  return (
+    <Icon>
+      <circle cx="9" cy="9" r="6.75" />
+      <path d="M7.2 7.2a1.85 1.85 0 1 1 2.6 1.7c-.5.2-.8.6-.8 1.1v.4" />
+      <path d="M9 12.6v.01" />
+    </Icon>
+  );
+}

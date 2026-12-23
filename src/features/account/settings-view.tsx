@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BackLink } from "@/components/back-link";
 import type { Area } from "@/domain/item";
 import type {
   ClockSetting,
@@ -32,32 +31,16 @@ import {
 import { DesktopSection } from "./desktop-section";
 import { DisplaySection } from "./display-section";
 import type { Accent, Paper } from "@/components/shell/appearance";
-import { SectionIndex, type SettingsPart } from "./section-index";
+import { AreasIcon, DataIcon, DesktopIcon, MonthIcon, RemindersIcon, TagsIcon, TemplatesIcon, ThemeIcon } from "@/components/shell/icons";
+import { Onward, SettingsFrame, type SettingsPart } from "./settings-frame";
 
 export const EXPORT_PATH = "/settings/export";
 
-/** The page's parts, in order. A row of links under the heading; from 1180px a sticky index beside the page. */
-function partsOf(
-  desktop: boolean,
-  templates: boolean,
-  feed: boolean,
-  reminders: boolean,
-): SettingsPart[] {
-  return [
-    { id: "areas", name: "Areas" },
-    { id: "tags", name: "Tags" },
-    ...(templates ? [{ id: "templates", name: "Templates" }] : []),
-    { id: "display", name: "Display" },
-    ...(reminders ? [{ id: "reminders", name: "Reminders" }] : []),
-    ...(feed ? [{ id: "calendar-feed", name: "Calendar feed" }] : []),
-    ...(desktop ? [{ id: "desktop", name: "Desktop app" }] : []),
-    { id: "your-data", name: "Your data and help" },
-  ];
-}
-
-const row =
-  "flex flex-wrap items-baseline justify-between gap-x-6 gap-y-0.5 border-b border-rule-soft py-2.5 pointer-coarse:min-h-11";
-const rowLink = "font-medium text-ink underline-offset-2 hover:underline";
+const row = "relative flex min-h-13 items-center gap-3 border-rule-soft py-2";
+const words = "grid min-w-0 flex-1 gap-0.5";
+/** The link is its name; the whole row answers a press. */
+const rowLink = "justify-self-start font-medium text-ink no-underline after:absolute after:inset-0 hover:underline hover:underline-offset-2 active:opacity-60";
+const hint = "text-[13px] text-ink-2";
 
 /** How many items wait in Recently deleted, in words. */
 function deletedWords(n: number): string {
@@ -125,44 +108,30 @@ export function SettingsView({
   /** Reminders on this device; null hides the section (not set up, before migration 0026, or in the desktop app). */
   reminders?: { owner: string; pushKey: string; saved: readonly string[]; actions: RemindersActions } | null;
 }) {
-  const parts = partsOf(desktop !== null, templates !== null, feed !== null, reminders !== null);
-  return (
-    <div className="max-w-[640px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8 min-[1180px]:grid min-[1180px]:mx-auto min-[1180px]:max-w-[968px] min-[1180px]:grid-cols-[10rem_minmax(0,1fr)] min-[1180px]:gap-x-12">
-      <header className="min-[1180px]:col-span-2">
-        <BackLink />
-        <h1 className="mt-2 headline">Settings</h1>
-        <p className="page-summary break-words">
-          {email ? (
-            <>
-              Signed in as <span className="text-ink">{email}</span>
-            </>
-          ) : (
-            "Signed in"
-          )}
-        </p>
-      </header>
-
-      <SectionIndex parts={parts} />
-
-      <div className="mt-10 min-w-0 space-y-12 [&>*]:scroll-mt-8 max-rail:[&>*]:scroll-mt-24">
-        <div id="areas">
-          <AreasSection areas={areas} archived={archivedAreas} actions={areaActions} colorHint={colorHint} />
-        </div>
-
-        <div id="tags">
-          <TagsSection tags={tags} actions={tagActions} hrefFor={tagHref} />
-        </div>
-
-        {templates && (
-          <div id="templates">
-            <TemplatesSection
-              templates={templates.list}
-              actions={templates.actions}
-            />
-          </div>
-        )}
-
-        <div id="display">
+  // Grouped as a phone lists them: what a reader's things are called, how this device behaves, then their data.
+  const groups: SettingsPart[][] = [
+    [
+      {
+        id: "areas",
+        name: "Areas",
+        icon: <AreasIcon />,
+        count: areas.length,
+        body: <AreasSection areas={areas} archived={archivedAreas} actions={areaActions} colorHint={colorHint} />,
+      },
+      {
+        id: "tags",
+        name: "Tags",
+        icon: <TagsIcon />,
+        count: tags.length,
+        body: <TagsSection tags={tags} actions={tagActions} hrefFor={tagHref} />,
+      },
+    ],
+    [
+      {
+        id: "display",
+        name: "Display",
+        icon: <ThemeIcon />,
+        body: (
           <DisplaySection
             theme={theme}
             density={density}
@@ -172,75 +141,100 @@ export function SettingsView({
             accent={appearance.accent}
             paper={appearance.paper}
           />
-        </div>
+        ),
+      },
+    ],
+    [
+      {
+        id: "your-data",
+        name: "Your data and help",
+        icon: <DataIcon />,
+        body: (
+          <>
+            <section aria-labelledby="your-data-heading">
+              <h2 id="your-data-heading" className="font-display text-xl font-medium">
+                Your data and help
+              </h2>
+              <ul className="surface mt-3 overflow-hidden px-3.5 max-rail:mt-4 [&>li+li]:border-t">
+                <li id="help" className={row}>
+                  <span className={words}>
+                    <Link href="/help" className={rowLink}>
+                      Help
+                    </Link>
+                    <span className={hint}>Words, keys and views, written out.</span>
+                  </span>
+                  <Onward />
+                </li>
+                <li className={row}>
+                  <span className={words}>
+                    <Link href="/changelog" className={rowLink}>
+                      Changelog
+                    </Link>
+                    <span className={hint}>What is new, by date.</span>
+                  </span>
+                  <Onward />
+                </li>
+                <li id="trash" className={row}>
+                  <span className={words}>
+                    <Link href="/trash" className={rowLink}>
+                      Recently deleted
+                    </Link>
+                    <span className={hint}>
+                      Kept 30 days, each can be restored.
+                      {deletedCount !== null && <> {deletedWords(deletedCount)}</>}
+                    </span>
+                  </span>
+                  <Onward />
+                </li>
+                <li id="export" className={row}>
+                  <span className={words}>
+                    <a href={EXPORT_PATH} download className={rowLink}>
+                      Export your data
+                    </a>
+                    <span className={hint}>One JSON file, times in UTC.</span>
+                  </span>
+                </li>
+                <li className={`${row} pointer-coarse:hidden`}>
+                  <span className="flex-1 font-medium text-ink">Keyboard shortcuts</span>
+                  <span className="text-[13px] text-ink-2">
+                    Press <Kbd>{HELP_KEY}</Kbd>
+                  </span>
+                </li>
+              </ul>
+            </section>
+            <div className="mt-12">
+              <DeleteAccountSection actions={deletion} deletesOn={deletesOn} />
+            </div>
+          </>
+        ),
+      },
+    ],
+  ];
+  if (templates) {
+    groups[0].push({
+      id: "templates",
+      name: "Templates",
+      icon: <TemplatesIcon />,
+      count: templates.list.length,
+      body: <TemplatesSection templates={templates.list} actions={templates.actions} />,
+    });
+  }
+  if (reminders) groups[1].push({ id: "reminders", name: "Reminders", icon: <RemindersIcon />, body: <RemindersSection {...reminders} /> });
+  if (feed) groups[1].push({ id: "calendar-feed", name: "Calendar feed", icon: <MonthIcon />, body: <FeedSection state={feed.state} actions={feed.actions} /> });
+  if (desktop) groups[1].push({ id: "desktop", name: "Desktop app", icon: <DesktopIcon />, body: <DesktopSection reminders={desktop.reminders} /> });
 
-        {reminders && (
-          <div id="reminders">
-            <RemindersSection {...reminders} />
-          </div>
-        )}
-
-        {feed && (
-          <div id="calendar-feed">
-            <FeedSection state={feed.state} actions={feed.actions} />
-          </div>
-        )}
-
-        {desktop && (
-          <div id="desktop">
-            <DesktopSection reminders={desktop.reminders} />
-          </div>
-        )}
-
-        <div id="your-data" className="space-y-12">
-          <section aria-labelledby="your-data-heading">
-            <h2
-              id="your-data-heading"
-              className="font-display text-xl font-medium"
-            >
-              Your data and help
-            </h2>
-            <ul className="mt-3 border-t border-rule">
-              <li id="help" className={row}>
-                <Link href="/help" className={rowLink}>
-                  Help
-                </Link>
-                <span className="text-ink-2">
-                  Words, keys and views, written out.{" "}
-                  <Link href="/changelog" className="underline">
-                    Changelog
-                  </Link>
-                </span>
-              </li>
-              <li id="trash" className={row}>
-                <Link href="/trash" className={rowLink}>
-                  Recently deleted
-                </Link>
-                <span className="text-ink-2">
-                  Kept 30 days, each can be restored.
-                  {deletedCount !== null && <> {deletedWords(deletedCount)}</>}
-                </span>
-              </li>
-              <li id="export" className={row}>
-                <a href={EXPORT_PATH} download className={rowLink}>
-                  Export your data
-                </a>
-                <span className="text-ink-2">One JSON file, times in UTC.</span>
-              </li>
-              <li className={`${row} pointer-coarse:hidden`}>
-                <span className="font-medium text-ink">Keyboard shortcuts</span>
-                <span className="text-ink-2">
-                  Press <Kbd>{HELP_KEY}</Kbd>
-                </span>
-              </li>
-            </ul>
-          </section>
-
-          <div className="border-t border-rule pt-10">
-            <DeleteAccountSection actions={deletion} deletesOn={deletesOn} />
-          </div>
-        </div>
-      </div>
-    </div>
+  return (
+    <SettingsFrame
+      groups={groups}
+      summary={
+        email ? (
+          <>
+            Signed in as <span className="text-ink">{email}</span>
+          </>
+        ) : (
+          "Signed in"
+        )
+      }
+    />
   );
 }

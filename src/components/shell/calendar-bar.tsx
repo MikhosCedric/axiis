@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { LocalDate } from "@/domain/item";
 import { dayHref, isTypingTarget, navTarget, shortcutAction, type DayNavAction } from "@/features/day/nav";
 import type { DayViewMode } from "@/features/day/types";
@@ -15,11 +15,17 @@ import { dec31, jan1, yearAnchor, yearHref, yearNavTarget, yearOf } from "@/feat
 import { addDays, FIRST_DATE, LAST_DATE, parseLocalDate } from "@/lib/dates";
 import { placeNear } from "@/lib/placement";
 import { useNarrow } from "@/lib/use-narrow";
+import { WarmLink } from "@/components/warm-link";
 import { MiniMonth } from "./mini-month";
+import { useSwipeDays } from "./use-swipe-days";
+import { WeekStrip } from "./week-strip";
 import { useWeekStart } from "./week-start-context";
 
 const button =
   "inline-flex h-9 flex-none items-center justify-center rounded-md border border-rule bg-sheet font-medium text-ink shadow-raise hover:bg-paper-2 active:translate-y-px active:bg-press pointer-coarse:h-11";
+
+/** On a phone the steps are bare, as an iPhone's are: a box round each would crowd the title. */
+const plain = "max-rail:border-transparent max-rail:bg-transparent max-rail:shadow-none max-rail:active:bg-press max-rail:rounded-full!";
 
 function Chevron({ to }: { to: "back" | "on" | "down" }) {
   const d = to === "back" ? "M11 4L6 9l5 5" : to === "on" ? "M7 4l5 5-5 5" : "M4 7l5 5 5-5";
@@ -27,16 +33,6 @@ function Chevron({ to }: { to: "back" | "on" | "down" }) {
     <svg viewBox="0 0 18 18" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="flex-none">
       <path d={d} />
     </svg>
-  );
-}
-
-/** A neighbouring day, week or month. It is fetched only once a pointer rests on it or focus reaches it. */
-function StepLink({ href, className, children, ...rest }: { href: string; className: string; children: ReactNode; "aria-keyshortcuts": string; title: string }) {
-  const [warm, setWarm] = useState(false);
-  return (
-    <Link href={href} prefetch={warm} onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)} className={className} {...rest}>
-      {children}
-    </Link>
   );
 }
 
@@ -131,6 +127,10 @@ function threeDays(from: LocalDate, today: LocalDate): ReturnType<typeof spanOf>
  * It draws no box of its own: Today, the steps and the title are laid out by the page header's top row, so on a
  * narrow page the title drops to a line of its own under Today, the steps and the page's controls.
  *
+ * On a phone it is a bar of its own that stays under the header's Day, Week, Month and Year (`phone-bar` in globals.css):
+ * the title, Today when the page is elsewhere, and the steps. The Day has its week there instead of steps (week-strip.tsx),
+ * and `phoneControl`, the one control the page keeps on a phone.
+ *
  * `date` is the day on screen, the first day of the week, or any day of the month.
  */
 export function CalendarBar({
@@ -140,6 +140,7 @@ export function CalendarBar({
   mode = "grid",
   from = null,
   titleId,
+  phoneControl,
 }: {
   span: Span;
   date: LocalDate;
@@ -149,6 +150,7 @@ export function CalendarBar({
   from?: LocalDate | null;
   /** The id the page's title carries, for the regions the view labels by it. */
   titleId: string;
+  phoneControl?: ReactNode;
 }) {
   const router = useRouter();
   const startsOn = useWeekStart();
@@ -160,6 +162,22 @@ export function CalendarBar({
   const previous = now.step("previous");
   const next = now.step("next");
   const { anchor } = now;
+
+  // On a phone a swipe across the days or the month steps as the arrows do. The Year, a long column, keeps to its arrows.
+  const place = `${span} ${three ?? date} ${mode}`;
+  const [heading, setHeading] = useState<{ place: string; way: "previous" | "next" } | null>(null);
+  const near = heading?.place === place ? heading.way : null;
+  useSwipeDays({
+    on: span === "day" || span === "week" || span === "month",
+    place,
+    near: (way) => setHeading({ place, way }),
+    go: (way) => {
+      const to = way === "next" ? next : previous;
+      if (now.same(to)) return false;
+      router.push(keep(now.href(to)), { scroll: false });
+      return true;
+    },
+  });
 
   // A layout effect, so the listener for this page is swapped in the same commit that draws it. A passive effect
   // left the last page's listener on for a moment after the new one showed, and a quick ] then moved two steps.
@@ -195,47 +213,52 @@ export function CalendarBar({
   }, [router, span, date, today, mode, startsOn, keep, three]);
 
   const gap = now.title.indexOf(" ");
+  const stripHref = useCallback((to: LocalDate) => keep(dayHref(to, today, mode)), [keep, today, mode]);
 
   return (
-    <>
-      <nav aria-label={words.nav} data-slot="nav" data-calendar-bar={span} className="flex flex-none items-center gap-2">
+    <div data-slot="bar" data-phone-bar={span} className="phone-bar max-rail:glass rail:contents">
+      <div className="flex h-11 items-center gap-1 rail:contents">
+      <nav aria-label={words.nav} data-slot="nav" data-calendar-bar={span} className="flex flex-none items-center gap-2 max-rail:order-2 max-rail:gap-0">
         <Link
           href={keep(now.href(today))}
           aria-keyshortcuts="t"
           aria-current={now.atNow ? "true" : undefined}
           title={now.atNow ? `Showing ${words.now}` : `Back to ${words.now} ( T )`}
-          className={`${button} px-3.5 ${now.atNow ? "text-ink-2" : ""}`}
+          className={`${button} px-3.5 max-rail:border-x-0 max-rail:border-y-[6px] max-rail:border-transparent max-rail:bg-hover max-rail:bg-clip-padding max-rail:px-3 max-rail:rounded-full max-rail:shadow-none ${now.atNow ? "text-ink-2 max-rail:hidden" : ""}`}
         >
           Today
         </Link>
         {/* One pair, so the steps never wrap apart. */}
-        <span className="inline-flex flex-none">
-          <StepLink href={keep(now.href(previous))} className={`${button} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
+        <span className={`inline-flex flex-none ${span === "day" ? "max-rail:hidden" : ""}`}>
+          <WarmLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
               Previous {words.one}, {now.name(previous)}
             </span>
-          </StepLink>
-          <StepLink href={keep(now.href(next))} className={`${button} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
+          </WarmLink>
+          <WarmLink href={keep(now.href(next))} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
             <Chevron to="on" />
             <span className="sr-only">
               Next {words.one}, {now.name(next)}
             </span>
-          </StepLink>
+          </WarmLink>
         </span>
       </nav>
       <DateJump titleId={titleId} today={today} anchor={anchor} from={now.from} to={now.to} hrefFor={(to) => keep(now.href(to))} same={now.same}>
         {/* A day's weekday is set lighter, so the date itself leads. */}
         {span === "day" && gap > 0 ? (
           <time dateTime={date}>
-            <span className="font-normal text-ink-2">{now.title.slice(0, gap)}</span>
+            <span className="font-normal text-ink-2 max-rail:sr-only">{now.title.slice(0, gap)}</span>
             {now.title.slice(gap)}
           </time>
         ) : (
           now.title
         )}
       </DateJump>
-    </>
+        {phoneControl && <div className="order-3 flex-none rail:hidden">{phoneControl}</div>}
+      </div>
+      {span === "day" && <WeekStrip date={date} today={today} hrefFor={stripHref} />}
+    </div>
   );
 }
 
@@ -304,7 +327,7 @@ function DateJump({
 
   return (
     <>
-      <h1 id={titleId} className="headline text-[clamp(22px,3.2cqw,32px)] leading-[1.1] text-balance">
+      <h1 id={titleId} className="headline text-[clamp(24px,2.6vw,34px)] max-rail:order-1 max-rail:min-w-0 max-rail:flex-1 max-rail:text-[20px] leading-[1.1] text-balance">
         <button
           ref={trigger}
           type="button"
@@ -312,7 +335,7 @@ function DateJump({
           aria-haspopup="dialog"
           aria-expanded={open}
           title="Go to another date"
-          className="-mx-2 inline-flex max-w-full items-center gap-2 rounded-lg px-2 py-0.5 text-left hover:bg-hover active:bg-press [&>svg]:text-ink-3"
+          className="-mx-2 inline-flex max-w-full items-center gap-2 max-rail:max-w-[calc(100%+1rem)] max-rail:gap-1 rounded-lg px-2 py-0.5 text-left hover:bg-hover active:bg-press [&>svg]:text-ink-3"
         >
           <span className="min-w-0">{children}</span>
           <Chevron to="down" />

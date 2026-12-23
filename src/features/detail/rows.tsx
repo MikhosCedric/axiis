@@ -24,8 +24,8 @@ export const rowButton =
 
 /** A small bordered field for a time or a date. */
 export const smallField =
-  "h-8 rounded-md border border-rule-soft bg-transparent px-1.5 text-ink tabular hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-8 rounded-full border border-transparent bg-hover px-2.5 text-ink tabular hover:bg-press focus:border-field focus:bg-sheet pointer-coarse:h-11";
 
 /** The same field on a bare page, such as a select in the repeat editor. */
 export const editorField =
-  "h-8 max-w-full rounded-md border border-rule-soft bg-transparent px-1.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-8 max-w-full rounded-full border border-transparent bg-hover px-2.5 text-ink hover:bg-press focus:border-field focus:bg-sheet pointer-coarse:h-11";

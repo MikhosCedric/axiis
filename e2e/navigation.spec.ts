@@ -86,7 +86,7 @@ signedIn.describe("clearing the Inbox", () => {
 });
 
 signedIn.describe("the palette as a way around", () => {
-  signedIn("C opens it where a page has no capture field, and it offers the pages visited lately with each place's key", async ({ page }) => {
+  signedIn("it offers the pages visited lately, with each place's key", async ({ page }) => {
     await open(page, "/day/2030-01-02");
     await expect(page).toHaveTitle("Wednesday 2 January 2030 · Axiis");
     // The visit is written a beat after the title, so wait for it to land before leaving.
@@ -94,9 +94,8 @@ signedIn.describe("the palette as a way around", () => {
 
     await open(page, "/due");
     const palette = page.getByRole("dialog", { name: "Search and commands" });
-    await page.keyboard.press("c");
+    await page.keyboard.press("ControlOrMeta+k");
     await expect(palette).toBeVisible();
-    await palette.getByRole("combobox").fill("");
     await expect(palette.getByRole("combobox")).toBeFocused();
     await expect(palette.getByRole("group", { name: "Recent" }).getByRole("option")).toHaveText(["Wednesday 2 January 2030"]);
     await expect(palette.getByRole("option", { name: "Inbox", exact: true })).toContainText("GI");
@@ -106,12 +105,15 @@ signedIn.describe("the palette as a way around", () => {
     await expect(page).toHaveURL(/\/day\/2030-01-02$/);
   });
 
-  signedIn("C on a page with a capture field still goes to that field", async ({ page }) => {
-    await open(page, "/inbox");
-    await page.locator("h1").click();
-    await page.keyboard.press("c");
-    await expect(page.getByLabel("Capture anything")).toBeFocused();
-    await expect(page.getByRole("dialog", { name: "Search and commands" })).toBeHidden();
+  signedIn("C brings in the capture card, on a page of tasks and on one that keeps other things", async ({ page }) => {
+    for (const path of ["/inbox", "/due"]) {
+      await open(page, path);
+      await page.locator("h1").click();
+      await page.keyboard.press("c");
+      await expect(page.getByLabel("Capture anything")).toBeFocused();
+      await expect(page.locator(".composer-card")).toHaveCSS("opacity", "1");
+      await expect(page.getByRole("dialog", { name: "Search and commands" })).toBeHidden();
+    }
   });
 });
 
@@ -143,8 +145,11 @@ signedIn.describe("the Week on a phone", () => {
       const box = await link.boundingBox();
       expect(box!.width).toBeGreaterThanOrEqual(44);
     }
-    await expect(steps.getByRole("link")).toHaveCount(3);
+    // Today is already on screen, so its button waits until there is somewhere to come back from.
+    await expect(steps.getByRole("link")).toHaveCount(2);
+    await steps.getByRole("link", { name: /^Next three days, / }).click();
     await expect(steps.getByRole("link", { name: "Today" })).toBeVisible();
+    await expect(steps.getByRole("link")).toHaveCount(3);
     // The side panel (the bottom bar here) is the only switch between the day, the week and the month.
     await expect(page.getByRole("group", { name: "Day, week or month" })).toHaveCount(0);
     const [todayBox, previousBox] = [await steps.getByRole("link", { name: "Today" }).boundingBox(), await steps.getByRole("link", { name: /^Previous three days/ }).boundingBox()];

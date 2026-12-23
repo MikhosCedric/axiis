@@ -134,7 +134,7 @@ signedIn.describe("area colours", () => {
     signedIn.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
     signedIn("give each swatch a 44px target and keep the page from scrolling sideways", async ({ page }) => {
-      await page.goto("/settings");
+      await page.goto("/settings?part=areas");
       const swatches = (await openPicker(page, "Work")).locator("label");
       await expect(swatches).toHaveCount(13);
       for (const box of await swatches.evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {

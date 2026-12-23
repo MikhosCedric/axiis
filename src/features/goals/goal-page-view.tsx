@@ -45,7 +45,7 @@ const serverActions: GoalPageActions = {
 };
 
 const field =
-  "h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
+  "h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
 const textButton = "inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink pointer-coarse:min-h-11";
 
 /** One goal: its progress, its target and area, the next step to add, and its items open then done. */
@@ -117,7 +117,7 @@ export function GoalPageView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <BackLink fallback={backHref} label="Goals" />
         <header className="mt-3 grid gap-3">
           <div className="flex items-start gap-3">
@@ -232,7 +232,7 @@ export function GoalPageView({
             const area = areaOf.get(item.areaId ?? "");
             const selected = selectedId === item.id;
             return (
-              <li key={item.id} className={`grid grid-cols-[48px_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
+              <li key={item.id} className={`grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
                 {item.repeats ? (
                   <span className="grid h-8 place-items-center text-ink-3" title="Repeats">
                     <span className="sr-only">Repeats</span>
@@ -315,7 +315,7 @@ function AddStep({ goalId, addStep, onSaid }: { goalId: string; addStep: GoalPag
           autoComplete="off"
           className={field}
         />
-        <button type="submit" disabled={saving} className="h-9 flex-none rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:h-11">
+        <button type="submit" disabled={saving} className="h-9 flex-none rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:h-11">
           Add
         </button>
       </span>

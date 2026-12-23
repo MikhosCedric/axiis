@@ -65,7 +65,7 @@ export function TemplatesSection({ templates, actions }: { templates: readonly T
           ))}
         </ul>
       ) : (
-        <p className="mt-4 border-y border-rule py-3 text-ink-2">No templates yet. Keep one from a checklist&rsquo;s menu with Save as template.</p>
+        <p className="mt-4 text-ink-3">No templates yet. Keep one from a checklist&rsquo;s menu with Save as template.</p>
       )}
 
       <p role="status" className="mt-1.5 min-h-5 text-[13px] text-ink-2">

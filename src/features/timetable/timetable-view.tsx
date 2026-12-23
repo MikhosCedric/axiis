@@ -31,7 +31,7 @@ export type TimetableActions = {
 export type TimetableArea = { id: string; name: string; color: AreaColor | null };
 
 const quietButton =
-  "inline-flex h-8 items-center rounded-md border border-rule px-3 font-medium text-ink hover:bg-hover active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
+  "inline-flex h-8 items-center rounded-full bg-hover px-3 font-medium text-ink hover:bg-press active:bg-press disabled:opacity-60 pointer-coarse:min-h-11";
 const field = `${smallField} min-w-0`;
 const label = "text-[13px] text-ink-2";
 
@@ -82,7 +82,7 @@ export function TimetableScreen({
     : `${classes.length === 0 ? "No classes yet" : classes.length === 1 ? "One class" : `${classes.length} classes`}, ${formatDayIn(view.term.start, today)} to ${formatDayIn(view.term.end, today)}.`;
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Timetable</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{summary}</p>
       </PageHeader>
@@ -138,12 +138,12 @@ function TermSection({ view, suggested, busy, save }: { view: TimetableView | nu
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         {view ? "Classes start on the first matching day and stop after the last day." : "The first and last day of classes. You can change them later and every class follows."}
       </p>
-      <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3">
-        <label className="grid gap-1">
+      <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3 max-rail:gap-x-2">
+        <label className="grid gap-1 max-rail:min-w-32 max-rail:flex-1">
           <span className={label}>First day</span>
           <input type="date" required value={start} onChange={(e) => setStart(e.target.value)} className={field} />
         </label>
-        <label className="grid gap-1">
+        <label className="grid gap-1 max-rail:min-w-32 max-rail:flex-1">
           <span className={label}>Last day</span>
           <input type="date" required value={end} min={start} onChange={(e) => setEnd(e.target.value)} className={field} />
         </label>
@@ -190,7 +190,7 @@ function ClassesSection({
     <section aria-labelledby={`${id}-h`} className="mt-10">
       <Heading id={`${id}-h`}>Classes</Heading>
       {view.classes.length === 0 && editing === null ? (
-        <div className="mt-3 border-y border-rule py-4">
+        <div className="mt-3">
           <p className="max-w-[60ch] text-ink-2">No classes yet. Add the first and it appears on every week of the term.</p>
           <button type="button" onClick={() => setEditing("new")} className={`${quietButton} mt-3`}>
             Add a class
@@ -394,7 +394,7 @@ function BreaksSection({ view, today, busy, save }: { view: TimetableView; today
           ))}
         </ul>
       ) : (
-        <p className="mt-3 border-y border-rule py-3 text-ink-2">No breaks yet. Add the first day off below.</p>
+        <p className="mt-3 text-ink-3">No breaks yet. Add the first day off below.</p>
       )}
       {view.breaks.length < BREAKS_MAX && (
         <form onSubmit={submit} noValidate aria-label="Add a break" className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-3">

@@ -1,13 +1,14 @@
 /**
- * The story's five movements, in page order: the table the header's letters, the contents rail and the
- * movements themselves all read, so a letter, its link and its section never disagree.
+ * The parts of the story, in page order: the table the header's links and the page's sections both read, so a
+ * link and its section never disagree.
  */
 export const SECTIONS = [
-  { id: "capture", letter: "A", name: "Capture", tempo: "Presto" },
-  { id: "drag", letter: "B", name: "Drag", tempo: "Andante" },
-  { id: "done", letter: "C", name: "Done", tempo: "Fine" },
-  { id: "focus", letter: "D", name: "Focus", tempo: "Tranquillo" },
-  { id: "month", letter: "E", name: "Month", tempo: "Largo" },
+  { id: "capture", name: "Capture" },
+  { id: "drag", name: "Drag" },
+  { id: "done", name: "Done" },
+  { id: "focus", name: "Focus" },
+  { id: "month", name: "Month" },
+  { id: "phone", name: "Phone" },
 ] as const;
 
 export type Section = (typeof SECTIONS)[number];

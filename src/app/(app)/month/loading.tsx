@@ -1,11 +1,10 @@
-import { Bone, CaptureBone, SkeletonFrame } from "@/components/page-skeleton";
+import { Bone, SkeletonFrame } from "@/components/page-skeleton";
 
-/** Shown while a month loads: the heading, the capture field, weekday heads and five ruled weeks, as the Month draws them. */
+/** Shown while a month loads: the heading, weekday heads and five ruled weeks, as the Month draws them. */
 export default function Loading() {
   return (
-    <SkeletonFrame title="w-56">
-      <CaptureBone />
-      <div className="@container/month mt-9">
+    <SkeletonFrame title="w-56" width="max-w-[1600px]" calendar="wide">
+      <div className="@container/month mt-7">
         <div className="grid grid-cols-7 border-t border-l border-rule">
           {Array.from({ length: 7 }, (_, i) => (
             <div key={`h${i}`} className="border-r border-b border-rule px-1 py-2 @min-[36rem]/month:px-2">

@@ -68,14 +68,14 @@ export function ReviewView({
   const at = REVIEW_STEPS.indexOf(step) + 1;
 
   return (
-    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader heading={<h1 className="headline">Weekly review</h1>}>
         <p className="page-summary">
           The week of {formatWeekHeading(thisWeek)}, and the one after
         </p>
       </PageHeader>
 
-      <nav aria-label="Review steps" className="mt-5">
+      <nav aria-label="Review steps" className="mt-5 max-rail:mt-2">
         <ol className="flex flex-wrap gap-x-1 gap-y-1 text-[13px]">
           {REVIEW_STEPS.map((s, i) => (
             <li key={s}>
@@ -83,13 +83,14 @@ export function ReviewView({
                 href={stepHref(s)}
                 aria-current={s === step ? "step" : undefined}
                 className={`inline-flex h-8 items-center gap-1.5 rounded-full px-3 font-medium pointer-coarse:min-h-11 ${
-                  s === step ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover hover:text-ink"
+                  s === step ? "bg-press text-ink" : "max-rail:min-w-9 max-rail:justify-center text-ink-2 hover:bg-hover hover:text-ink"
                 }`}
               >
                 <span className="tabular" aria-hidden="true">
                   {i + 1}
                 </span>
-                {STEP_LABEL[s]}
+                {/* A phone names only the step it is on, so the six fit one row. */}
+                <span className={s === step ? "" : "max-rail:sr-only"}>{STEP_LABEL[s]}</span>
               </Link>
             </li>
           ))}
@@ -109,7 +110,7 @@ export function ReviewView({
 
       <nav aria-label="Review" className="mt-8 flex items-center gap-3 border-t border-rule-soft pt-4">
         {back && (
-          <Link href={stepHref(back)} className="press rounded-md border border-rule px-3.5 py-2 font-medium text-ink-2 hover:bg-hover hover:text-ink pointer-coarse:py-3">
+          <Link href={stepHref(back)} className="press rounded-full bg-press px-4 py-2 font-medium text-ink-2 hover:text-ink pointer-coarse:py-3">
             Back
           </Link>
         )}
@@ -118,11 +119,11 @@ export function ReviewView({
           <kbd className="font-sans">[</kbd> and <kbd className="font-sans">]</kbd> step
         </span>
         {next ? (
-          <Link href={stepHref(next)} className="press rounded-md border border-ink bg-ink px-3.5 py-2 font-medium text-paper hover:opacity-90 pointer-coarse:py-3">
+          <Link href={stepHref(next)} className="press rounded-full bg-ink px-4 py-2 font-medium text-paper hover:opacity-90 pointer-coarse:py-3">
             Next: {STEP_LABEL[next]}
           </Link>
         ) : (
-          <Link href="/week" className="press rounded-md border border-ink bg-ink px-3.5 py-2 font-medium text-paper hover:opacity-90 pointer-coarse:py-3">
+          <Link href="/week" className="press rounded-full bg-ink px-4 py-2 font-medium text-paper hover:opacity-90 pointer-coarse:py-3">
             Go to the Week
           </Link>
         )}
@@ -309,7 +310,7 @@ function Row({
               id={selectId}
               value={on}
               onChange={(e) => setOn(e.currentTarget.value as LocalDate)}
-              className="h-8 rounded-md border border-rule bg-sheet px-2 text-[13px] text-ink pointer-coarse:min-h-11"
+              className="h-8 rounded-[10px] border border-rule bg-sheet px-2 text-[13px] text-ink pointer-coarse:min-h-11"
             >
               {choices.map((c) => (
                 <option key={c.on} value={c.on}>

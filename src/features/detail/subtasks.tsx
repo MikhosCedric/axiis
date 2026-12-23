@@ -133,7 +133,7 @@ export function Subtasks({
               onKeyDown={(e) => {
                 if (!row.pending) reorder.rowKeyDown(e, row.id);
               }}
-              className="grid grid-cols-[24px_48px_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[44px_48px_minmax(0,1fr)]"
+              className="grid grid-cols-[24px_var(--tick)_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[44px_var(--tick)_minmax(0,1fr)]"
             >
               {row.pending ? <span aria-hidden="true" /> : <ReorderHandle {...reorder.handle({ id: row.id, title: row.title })} />}
               <GlyphCheckbox
@@ -237,7 +237,7 @@ export function Subtasks({
           onChange={(e) => setDraft(e.target.value)}
           maxLength={TITLE_MAX}
           placeholder="Add a subtask"
-          className="h-9 w-full rounded-md border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11"
+          className="h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11"
         />
       </form>
       <p role="status" className="mt-1.5 text-[13px] text-ink-2 empty:hidden">

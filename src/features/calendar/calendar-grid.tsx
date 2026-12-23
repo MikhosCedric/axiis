@@ -245,8 +245,19 @@ export function CalendarGrid({
         set = window.scrollY;
       };
       put();
+      // Reached from another page, the router then sends the window to its top, in this same commit: take it back
+      // before anything is drawn, or the day opens on its first hour from there and on now from a fresh load.
+      let gone = false;
+      queueMicrotask(() => {
+        if (gone) return;
+        set = -1;
+        put();
+      });
       const timers = [150, 450, 1000].map((ms) => window.setTimeout(put, ms));
-      return () => timers.forEach(window.clearTimeout);
+      return () => {
+        gone = true;
+        timers.forEach(window.clearTimeout);
+      };
     }
     // As on a phone, 8px short of that minute, so its hour label (centred on its line) is not cut in half by the head.
     el.scrollTop = top > 0 ? top - 8 : 0;
@@ -642,15 +653,19 @@ export function CalendarGrid({
           </div>
         ) : (
           <>
-            <TrayHeading as="h2">{INBOX}</TrayHeading>
+            <div className="flex items-baseline justify-between gap-3">
+              <TrayHeading as="h2">{INBOX}</TrayHeading>
+              {(tray.items.length > 0 || tray.full) && (
+                <p className="text-[13px] text-ink-3">
+                  <SameInInbox />
+                </p>
+              )}
+            </div>
             {tray.items.length === 0 && !tray.full ? (
               <p className="mt-1 text-[13px] text-ink-3">Empty.</p>
             ) : (
               <>
-                <p className="mt-1 mb-3 text-[13px] text-ink-3">
-                  <SameInInbox />
-                </p>
-                {tray.items.length ? <ul className={`flex flex-wrap gap-2 ${styles.trayList}`}>{tray.items.map(trayChip)}</ul> : <p className="text-[13px] text-ink-3">{EMPTY_TRAY}</p>}
+                {tray.items.length ? <ul className={`mt-2 flex flex-wrap gap-2 ${styles.trayList}`}>{tray.items.map(trayChip)}</ul> : <p className="text-[13px] text-ink-3">{EMPTY_TRAY}</p>}
                 {tray.full && <p className="mt-3 text-[13px] text-ink-3">{TRAY_FULL}</p>}
               </>
             )}
@@ -665,7 +680,7 @@ export function CalendarGrid({
   const hours = Array.from({ length: Math.max(0, (hoursShown.to - hoursShown.from) / 60 - 1) }, (_, i) => hoursShown.from / 60 + i + 1);
 
   return (
-    <section aria-labelledby="calendar-grid-h" className={`surface overflow-clip [--paper:var(--sheet)] ${className}`}>
+    <section aria-labelledby="calendar-grid-h" className={`surface overflow-clip [--paper:var(--sheet)] max-rail:rounded-none max-rail:border-x-0! max-rail:shadow-none! ${className}`}>
       <h2 id="calendar-grid-h" className="sr-only">
         {MODE_NAME[mode]} calendar
       </h2>
@@ -673,7 +688,7 @@ export function CalendarGrid({
         ref={scroller}
         data-calendar-grid={mode}
         data-from={hoursShown.from}
-        className={`${styles.frame} ${mode === "week" ? styles.week : ""} ${dim ? styles.dim : ""} ${fit ? styles.fit : ""}`}
+        className={`${styles.frame} ${mode === "week" ? styles.week : ""} ${days.length === 1 ? styles.single : ""} ${dim ? styles.dim : ""} ${fit ? styles.fit : ""}`}
         onScroll={(e) => {
           if (Math.abs(e.currentTarget.scrollTop - opened.current.top) > 3) opened.current.moved = true;
         }}
@@ -699,7 +714,7 @@ export function CalendarGrid({
                 return (
                   <span className={styles.load} data-load={day}>
                     <span className="block">{w.planned}</span>
-                    <span className="block">{w.rest}</span>
+                    <span className="sr-only"> {w.rest}</span>
                   </span>
                 );
               })()}
@@ -893,7 +908,7 @@ export function CalendarGrid({
 /** The Inbox heading: a section heading of its own in the Day's side column (it comes before the grid in the page), one level under the grid's otherwise. */
 function TrayHeading({ as: Tag, children }: { as: "h2" | "h3"; children: ReactNode }) {
   return (
-    <Tag id="calendar-tray-h" className="font-display text-lg leading-tight font-medium">
+    <Tag id="calendar-tray-h" className={Tag === "h2" ? "text-[13px] font-semibold text-ink-2" : "font-display text-lg leading-tight font-medium"}>
       {children}
     </Tag>
   );

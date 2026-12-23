@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh } from "@/lib/refresh";
 import { planDateSchema } from "@/domain/item-schema";
 import { areasNamedIn, getNow, getTimeZone, getWeekStart } from "@/features/day/server";
 import { captureTask, type CaptureResult } from "@/features/today/commands";

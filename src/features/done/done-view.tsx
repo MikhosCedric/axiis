@@ -47,16 +47,17 @@ export function DoneView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <PageHeader heading={<h1 className="headline">Done</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
           <p className="page-summary">
             {scopePrefix(filter)}
             {doneSummary(data.rows.length, data.more)}
+            <span aria-hidden="true"> · </span>
+            <span>{weekDoneLine(data.rows, data.today, data.more)}</span>
           </p>
-          <p className="mt-1 text-[13px] text-ink-2 tabular">{weekDoneLine(data.rows, data.today, data.more)}</p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
-        <p role="status" className={`mt-4 min-h-5 text-[13px] ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+        <p role="status" className={`mt-4 min-h-5 text-[13px] max-rail:mt-1 max-rail:min-h-0 ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
           {ticks.status?.text}
         </p>
 
@@ -68,7 +69,7 @@ export function DoneView({
           </p>
         ) : (
           days.map((day) => (
-            <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6">
+            <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6 max-rail:first-of-type:mt-4">
               <h2 id={`done-${day.date}`} className="mb-2 flex items-baseline gap-3 font-display text-lg leading-[1.25] font-medium">
                 <Link href={keep(dayHref(day.date, data.today, "grid"))} className="rounded hover:underline">
                   {day.heading}
@@ -141,7 +142,7 @@ function DoneRowView({
   return (
     <li
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)] items-start gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto] ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) max-rail:py-2 ${selected ? "row-selected" : ""}`}
     >
       <span className="-my-1 grid place-items-center">
         <DoneToggle type={row.type} title={title} done={done} justDone={justDone} onToggle={onToggleDone} />
@@ -167,18 +168,15 @@ function DoneRowView({
             <AreaLabel name={row.area} color={row.areaColor} />
           </p>
         )}
+      </div>
+      <div className="relative flex items-center gap-1">
+        <RowActions item={qi} hooks={hooks} className="quick-over" style={{ right: "100%" }} />
         {quick && done && canDo(qi, "plan") && (
-          <button
-            type="button"
-            aria-label={`Plan again: ${title}`}
-            onClick={() => planAgain(quick, qi, today)}
-            className={`-ml-1 inline-flex items-center rounded px-1 text-xs font-medium underline underline-offset-2 hover:bg-hover hover:text-ink pointer-coarse:min-h-11 ${quiet}`}
-          >
+          <button type="button" aria-label={`Plan again: ${title}`} onClick={() => planAgain(quick, qi, today)} className="pill h-8 flex-none px-3 pointer-coarse:h-10">
             Plan again
           </button>
         )}
       </div>
-      <RowActions item={qi} hooks={hooks} className="quick-over" />
     </li>
   );
 }

@@ -144,7 +144,7 @@ Use pg_cron, inside the database. A Vercel cron would need the service-role key 
 - To stop it: `select cron.unschedule('purge-due-accounts');` Requests stay in the table and are purged once a job runs again.
 
 ## Phone reminders
-Optional; the app works without it. Follow "Set it up" in `docs/phone-reminders.md`: migration 0026, three Vercel variables, one piece of SQL, a line in two email templates, a test on a real phone.
+Optional; the app works without it. Follow "Set it up" in `docs/phone-reminders.md`: migration 0026, three Vercel variables, one piece of SQL, a test on a real phone.
 
 ## Final pass
 - [ ] Open the landing, privacy and terms pages on a phone and a desktop, in light and dark.

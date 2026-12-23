@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
+import { InboxIcon } from "@/components/shell/icons";
 import { Floating } from "@/components/floating";
 import type { Box } from "@/lib/placement";
 import { MotionList } from "@/components/motion-list";
@@ -192,7 +194,7 @@ export function InboxView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <PageHeader
           heading={
             <h1 ref={heading} tabIndex={-1} className="headline outline-none">
@@ -223,7 +225,7 @@ export function InboxView({
             Items with no day
           </h2>
           {shown.length ? (
-            <MotionList className="surface mt-4 overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0" onKeyDown={rowKeyDown} aria-describedby="inbox-keys">
+            <MotionList className="surface mt-4 overflow-hidden max-rail:mt-0 px-3 py-1.5 [&_li:last-child]:border-b-0" onKeyDown={rowKeyDown} aria-describedby="inbox-keys">
               {shown.map((item) => (
                 <InboxRow
                   key={item.id}
@@ -248,15 +250,9 @@ export function InboxView({
               ))}
             </MotionList>
           ) : (
-            <div className="mt-4 grid justify-items-center rounded-[18px] border border-dashed border-rule px-6 py-10 text-center">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="mb-3 text-ink-3">
-                <path d="M3 13l3-8h12l3 8v6H3z" />
-                <path d="M3 13h5l1 2h6l1-2h5" />
-              </svg>
-              <p className="max-w-[44ch] text-ink-2">
-                {startedFull && "All planned. "}Anything you capture without a day lands here, safe until you plan it.
-              </p>
-            </div>
+            <EmptyState icon={<InboxIcon />}>
+              {startedFull && "All planned. "}Anything you capture without a day lands here, safe until you plan it.
+            </EmptyState>
           )}
           {/* Read out as the list's description; the keys are drawn in the Guide's shortcuts, not on the page. */}
           {shown.length > 0 && (
@@ -340,7 +336,7 @@ function InboxRow({
     <li
       data-row={item.id}
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[48px_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) rail:grid-cols-[48px_minmax(0,1fr)_auto_auto] ${
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) rail:grid-cols-[var(--tick)_minmax(0,1fr)_auto_auto] ${
         selected ? "row-selected" : ""
       }`}
     >
@@ -390,7 +386,9 @@ function InboxRow({
           onClick={() => onPlanning(!planning)}
           className="pill gap-1 py-1.5 pr-2 pl-3"
         >
-          Plan for
+          <span>
+            Plan<span className="max-rail:hidden"> for</span>
+          </span>
           <svg aria-hidden="true" viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" className={planning ? "rotate-180" : ""}>
             <path d="M4 6.5l4 4 4-4" />
           </svg>

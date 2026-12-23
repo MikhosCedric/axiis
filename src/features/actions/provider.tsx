@@ -46,7 +46,8 @@ const waitForLayer = () => loadWhenReachable(loadLayer);
 const NO_PATCHES: ReadonlyMap<string, Patch> = new Map();
 
 const noSubscribe = () => () => {};
-const layerHost = () => document.getElementById("main") ?? document.body;
+// A dev harness has no shell, so no place of its own for them.
+const layerHost = () => document.getElementById("layers") ?? document.getElementById("main") ?? document.body;
 const noHost = () => null;
 const Layer = lazy(waitForLayer);
 const Bulk = lazy(() => loadWhenReachable(() => import("./bulk")));

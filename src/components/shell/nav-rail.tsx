@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { lazy, Suspense, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { HIDDEN_AREAS_COOKIE, hiddenAreasValue, RAIL_COOKIE } from "./cookies";
 import type { AreaColor } from "@/domain/area-color";
 import type { LocalDate } from "@/domain/item";
@@ -13,6 +13,7 @@ import { DAY_VIEW_PARAM } from "@/features/day/types";
 import { useKeepFilter } from "@/features/filter/keep-filter";
 import { filterable } from "@/features/filter/href";
 import { writeMark } from "@/features/reminders/mark";
+import { useOpenGuide } from "@/features/palette/guide";
 import { useOpenPalette } from "@/features/palette/palette";
 import { CAPTURE_KEY } from "@/features/palette/shortcuts";
 import { useIsMac } from "@/features/palette/use-is-mac";
@@ -24,6 +25,7 @@ import {
   BrandMark,
   DoneIcon,
   DueIcon,
+  GuideIcon,
   InboxIcon,
   GoalsIcon,
   ListsIcon,
@@ -40,8 +42,11 @@ import {
   WeekIcon,
   YearIcon,
 } from "./icons";
+import { WarmLink } from "@/components/warm-link";
+import { CaptureField } from "@/features/today/capture-field";
+import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
-import { place, PLACE_GROUPS, PLACES, type Place, type PlaceId } from "./places";
+import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Counts shown beside a place: the Inbox's waiting items, and the Due items already past their date. */
@@ -73,16 +78,14 @@ const ICONS: Record<PlaceId, ReactNode> = {
 const AreaMenu = lazy(() => loadWhenReachable(() => import("./area-menu")));
 const AreaRename = lazy(() => loadWhenReachable(() => import("./area-rename")));
 
-const SEARCH = place("search");
 const SETTINGS = place("settings");
+/** The group drawn as a switch at the head of the panel. */
+const SPANS: PlaceGroup = "Calendar";
 
-const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-2 font-medium";
+const base = "flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 font-medium";
 const quiet = `${base} text-ink-2 hover:bg-hover hover:text-ink active:bg-press`;
-/**
- * The current place: a sheet of paper raised off the rail, its label in full ink, with an ink tick
- * at its leading edge (the Ink-for-Selection rule). The tick carries the state on its own.
- */
-const current = `${base} relative bg-sheet text-ink font-semibold [--ground:var(--sheet)] shadow-[0_1px_2px_rgb(14_12_10/0.08),inset_0_0_0_1px_var(--rule-soft)] before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-ink`;
+/** The current place: a soft fill, its label in full ink and heavier, so the fill never carries it alone. */
+const current = `${base} relative bg-press text-ink font-semibold`;
 const overline = "text-xs font-medium text-ink-3";
 
 /** A place's link, keeping the page's area or tag filter when that place can show one. */
@@ -142,11 +145,15 @@ function badgeFor(id: PlaceId, badges: NavBadges): { n: number; word: string } |
   return null;
 }
 
-function Badge({ n, className = "" }: { n: number; className?: string }) {
+function Badge({ n, dock = false, className = "" }: { n: number; dock?: boolean; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`rounded-full px-1.5 text-xs leading-5 font-semibold tabular bg-hover text-ink-2 ${className}`}
+      className={
+        dock
+          ? "absolute top-1 left-1/2 ml-1.5 min-w-4 rounded-full bg-ink px-1 text-center text-[10.5px] leading-4 font-semibold text-paper tabular"
+          : `rounded-full px-1.5 text-xs leading-5 font-semibold tabular bg-hover text-ink-2 ${className}`
+      }
     >
       {n > 99 ? "99+" : n}
     </span>
@@ -171,8 +178,10 @@ export function NavRail({
   const shown = useShownAreas(hidden);
   return (
     <>
-      <PhoneHeader />
+      <PhoneHeader pathname={pathname} today={today} />
       <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
+      <PhoneCreate pathname={pathname} />
+      {!OWN_CAPTURE.test(pathname) && <CaptureField />}
       <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
     </>
   );
@@ -234,10 +243,10 @@ function Rail({
     <nav
       aria-label="Primary"
       data-min={min ? "" : undefined}
-      className="group/rail sticky top-0 flex h-dvh flex-col border-r border-rule-soft bg-paper-2 pt-6 pb-4 max-rail:hidden"
+      className="group/rail sticky top-0 flex h-dvh flex-col border-r border-rule-soft bg-paper-2 pt-5 pb-3 max-rail:hidden"
     >
       {/* The panel scrolls between its head and the account row, which both stay put. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
       <div className="flex items-center justify-between group-data-[min]/rail:flex-col group-data-[min]/rail:gap-3">
         <Wordmark />
         <button
@@ -252,10 +261,12 @@ function Rail({
           </svg>
         </button>
       </div>
-      <div className="grid gap-2">
+      <div className="flex gap-2 group-data-[min]/rail:flex-col">
         <CreateButton />
         <SearchField />
       </div>
+
+      <PlaceList heading={SPANS} places={PLACES.filter((p) => p.group === SPANS)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} segmented />
 
       {/* The Month and Year pages draw the months themselves: a small copy would say the same twice. */}
       {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
@@ -269,20 +280,20 @@ function Rail({
         />
       )}
 
+      <div className="grid gap-4">
+        {PLACE_GROUPS.filter((g) => g !== SPANS).map((group) => (
+          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
+        ))}
+      </div>
+
       {areas.length > 0 && (
         <section aria-labelledby="areas-h" className="group-data-[min]/rail:hidden">
-          <h2 id="areas-h" className={`mx-2 mb-1.5 ${overline}`}>
+          <h2 id="areas-h" className={`mx-2 mb-1 ${overline}`}>
             Areas
           </h2>
           <AreaChecks areas={areas} shown={shown} />
         </section>
       )}
-
-      <div className="grid gap-5">
-        {PLACE_GROUPS.map((group) => (
-          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
-        ))}
-      </div>
       </div>
 
       <div className="border-t border-rule-soft px-4 pt-3 group-data-[min]/rail:px-2.5">
@@ -299,8 +310,11 @@ function PlaceList({
   today,
   badges,
   spans,
+  segmented = false,
 }: {
   heading: string;
+  /** Side by side on one track, as a switch: the calendar's four spans. Folded to icons, the panel stacks them like the rest. */
+  segmented?: boolean;
   places: Place[];
   pathname: string;
   today: LocalDate;
@@ -311,29 +325,31 @@ function PlaceList({
   const hrefOf = usePlaceHref();
   return (
     <div>
-      <h2 id={id} className={`mx-2 mb-1.5 group-data-[min]/rail:sr-only ${overline}`}>
+      <h2 id={id} className={segmented ? "sr-only" : `mx-2 mb-1 group-data-[min]/rail:sr-only ${overline}`}>
         {heading}
       </h2>
-      <ul aria-labelledby={id} className="grid gap-0.5">
+      <ul aria-labelledby={id} className={segmented ? "grid grid-cols-4 rounded-[10px] bg-press p-0.5 group-data-[min]/rail:grid-cols-1 group-data-[min]/rail:gap-0.5 group-data-[min]/rail:bg-transparent group-data-[min]/rail:p-0" : "grid gap-px"}>
         {places.map((p) => {
           const here = p.here(pathname, today);
           const badge = badgeFor(p.id, badges);
           return (
             <li key={p.id}>
-              <Link
+              <WarmLink
                 href={p.span && spans ? spans[p.span.is] : hrefOf(p.href)}
                 title={navTitle(p)}
                 aria-keyshortcuts={p.span && spans ? p.span.key : undefined}
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${id}-${p.id}` : undefined}
-                className={`${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
+                className={segmented ? `segment press flex! w-full justify-center px-0! py-1 text-[12.5px] pointer-coarse:min-h-11 group-data-[min]/rail:py-2` : `${here ? current : quiet} relative pointer-coarse:min-h-11 group-data-[min]/rail:justify-center`}
+                data-on={segmented && here ? "" : undefined}
               >
-                {ICONS[p.id]}
+                {segmented && here && <span aria-hidden="true" className="segment-thumb" />}
+                <span className={segmented ? "hidden group-data-[min]/rail:block" : "contents"}>{ICONS[p.id]}</span>
                 <span className="group-data-[min]/rail:sr-only">{navName(p)}</span>
                 {badge && (
                   <Badge n={badge.n} className="ml-auto group-data-[min]/rail:absolute group-data-[min]/rail:top-0 group-data-[min]/rail:right-0 group-data-[min]/rail:ml-0 group-data-[min]/rail:px-1 group-data-[min]/rail:text-[10px] group-data-[min]/rail:leading-4" />
                 )}
-              </Link>
+              </WarmLink>
               {badge && (
                 <span id={`${id}-${p.id}`} className="sr-only">
                   {badge.word}
@@ -347,7 +363,7 @@ function PlaceList({
   );
 }
 
-/** Shaped like a field, so it reads as the place to type; it opens the palette, which searches and jumps. */
+/** Beside Create: it opens the palette, which searches and jumps. */
 function SearchField() {
   const openPalette = useOpenPalette();
   const mac = useIsMac();
@@ -356,13 +372,11 @@ function SearchField() {
       type="button"
       onClick={openPalette}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      className="flex h-9 w-full items-center gap-1.5 rounded-lg border border-rule bg-sheet pr-1.5 pl-2 text-left text-[13px] text-ink-3 [--ground:var(--sheet)] hover:border-field hover:text-ink-2 pointer-coarse:min-h-11 group-data-[min]/rail:justify-center group-data-[min]/rail:px-0 [&>svg]:size-4"
+      title={`Search or go to a page ( ${mac ? "⌘K" : "Ctrl K"} )`}
+      className="press grid size-10 flex-none place-items-center rounded-lg bg-press text-ink-2 hover:text-ink pointer-coarse:size-11 group-data-[min]/rail:w-full [&>svg]:size-4.5"
     >
       <SearchIcon />
-      <span className="min-w-0 flex-1 truncate group-data-[min]/rail:sr-only">Search or go to…</span>
-      <kbd aria-hidden="true" className="flex-none group-data-[min]/rail:hidden rounded border border-rule px-1 font-sans text-[10.5px] leading-4 font-semibold text-ink-3">
-        {mac ? "⌘K" : "Ctrl K"}
-      </kbd>
+      <span className="sr-only">Search or go to…</span>
     </button>
   );
 }
@@ -374,7 +388,10 @@ function SearchField() {
  * Each row's More button, or a right-click on the row, opens its quick menu: colour, name, and only this.
  */
 function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: ShownAreas; roomy?: boolean }) {
-  const [menu, setMenu] = useState<{ id: string; at: Box } | null>(null);
+  const [menu, setMenu] = useState<{ id: string; at: Box; opening: number } | null>(null);
+  // Each opening is a menu of its own: opened again the moment it closed, the old one would come back with its message
+  // and with focus on the first swatch.
+  const openings = useRef(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   // A colour picked in the menu, drawn until the page's own areas say it.
   const [picked, setPicked] = useState<{ areas: NavArea[]; colors: Record<string, AreaColor | null> }>({ areas, colors: {} });
@@ -387,7 +404,8 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
 
   function openMenu(id: string, from: Element) {
     const r = from.getBoundingClientRect();
-    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height } });
+    openings.current += 1;
+    setMenu({ id, at: { left: r.left, top: r.top, width: r.width, height: r.height }, opening: openings.current });
   }
 
   function focusMore(id: string) {
@@ -474,7 +492,7 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
       {menu && open && (
         <Suspense fallback={null}>
           <AreaMenu
-            key={menu.id}
+            key={menu.opening}
             id={open.id}
             name={open.name}
             color={colorOf(open)}
@@ -505,16 +523,50 @@ function AreaChecks({ areas, shown, roomy = false }: { areas: NavArea[]; shown: 
  * Create, at the head of the panel: it opens capture, the way everything is made here. Where the
  * page has a capture field it goes there, as C does; anywhere else the palette captures.
  */
-function CreateButton() {
+/** Goes to the page's capture field, or opens the palette's capture where a page has none. */
+function useCreate(): () => void {
   const openPalette = useOpenPalette();
+  return () => {
+    const field = document.getElementById("capture");
+    if (!field) return openPalette();
+    // The field is at the page's head. Left to scroll there itself, a browser can stop with it under the sticky header.
+    // A phone's own card (`composer`) is over the page wherever it is scrolled to, so it needs no scroll at all.
+    const phone = window.matchMedia("(max-width: 759.98px)").matches;
+    if (phone && !field.closest(".composer")) window.scrollTo(0, 0);
+    field.focus({ preventScroll: phone });
+  };
+}
+
+/** Pages with a capture of their own (the browser-test pages bring theirs). The rest get the app's, so Create does one thing everywhere. */
+const OWN_CAPTURE = /^\/(dev\/|today|day\/|week|month|inbox|lists)/;
+
+/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
+const NO_CREATE = /^\/(notes\/|settings|timetable)/;
+
+/** The phone's Create: a round button in reach of the thumb, at the end of the dock, so it never lies on the page's own words. */
+function PhoneCreate({ pathname }: { pathname: string }) {
+  const create = useCreate();
+  if (NO_CREATE.test(pathname)) return null;
   return (
     <button
       type="button"
-      onClick={() => {
-        const field = document.getElementById("capture");
-        if (field) field.focus();
-        else openPalette();
-      }}
+      onClick={create}
+      aria-label="Create"
+      className="press fixed right-3 bottom-(--dock-b) z-30 [view-transition-name:phone-create] grid size-15 place-items-center rounded-full bg-ink text-paper shadow-float active:opacity-80 rail:hidden"
+    >
+      <svg viewBox="0 0 16 16" width={24} height={24} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+        <path d="M8 3v10M3 8h10" />
+      </svg>
+    </button>
+  );
+}
+
+function CreateButton() {
+  const create = useCreate();
+  return (
+    <button
+      type="button"
+      onClick={create}
       aria-keyshortcuts={CAPTURE_KEY}
       title={`Create: capture a task, an event or a note ( ${CAPTURE_KEY.toUpperCase()} )`}
       className="press flex h-10 w-full items-center gap-2 rounded-lg bg-ink pr-1.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 pointer-coarse:min-h-11 group-data-[min]/rail:justify-center group-data-[min]/rail:px-0"
@@ -608,37 +660,154 @@ function SignOut({ className }: { className: string }) {
   );
 }
 
-/** A phone's top line: the wordmark, and the palette, which is how a phone searches and jumps. */
-function PhoneHeader() {
-  const openPalette = useOpenPalette();
+/**
+ * A phone's top line. A page's own title starts in it, with the palette (how a phone searches and jumps) at its end, so
+ * the line is clear until that title has scrolled out of it; then it is glass, and holds the title in a smaller size. The Day and the Week
+ * bring that small title themselves (title-bar.tsx).
+ */
+/** A page's large title starts level with the line, so it counts as gone once its foot is this near the top. */
+const TITLE_GONE_PX = 24;
+
+/**
+ * The phone's switch between the Day, the Week, the Month and the Year, as the side panel has it on a wider screen. It
+ * lives in the header, which outlasts the page, so its thumb slides to a span as it is tapped while the page zooms under it.
+ */
+function PhoneSpans({ spans, at }: { spans: Record<Span, string>; at: Span }) {
+  const places = PLACES.filter((p) => p.span);
+  const [heading, setHeading] = useState<Span | null>(null);
+  const [was, setWas] = useState(at);
+  if (at !== was) {
+    setWas(at);
+    setHeading(null);
+  }
+  const shown = heading ?? at;
   return (
-    <header className="glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-rule-soft px-4 rail:hidden">
-      <Wordmark />
-      <button
-        type="button"
-        onClick={openPalette}
-        className="-mr-2 inline-flex size-11 items-center justify-center rounded-md text-ink-2 hover:bg-hover hover:text-ink active:bg-press"
-      >
-        <SearchIcon />
-        <span className="sr-only">Search or go to</span>
-      </button>
+    <nav aria-label="Calendar view" className="segmented pointer-events-auto relative isolate flex! min-w-0 flex-1! gap-0!">
+      <span aria-hidden="true" className="span-thumb" style={{ translate: `${places.findIndex((p) => p.span!.is === shown) * 100}% 0` }} />
+      {places.map((p) => {
+        const span = p.span!.is;
+        return (
+          <Link
+            key={p.id}
+            href={spans[span]}
+            // The Year reads twelve months, so it alone is fetched when asked for.
+            prefetch={span === "year" ? undefined : true}
+            aria-current={span === at ? "page" : undefined}
+            data-on={span === shown ? "" : undefined}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setHeading(span);
+            }}
+            className="segment tap-y h-8 flex-1 justify-center px-0! text-[13px]"
+          >
+            {navName(p)}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function PhoneHeader({ pathname, today }: { pathname: string; today: LocalDate }) {
+  const openPalette = useOpenPalette();
+  const { view, spans } = useCalendarLinks(today, true);
+  const [moved, setMoved] = useState(false);
+  const [title, setTitle] = useState("");
+
+  useEffect(() => {
+    function look() {
+      const heading = document.querySelector<HTMLElement>("#main h1");
+      // A page whose large title is in its own content turns the line to glass only as that title leaves it, and
+      // shows the small title in the same moment, so the line is never an empty bar over a half-hidden heading.
+      if (heading && !document.querySelector(".title-bar")) {
+        const gone = heading.getBoundingClientRect().bottom < TITLE_GONE_PX;
+        setMoved(gone);
+        setTitle(gone ? heading.innerText.replace(/\s+/g, " ").trim() : "");
+        return;
+      }
+      setMoved(window.scrollY > 4);
+      setTitle("");
+    }
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    return () => window.removeEventListener("scroll", look);
+  }, [pathname]);
+
+  return (
+    <header
+      data-clear={moved || spans ? undefined : ""}
+      data-spans={spans ? "" : undefined}
+      className={`phone-header glass pointer-events-none sticky top-0 z-30 [view-transition-name:phone-head] flex items-center gap-3 px-4 rail:hidden ${spans ? "h-11" : "h-12 border-b border-rule-soft"}`}
+    >
+      {spans && view.span ? (
+        <PhoneSpans spans={spans} at={view.span} />
+      ) : (
+        <span aria-hidden="true" className={`min-w-0 flex-1 truncate font-display text-[17px] leading-tight font-medium transition-opacity duration-200 ${title ? "" : "opacity-0"}`}>
+          {title}
+        </span>
+      )}
+      {/* The Search page is a search already. */}
+      {pathname !== "/search" && (
+        <button
+          type="button"
+          onClick={openPalette}
+          className="press pointer-events-auto -mr-2 inline-flex size-11 flex-none items-center justify-center rounded-full text-ink hover:bg-hover active:bg-press"
+        >
+          <SearchIcon />
+          <span className="sr-only">Search or go to</span>
+        </button>
+      )}
     </header>
   );
 }
 
 const tab =
-  "relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium tracking-[0.01em] [&_svg]:size-5";
+  "press relative flex h-full flex-1 flex-col items-center justify-center gap-1 text-[11px] leading-none font-medium [&>svg]:size-6";
 // Ink 2, not ink 3: the bar is see-through, so whatever scrolls under it darkens or lightens the ground. Ink 3 falls
 // under 4.5:1 when a dark block sits beneath (axe caught it at 375px); ink 2 holds over anything.
-const tabQuiet = `${tab} text-ink-2 hover:text-ink active:bg-press`;
-/** On a phone the current tab is full ink with an ink tick along its top edge, the rail's tick turned on its side. */
-const tabHere = `${tab} text-ink font-semibold before:absolute before:top-0 before:left-1/2 before:h-[3px] before:w-6 before:-translate-x-1/2 before:rounded-b-full before:bg-ink`;
+const tabQuiet = `${tab} text-ink-2 hover:text-ink active:text-ink`;
+/** On a phone the current tab is full ink, semibold, with its icon filled in and the dock's thumb under it, so the state is never colour alone. */
+const tabHere = `${tab} text-ink font-semibold [&>svg]:fill-current [&>svg]:[fill-opacity:0.2]`;
+
+/** What the More sheet holds: every place that is not a tab, the ones off the side panel too, most used first. */
+const SHEET_PLACES: PlaceId[] = ["lists", "timetable", "goals", "countdowns", "review", "done", "tags", "search", "settings"];
+
+const NEAR_PLACES: PlaceId[] = ["lists", "timetable", "goals"];
 
 const sheetRow = "min-h-12 px-3 text-[15px]";
 
+/** How long a phone's app is out of sight before it looks again on coming back. */
+const AWAY_MS = 60 * 1000;
+
 /**
- * The phone's places: four tabs a thumb reaches, and More, a sheet with the rest. The bar is fixed to the
- * bottom of the screen on Rail Paper; the page leaves room for it (see the (app) layout).
+ * Coming back to the app on a phone reads the page and the tabs again, so neither a change made elsewhere nor a new day
+ * waits for a tap. Not offline, where a refresh would load the page anew and lose what was typed, nor on a note, whose
+ * editor saves by itself and would be redrawn mid-word.
+ */
+function useFreshOnReturn(pathname: string) {
+  const router = useRouter();
+  useEffect(() => {
+    let left: number | null = null;
+    function look() {
+      if (document.visibilityState === "hidden") {
+        left = Date.now();
+        return;
+      }
+      const away = left !== null && Date.now() - left >= AWAY_MS;
+      left = null;
+      const phone = window.matchMedia("(max-width: 759.98px)").matches;
+      if (away && phone && navigator.onLine && !pathname.startsWith("/notes/")) router.refresh();
+    }
+    document.addEventListener("visibilitychange", look);
+    return () => document.removeEventListener("visibilitychange", look);
+  }, [router, pathname]);
+}
+
+/**
+ * The phone's places: four tabs a thumb reaches, and More, a sheet with the rest. The dock floats over the foot of the
+ * page as frosted glass, with Create beside it; the page leaves room for it (see the (app) layout).
+ *
+ * The four tabs are fetched whole while the dock is on screen, and again after any change, so a tap shows the page and
+ * not its skeleton. Only these links do it: a note keeps being fetched fresh, since its editor saves without a refresh.
  */
 function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string; today: LocalDate; areas: NavArea[]; badges: NavBadges; shown: ShownAreas }) {
   const tabId = useId();
@@ -647,36 +816,73 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
   const hrefOf = usePlaceHref();
   const button = useRef<HTMLButtonElement>(null);
   const tabs = PLACES.filter((p) => p.tab);
-  const rest = PLACES.filter((p) => !p.tab && p.group);
-  const settingsHere = SETTINGS.here(pathname, today);
-  const moreHere = settingsHere || SEARCH.here(pathname, today) || rest.some((p) => p.here(pathname, today));
+  const rest = SHEET_PLACES.map(place);
+  const moreHere = rest.some((p) => p.here(pathname, today));
   const close = () => sheet.current?.close();
 
-  // A link in the sheet navigates; the sheet goes with the page it was opened on.
-  useEffect(() => {
-    sheet.current?.close();
+  // The thumb goes to a tab as it is tapped, not once its page is here.
+  const [heading, setHeading] = useState<number | null>(null);
+  const [was, setWas] = useState(pathname);
+  if (pathname !== was) {
+    setWas(pathname);
+    setHeading(null);
+  }
+  // The calendar is one tab whatever span it shows, and it opens on the one it was left on.
+  const span = calendar.view.span;
+  const [lastSpan, setLastSpan] = useState<Span>("day");
+  if (span && span !== lastSpan) setLastSpan(span);
+  const hereOn = (p: Place) => (p.span ? span !== null : p.here(pathname, today));
+  const thumbAt = heading ?? (moreHere ? tabs.length : tabs.findIndex(hereOn));
+
+  const openGuide = useOpenGuide();
+  useSheetDrag(sheet, close);
+  useFreshOnReturn(pathname);
+
+  // A link in the sheet to another page leaves the sheet open until that page is drawn, then shuts it at once
+  // as the page changes: the change of page carries it down (globals.css), so it is never seen half-closed twice.
+  useLayoutEffect(() => {
+    const open = sheet.current;
+    if (!open?.open) return;
+    open.dataset.instant = "";
+    open.close();
   }, [pathname]);
 
   return (
     <nav
       aria-label="Primary"
-      className="glass-rail fixed inset-x-0 bottom-0 z-30 border-t border-rule pb-[env(safe-area-inset-bottom)] rail:hidden"
+      className={`glass-dock fixed bottom-(--dock-b) left-3 z-30 [view-transition-name:phone-dock] h-15 rounded-full rail:hidden ${NO_CREATE.test(pathname) ? "right-3" : "right-20"}`}
     >
-      <ul className="flex h-16">
-        {tabs.map((p) => {
-          const here = p.here(pathname, today);
+      <ul className="relative flex h-full p-1">
+        <li aria-hidden="true" className="contents">
+          <span className="dock-thumb" data-off={thumbAt < 0 || undefined} style={{ translate: `${Math.max(thumbAt, 0) * 100}% 0` }} />
+        </li>
+        {tabs.map((p, i) => {
+          const here = hereOn(p);
           const badge = badgeFor(p.id, badges);
+          const href = hrefOf(p.span ? PLACES.find((q) => q.span?.is === lastSpan)!.href : p.href);
           return (
             <li key={p.id} className="flex flex-1">
               <Link
-                href={p.span && calendar.spans ? calendar.spans[p.span.is] : hrefOf(p.href)}
+                href={href}
+                prefetch
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${tabId}-${p.id}` : undefined}
+                onClick={(e) => {
+                  // The tab of the page on screen goes back to its top, as every iPhone app's does; the calendar's, from
+                  // another day, goes back to today first.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  if (!here) return setHeading(i);
+                  if (new URL(e.currentTarget.href).pathname !== pathname) return;
+                  if (window.scrollY === 0) return;
+                  e.preventDefault();
+                  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                  window.scrollTo({ top: 0, behavior: still ? "auto" : "smooth" });
+                }}
                 className={here ? tabHere : tabQuiet}
               >
-                {ICONS[p.id]}
-                {navName(p)}
-                {badge && <Badge n={badge.n} className="absolute top-1.5 left-1/2 ml-1.5 min-w-5 text-center" />}
+                {p.span ? <MonthIcon /> : ICONS[p.id]}
+                {p.span ? "Calendar" : navName(p)}
+                {badge && <Badge n={badge.n} dock />}
               </Link>
               {badge && (
                 <span id={`${tabId}-${p.id}`} className="sr-only">
@@ -692,8 +898,12 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
             type="button"
             aria-haspopup="dialog"
             aria-controls="more-sheet"
-            onClick={() => sheet.current?.showModal()}
-            className={moreHere ? tabHere : tabQuiet}
+            onClick={() => {
+              if (!sheet.current) return;
+              delete sheet.current.dataset.instant;
+              sheet.current.showModal();
+            }}
+            className={moreHere ? `${tabHere} [&>svg]:[fill-opacity:1]!` : tabQuiet}
           >
             <MoreIcon />
             More
@@ -707,55 +917,46 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
         aria-label="More"
         onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
         onClose={() => button.current?.focus()}
-        className={styles.sheet}
+        // Its own layer when a page change catches it closing, so it drops away instead of zooming with the page.
+        className={`${styles.sheet} [view-transition-name:more-sheet]`}
       >
         <div className="mx-auto mt-2 mb-1 h-1 w-9 rounded-full bg-rule" aria-hidden="true" />
-        <ul className="px-2">
-          <SheetPlace place={SEARCH} here={SEARCH.here(pathname, today)} onGo={close} />
-        </ul>
-        {/* As in the side panel: on the Month and Year pages the small month would say the same twice. */}
-        {!place("month").here(pathname, today) && !place("year").here(pathname, today) && (
-          <div className="mt-3 border-t border-rule-soft px-5 pt-4">
-            <MiniMonth
-              today={today}
-              anchor={calendar.view.anchor}
-              from={calendar.view.from}
-              to={calendar.view.to}
-              hrefFor={calendar.dayHref}
-              onGo={close}
-              className="mx-auto max-w-[340px]"
+        {/* The pages come first, all in one look: nothing to scroll past on the way to one. */}
+        <ul aria-label="Pages" className="grid grid-cols-3 gap-1 px-3 pt-1">
+          {rest.map((p) => (
+            <SheetPlace
+              key={p.id}
+              place={p}
+              here={p.here(pathname, today)}
+              // Only the page already on screen closes it here; any other closes as it arrives.
+              onGo={p.here(pathname, today) ? close : undefined}
             />
-          </div>
-        )}
+          ))}
+        </ul>
         {areas.length > 0 && (
           <div className="mt-3 border-t border-rule-soft pt-3">
             <h2 className={`mx-5 mb-1 ${overline}`}>Areas</h2>
             <AreaChecks areas={areas} shown={shown} roomy />
           </div>
         )}
-        {PLACE_GROUPS.map((group) => {
-          const places = rest.filter((p) => p.group === group);
-          return (
-            places.length > 0 && (
-              <SheetSection key={group} heading={group}>
-                {places.map((p) => (
-                  <SheetPlace
-                    key={p.id}
-                    place={p}
-                    href={p.span && calendar.spans ? calendar.spans[p.span.is] : undefined}
-                    here={p.here(pathname, today)}
-                    onGo={close}
-                  />
-                ))}
-              </SheetSection>
-            )
-          );
-        })}
         <SheetSection heading="Account">
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onClick={() => {
+                close();
+                openGuide();
+              }}
+              className={`${quiet} ${sheetRow} w-full text-left`}
+            >
+              <GuideIcon />
+              Guide
+            </button>
+          </li>
           <li>
             <ThemeToggle className={`${quiet} ${sheetRow} w-full`} />
           </li>
-          <SheetPlace place={SETTINGS} here={settingsHere} onGo={close} />
           <li>
             <SignOut className={`${quiet} ${sheetRow} w-full`} />
           </li>
@@ -787,25 +988,25 @@ function SheetSection({ heading, children }: { heading: string; children: ReactN
   );
 }
 
-/** A place in the More sheet: its name, and under it what the place holds. Both are its name, as both are drawn. */
-function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; here: boolean; onGo: () => void }) {
+/** A place in the More sheet: its icon over its name, a tile a thumb cannot miss. */
+function SheetPlace({ place, here, onGo }: { place: Place; here: boolean; onGo?: () => void }) {
   const hrefOf = usePlaceHref();
   return (
     <li>
-      <Link
-        href={href ?? hrefOf(place.href)}
+      <WarmLink
+        href={hrefOf(place.href)}
+        // A touch gives no hover to fetch ahead on, so the most used are fetched whole as the sheet opens: tapped, they
+        // arrive drawn rather than as an outline.
+        near={NEAR_PLACES.includes(place.id)}
         aria-current={here ? "page" : undefined}
         onClick={onGo}
-        className={`${here ? current : quiet} ${sheetRow} py-2`}
+        className={`flex h-15 flex-col items-center justify-center gap-1.5 rounded-lg text-[13px] leading-none ${
+          here ? "bg-press font-semibold text-ink" : "font-medium text-ink-2 active:bg-press"
+        }`}
       >
         {ICONS[place.id]}
-        <span className="grid">
-          <span>{navName(place)}</span>{" "}
-          <span className="text-[13px] font-normal text-ink-3">
-            {place.hint}
-          </span>
-        </span>
-      </Link>
+        {navName(place)}
+      </WarmLink>
     </li>
   );
 }

@@ -154,7 +154,7 @@ export function TagsSection({
           ))}
         </ul>
       ) : (
-        <p className="mt-4 border-y border-rule py-3 text-ink-2">No tags yet. Add one from any item&rsquo;s details.</p>
+        <p className="mt-4 text-ink-3">No tags yet. Add one from any item&rsquo;s details.</p>
       )}
 
       <p role="status" className="mt-1.5 min-h-5 text-[13px] text-ink-2">

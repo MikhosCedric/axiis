@@ -86,7 +86,7 @@ signedIn.describe("calendar feed", () => {
   signedIn("reads well at 375px and in dark", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.emulateMedia({ colorScheme: "dark" });
-    await page.goto("/settings");
+    await page.goto("/settings?part=calendar-feed");
     await hydrated(page);
     const feed = page.getByRole("region", { name: "Calendar feed" });
     await feed.getByRole("button", { name: "Create link" }).click();

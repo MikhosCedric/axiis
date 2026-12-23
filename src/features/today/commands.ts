@@ -137,7 +137,7 @@ export async function captureTask(
   const said = parseCapture(text.data, { weekStart, areas });
   const today = toLocalDate(now, timeZone);
   // "in 2 hours" is a day and a time at once, counted from the moment the line was typed.
-  const soon = said.soon ? soonAt(said.soon.after, now, timeZone) : null;
+  const soon = said.soon ? soonAt(said.soon, now, timeZone) : null;
   const time = soon && said.soon ? { start: soon.start, length: said.soon.length } : said.time;
   const named = soon ? soon.on : said.day ? dayOf(said.day, today, said.weekStart) : null;
   // "today", "tomorrow", a weekday and a date still count from the real today; only a bare time takes the page's day.

@@ -67,7 +67,7 @@ export function MiniMonth({
   const [was, setWas] = useState(anchor);
   const [month, setMonth] = useState<YearMonth>(monthOf(anchor));
   const [focused, setFocused] = useState(anchor);
-  // The last day fetched ahead, as the calendar bar fetches its steps (`StepLink`). A ref: warming draws nothing.
+  // The last day fetched ahead, as the calendar bar fetches its steps (`WarmLink`). A ref: warming draws nothing.
   const warm = useRef<string | null>(null);
   const moved = useRef(false);
   // The page moved on (a step, a pick, another view): the month follows it.

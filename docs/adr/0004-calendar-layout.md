@@ -25,7 +25,7 @@ Match Google Calendar unless `PRODUCT.md` forbids it.
 - Click a block: a small popover with title, time, area, the done tick, Edit (the existing detail panel) and Delete. Double-click or Enter opens the detail panel directly.
 - Click empty time: a quick-create popover at that slot, with the app's default length; dragging empty time draws the length first.
 - Repeating items, skipped days, overrides, due marks, subtask counts and tags keep working. Existing commands and server actions are reused, not rewritten.
-- Phone (375px): Day is one column; Week shows three days, with arrows and no swipe between days (the product rejected that swipe); the side panel is the existing bottom bar plus a sheet.
+- Phone (375px): Day is one column; Week shows three days, with arrows and, since 2026-12-21, a swipe between days (first rejected because the Score scrolled sideways; the owner then asked for it), and since 2026-12-22 between months too; the side panel is the existing bottom bar plus a sheet.
 - Accessibility: the grid works by keyboard and screen reader, each block a button with a full label ("Standup, Monday 9 November, 9:30 to 9:45, Work, planned"); axe clean in light, dark and at 375px; reduced motion respected.
 
 ## How the shell stage built items 3 and 4
@@ -60,10 +60,17 @@ Match Google Calendar unless `PRODUCT.md` forbids it.
 
 - **The Month fills the window's height.** On a desktop window (760px and wider, the grid wide enough for item lines) the weeks share the height under the head and the page does not scroll. Each cell draws as many items as fit, measured in the page (`useMonthFit` in `month-view.tsx`, `fitMarks` and `cellRoom` in `model.ts`), with "+N more" opening the day. The server now sends up to ten marks a day (`MARKS_PER_DAY`); a phone, or a page not yet awake, draws three. A short window keeps a least row height (88px) and scrolls rather than crushing the days. The width stays capped at the Week's 1600px, centred. To keep at least three items in a laptop's row (about 100px at 1440 by 900), a cell's chrome is tight on a desktop: a 20px day number, 19px item lines 1px apart, and a 14px "+N more" line kept only when the day's items do not all fit.
 - **The Day has no blank strip from 900 to 1600px.** The side column sits beside the grid as soon as the capped day (40rem), the gap (1.5rem) and the side's least width (16rem) fit: a page 57.5rem wide, down from 58rem. When it cannot, the day and what surrounds it stack in one column of at most 720px, centred in the page. The head keeps the page's full width, so the date title stays on one line.
-- **The phone's More sheet leaves out the small month on the Month page**, as the side panel already did.
+- **The phone's More sheet leaves out the small month on the Month page**, as the side panel already did. (2026-12-22: on every page. The Month tile and a calendar page's title open it in one tap, and it pushed Areas and Account under the fold.)
 
 2026-12-08, a Year span (built by an agent under the owner's "finish the product" mandate; the owner may still overrule it):
 
 - **Year is a fourth span, by this ADR's own rule.** A span is a route and a place in the panel (`spanHrefs`, `PLACES`). The three-day Week was refused a place because it shows what the Week already shows; the Year shows what no other view does (how full each day of twelve months is, the term, countdown and goal days), so it gets one: `/year` (`?y=2027` for another year), under Month in the Calendar group, Y from another calendar view, G then Y from anywhere. The side panel stays the only switch: no control on the page switches span.
 - **One bar, as the others.** The Year uses the same calendar bar: Today (this year), the steps (`[` and `]` a year), the year as the title opening the date jump. D, W and M from the Year open the day, week and month of today in this year, or of 1 January in another. Like the Month, it leaves the small month out of the panel and the More sheet, since it draws every month itself.
 - **It is not on the phone bar.** It sits with Month in the More sheet's Calendar group.
+
+2026-12-23, the phone's calendar header (the owner asked for a phone version on a par with popular calendar apps, and twice reported the bar with the search icon as wasted space):
+
+- **On a phone the switch is in the header, not the bottom bar.** Day, Week, Month and Year are one segmented control in the header (`PhoneSpans` in `nav-rail.tsx`); the bottom bar has one Calendar tab, which opens the span last used, and the More sheet no longer lists Month and Year. It is still the only switch on the screen. This replaces the Year's "not on the phone bar" note above.
+- **The page's own bar stays in sight.** Under the header, `CalendarBar` is a sticky bar (`phone-bar`): the date, Today when the page is elsewhere, and the steps. On the Day a strip of the week (`week-strip.tsx`) stands in for the steps, and the one page control is the list button.
+- **Create is a card.** The capture field is a card near the top of the screen (`composer`), brought in by Create or C, and is on every page. First on a phone, then the same day on every width: the field stood under a Create button that only focused it. A first day keeps its field in the page.
+- **Focus is for wider screens.** Its button had no room in the phone's bar, and a phone shows one column with little beside it to dim.

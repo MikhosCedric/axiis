@@ -10,7 +10,7 @@
   overscroll-behavior: contain;
   border: 0;
   border-top: 1px solid var(--rule);
-  border-radius: 14px 14px 0 0;
+  border-radius: 22px 22px 0 0;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--float);
@@ -33,8 +33,8 @@
 
   .sheet[open] {
     transform: none;
-    transition-duration: var(--dur-travel);
-    transition-timing-function: var(--ease-axiis);
+    transition-duration: var(--dur-sheet);
+    transition-timing-function: var(--ease-sheet);
   }
 
   @starting-style {
@@ -60,6 +60,12 @@
       opacity: 0;
     }
   }
+
+  /* Shut by a change of page, which draws the drop itself. */
+  .sheet[data-instant],
+  .sheet[data-instant]::backdrop {
+    transition: none;
+  }
 }
 
 /*
@@ -72,7 +78,7 @@
   margin: 0;
   padding: 4px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: var(--float);

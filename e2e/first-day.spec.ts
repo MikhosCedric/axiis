@@ -64,7 +64,8 @@ for (const viewport of WIDTHS) {
         await expect(page.getByText(LEAD)).toBeVisible();
         await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(0);
         await expect(page.getByText(/^\d+ open$/)).toHaveCount(0);
-        await expect(page.getByRole("button", { name: "Guide" })).toBeVisible();
+        // On a phone the Guide is in the More sheet instead.
+        await expect(page.getByRole("button", { name: "Guide" })).toBeVisible({ visible: viewport.width >= 760 });
 
         const { violations } = await new AxeBuilder({ page }).analyze();
         expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
@@ -108,7 +109,7 @@ test.describe("first-day capture", () => {
     await expect(examples(page)).toHaveCount(0);
     await expect(page.getByText(LEAD)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
-    await expect(field(page)).toHaveAttribute("placeholder", "Capture");
+    await expect(field(page)).toHaveAttribute("placeholder", "What needs doing?");
 
     await capture(page, "buy milk");
     await expect(status(page)).toHaveText("Captured. It is in the Inbox, below.");

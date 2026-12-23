@@ -1,5 +1,7 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
+import { NotesIcon } from "@/components/shell/icons";
 import { quickNote } from "@/features/actions/quick-item";
 import { useQuick } from "@/features/actions/context";
 import { RowActions, rowProps } from "@/features/actions/row-actions";
@@ -84,27 +86,28 @@ export function NotesList({
   }
 
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-16 rail:px-9 rail:pt-8">
       <PageHeader
         heading={<h1 className="headline">Notes</h1>}
-        controls={<GuideButton topics={NO_TOPICS} />}
-        capture={
-          // A note starts as a page of its own, so this page's capture is a button, in capture's spot.
-          <button
-            type="button"
-            onClick={newNote}
-            disabled={creating}
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-ink px-3.5 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 pointer-coarse:min-h-11"
-          >
-            <PlusIcon />
-            New note
-          </button>
+        controls={
+          <>
+            <button
+              type="button"
+              onClick={newNote}
+              disabled={creating}
+              className="press inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-ink pr-3.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 max-rail:h-9! max-rail:rounded-full max-rail:bg-press max-rail:text-ink pointer-coarse:h-11"
+            >
+              <PlusIcon />
+              New note
+            </button>
+            <GuideButton topics={NO_TOPICS} />
+          </>
         }
       >
         <FilterChips filter={filter} className="mt-2.5" />
       </PageHeader>
 
-      <form role="search" action={pathname} onSubmit={(e) => e.preventDefault()} className="mt-6">
+      <form role="search" action={pathname} onSubmit={(e) => e.preventDefault()} className="mt-4 max-rail:mt-2">
         <label htmlFor="notes-search" className="sr-only">
           Search notes
         </label>
@@ -120,8 +123,8 @@ export function NotesList({
             onChange={(e) => setDraft(e.target.value)}
             maxLength={200}
             autoComplete="off"
-            placeholder="Search titles and the words inside"
-            className="w-full rounded-lg border border-field bg-sheet py-2.5 pr-3 pl-9 text-ink"
+            placeholder="Search notes"
+            className="w-full rounded-xl border border-rule bg-sheet py-2.5 pr-3 pl-9 text-ink shadow-raise"
           />
         </div>
       </form>
@@ -146,17 +149,11 @@ export function NotesList({
       </p>
 
       {rows.length === 0 ? (
-        <div className="mt-4 grid justify-items-center rounded-[18px] border border-dashed border-rule px-6 py-10 text-center">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width={28} height={28} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="mb-3 text-ink-3">
-            <path d="M6 3h9l4 4v14H6z" />
-            <path d="M14 3v5h5M9 13h6M9 17h6" />
-          </svg>
-          <p className="max-w-[44ch] text-ink-2">
-            {query
-              ? `Nothing matches “${query}”. Try fewer words, or search everything from the search page.`
-              : "No notes yet. Start one when something is worth keeping, and link it to the tasks it belongs to."}
-          </p>
-        </div>
+        <EmptyState icon={<NotesIcon />}>
+          {query
+            ? `Nothing matches “${query}”. Try fewer words, or search everything from the search page.`
+            : "No notes yet. Start one when something is worth keeping, and link it to the tasks it belongs to."}
+        </EmptyState>
       ) : (
         <ul className="surface mt-2 grid grid-cols-[minmax(0,1fr)] overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0">
           {rows.map((r) => {
@@ -164,10 +161,10 @@ export function NotesList({
             if (patch?.hidden) return null;
             const title = patch?.title ?? r.title;
             const qi = quickNote({ id: r.id, title, areaId: r.areaId });
-            const hooks = { onOpen: () => router.push(`${basePath}/${r.id}`) };
+            const hooks = { onOpen: () => router.push(`${basePath}/${r.id}`), swipe: true };
             return (
             <li key={r.id} {...rowProps(quick, qi, hooks)} className="group/row relative border-b border-rule-soft">
-              <Link href={`${basePath}/${r.id}`} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press pointer-coarse:pr-14">
+              <Link href={`${basePath}/${r.id}`} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press">
                 <span className="block truncate font-medium text-ink">{title}</span>
                 {r.firstLine && <span className="mt-0.5 block truncate text-ink-2">{r.firstLine}</span>}
                 <span className="mt-1 block text-[13px] text-ink-3 tabular">

@@ -9,6 +9,7 @@ import { ACCENT_COOKIE, accentAttr, appearanceScript, PAPER_COOKIE, paperAttr, r
 import { DENSITY_COOKIE, readDensity, readWeekStart, WEEK_START_COOKIE } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
 import { WeekStartProvider } from "@/components/shell/week-start-context";
+import { LAUNCH_SCREENS, launchHref } from "@/lib/launch-screens";
 import { SITE_DESCRIPTION, SITE_NAME, siteUrl } from "@/lib/site";
 import { PAPER_DARK, PAPER_LIGHT } from "@/lib/theme-colors";
 import "./globals.css";
@@ -21,6 +22,10 @@ export const metadata: Metadata = {
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
+  // Added to an iPhone's Home Screen it opens on the mark, not a blank screen. iOS reads these when it is added.
+  appleWebApp: { title: SITE_NAME, startupImage: LAUNCH_SCREENS.map((s) => ({ url: launchHref(s), media: s.media })) },
+  // Next writes the standard name of this tag; iOS shows the opening screen for its own.
+  other: { "apple-mobile-web-app-capable": "yes" },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,

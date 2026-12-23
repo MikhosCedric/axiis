@@ -59,7 +59,7 @@ export function WeekView({
       mode={narrow ? "3day" : "week"}
       detail={detail}
       actions={actions}
-      className="@container/page mx-auto w-full max-w-[1600px] px-4 pt-6 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
+      className="@container/page mx-auto w-full max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8 rail:pb-4"
     >
       {(ctx, grid) => <WeekPage ctx={ctx} grid={grid} calendar={calendar} days={days} from={from} weekFull={weekFull} leftover={leftover} filter={filter} capture={actions?.capture} />}
     </CalendarView>
@@ -107,7 +107,6 @@ function WeekPage({
       <TitleBar heading="week-title">{formatWeekHeading(narrow ? narrowDays(from) : days)}</TitleBar>
       <PageHeader
         bar
-        inline
         heading={<CalendarBar span="week" date={days[0]} from={from} today={today} titleId="week-title" />}
         controls={
           <>
@@ -117,7 +116,7 @@ function WeekPage({
             <GuideButton topics={WEEK_GUIDE} />
           </>
         }
-        capture={<CaptureField inline captureAction={capture} screenStatus={ctx.status} />}
+        capture={<CaptureField captureAction={capture} screenStatus={ctx.status} />}
       >
         <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" title={summary}>
           {summary}
@@ -125,7 +124,7 @@ function WeekPage({
         <FilterChips filter={filter} className="mt-2.5" />
       </PageHeader>
       <LeftoverBar data={leftover} />
-      {grid}
+      <div data-day-sheet="" className="max-rail:-mx-4">{grid}</div>
       {weekFull && <p className="mt-2 text-[13px] text-ink-3">{WEEK_FULL}</p>}
     </>
   );

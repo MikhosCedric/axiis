@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode, type SyntheticEvent } from "react";
 import { PageHeader } from "@/components/shell/page-header";
 import { useWeekStart } from "@/components/shell/week-start-context";
 import type { LocalDate } from "@/domain/item";
@@ -76,6 +76,16 @@ export function YearView({ data, nav, filter = NO_FILTER, controls }: { data: Ye
     grid.current?.querySelector<HTMLElement>(`[data-date="${focused}"]`)?.focus();
   });
 
+  // One column of months is a long way down to this one, so the page opens on it. Coming back keeps the place it had.
+  useEffect(() => {
+    if (today.slice(0, 4) !== String(year)) return;
+    const frame = requestAnimationFrame(() => {
+      if (window.scrollY > 0 || !window.matchMedia("(max-width: 519.98px)").matches) return;
+      grid.current?.querySelector(`[data-month="${today.slice(0, 7)}"]`)?.scrollIntoView({ block: "start", behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [year, today]);
+
   const byDate = new Map<string, YearDay>(data.days.map((d) => [d.date, d]));
   const months = yearMonths(year);
   const hasCountdowns = data.days.some((d) => d.countdowns.length > 0);
@@ -113,7 +123,7 @@ export function YearView({ data, nav, filter = NO_FILTER, controls }: { data: Ye
   }
 
   return (
-    <div className="@container/page mx-auto w-full min-w-0 max-w-[1600px] px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+    <div className="@container/page mx-auto w-full min-w-0 max-w-[1600px] px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
       <PageHeader bar heading={nav} controls={controls ?? <GuideButton topics={NO_TOPICS} />}>
         <p className="page-summary">{yearSummary(data, scopeWords(filter))}</p>
         <FilterChips filter={filter} className="mt-2.5" />
@@ -187,7 +197,7 @@ function SmallMonth({
   const weeks = smallMonth(month, startsOn);
   const heads = weeks.find((w) => w.every((d) => d !== null)) ?? weeks[1];
   return (
-    <div role="group" aria-labelledby={id} className="min-w-0">
+    <div role="group" aria-labelledby={id} data-month={month} className="min-w-0 scroll-mt-20 max-rail:scroll-mt-5">
       <h2 className="font-display text-[15px] leading-none font-medium tracking-[-0.01em]">
         <Link
           id={id}

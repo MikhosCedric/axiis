@@ -53,6 +53,36 @@ signedIn.describe("quick actions on a row", () => {
     await expect(rename).toHaveCSS("opacity", "1");
   });
 
+  signedIn("First free time puts a task in the day's first gap, says when, and Undo takes it out again", async ({ page }) => {
+    await openList(page);
+    const plumber = row(page, "Call the plumber");
+    const focus = () => plumber.getByRole("button", { name: /^Call the plumber/ }).focus();
+    // Tomorrow, so the hour the test runs at does not matter.
+    await focus();
+    await page.keyboard.press("p");
+    await page.getByRole("button", { name: "Tomorrow", exact: true }).click();
+    await expect(note(page)).toHaveText(/^Call the plumber is planned for/);
+    const now = new Date();
+    const tomorrow = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + 1)).toISOString().slice(0, 10);
+    await page.goto(`/day/${tomorrow}?view=list`);
+    await hydrated(page);
+    await expect(plumber).toContainText("18:00 to 18:15");
+
+    await focus();
+    await page.keyboard.press("p");
+    const free = page.getByRole("button", { name: "First free time" });
+    await expect(free).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    await free.click();
+    await expect(note(page)).toHaveText(/^Call the plumber is at .+ now\./);
+    const at = (await note(page).innerText()).match(/is at (.+?) now/)![1];
+    expect(at < "18:00").toBe(true);
+    await expect(plumber).toContainText(`${at} to `);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(plumber).toContainText("18:00 to 18:15");
+  });
+
   signedIn("rename in place with E: Enter saves, Escape keeps the old title, empty keeps it", async ({ page }) => {
     await openList(page);
     const title = list(page).getByRole("button", { name: /^Call the plumber/ });
@@ -71,10 +101,13 @@ signedIn.describe("quick actions on a row", () => {
 
     await page.keyboard.press("e");
     await field.fill("Ring the plumber");
+    // The new name shows before it is saved, and a reload would cut the save off.
+    const saved = page.waitForResponse((r) => r.request().method() === "POST");
     await page.keyboard.press("Enter");
     const renamed = list(page).getByRole("button", { name: /^Ring the plumber/ });
     await expect(renamed).toBeVisible();
     await expect(renamed).toBeFocused();
+    await (await saved).finished();
     await page.reload();
     await expect(list(page).getByRole("button", { name: /^Ring the plumber/ })).toBeVisible();
   });
@@ -299,7 +332,10 @@ signedIn.describe("quick actions on the grid", () => {
     const block = blockOf(page, "Call the plumber");
     await block.scrollIntoViewIfNeeded();
     // A click shows the block in brief, with what is done to it most.
-    await block.click();
+    // The account's Focus block sits around the real time, so in the early evening it lies over this one's middle.
+    // Press on the title, which stays clear.
+    const onTitle = 60;
+    await block.click({ position: { x: onTitle, y: 8 } });
     const peek = page.getByRole("dialog", { name: "Call the plumber" });
     await expect(peek).toBeVisible();
     await expect(peek.getByRole("button", { name: "Open details" })).toBeVisible();
@@ -332,9 +368,9 @@ signedIn.describe("quick actions on the grid", () => {
     }).toPass({ intervals: [150, 150, 250, 500] });
     const frame = (await grid(page).boundingBox())!;
     const dy = box.y + box.height + 60 < frame.y + frame.height ? 52 : -52;
-    await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 10));
+    await page.mouse.move(box.x + onTitle, box.y + Math.min(box.height / 2, 10));
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 10) + dy, { steps: 10 });
+    await page.mouse.move(box.x + onTitle, box.y + Math.min(box.height / 2, 10) + dy, { steps: 10 });
     await page.mouse.up();
     await expect(blockOf(page, "Call the plumber")).not.toHaveAttribute("aria-label", label!);
   });
@@ -385,9 +421,11 @@ signedIn.describe("the popovers and menus", () => {
     await page.keyboard.press("p");
     const plan = page.getByRole("dialog", { name: "Plan Call the plumber" });
     await expect(plan).toBeVisible();
-    await page.getByRole("textbox", { name: /Capture/ }).click();
+    const create = page.getByRole("navigation", { name: "Primary" }).getByRole("button", { name: /^Create/ });
+    await create.click();
     await expect(plan).toBeHidden();
-    await expect(page.getByRole("textbox", { name: /Capture/ })).toBeFocused();
+    // Create hands focus on to the card's field.
+    await expect(page.getByRole("textbox", { name: "Capture anything" })).toBeFocused();
   });
 
   signedIn("Tab past the last control closes it and goes back to the row; arrows move between its choices", async ({ page }) => {
@@ -402,7 +440,7 @@ signedIn.describe("the popovers and menus", () => {
     await page.keyboard.press("ArrowLeft");
     await page.keyboard.press("ArrowLeft");
     await expect(plan.getByRole("button", { name: "Next week" })).toBeFocused();
-    await plan.getByRole("button", { name: "Any time" }).focus();
+    await plan.getByRole("button", { name: "First free time" }).focus();
     await page.keyboard.press("Tab");
     await expect(plan).toBeHidden();
     await expect(title).toBeFocused();
@@ -435,14 +473,20 @@ signedIn.describe("the popovers and menus", () => {
 signedIn.describe("quick actions under a coarse pointer", () => {
   signedIn.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
 
-  signedIn("keep one 44px More button per row, whose menu holds every action", async ({ page }) => {
+  signedIn("draw no buttons on a row: a held press opens the menu with every action, and a screen reader keeps More", async ({ page }) => {
     await openList(page);
+    await page.locator("html[data-gestures]").waitFor({ state: "attached" });
     const plumber = row(page, "Call the plumber");
     await expect(plumber.getByRole("button", { name: "Rename Call the plumber" })).toBeHidden();
     const more = plumber.getByRole("button", { name: "More Call the plumber" });
-    await expect(more).toBeVisible();
-    expect((await more.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-    await more.click();
+    // Named for assistive tech, but it takes no room.
+    await expect(more).toHaveCount(1);
+    expect((await plumber.locator("[data-quick-cluster]").boundingBox())!.width).toBeLessThanOrEqual(1);
+    const title = (await plumber.getByRole("button", { name: /^Call the plumber/ }).boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: title.x + 20, y: title.y + title.height / 2 }] });
+    await page.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     const menu = page.getByRole("menu", { name: "Actions for Call the plumber" });
     await expect(menu.getByRole("menuitem", { name: /^Rename/ })).toBeVisible();
     await menu.getByRole("menuitem", { name: /^Delete/ }).click();

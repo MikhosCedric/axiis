@@ -80,7 +80,7 @@ export function ListsView({
 
   return (
     <div className={selectedParam ? "min-[1180px]:grid min-[1180px]:grid-cols-[minmax(0,1fr)_328px]" : ""}>
-      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-6 pb-14 rail:px-9 rail:pt-8">
+      <div className="mx-auto w-full max-w-[880px] min-w-0 px-4 pt-0.5 pb-14 rail:px-9 rail:pt-8">
         <PageHeader
           heading={<h1 className="headline">Lists</h1>}
           controls={
@@ -129,7 +129,7 @@ export function ListsView({
             })}
           </ul>
         ) : (
-          <p className="mt-2 max-w-[52ch] text-ink-2">Name a checklist above and its lines go in beside it.</p>
+          <p className="mt-2 max-w-[52ch] text-ink-2">Create names a checklist, then its lines go in beside it.</p>
         )}
         {movable && <ReorderHint id={order.hintId} said={order.said} />}
         <p role="status" className="mt-2 text-[13px] text-ink-2 empty:hidden">
@@ -192,9 +192,9 @@ function ListRowView({
         if (order?.rowKeyDown(e, row.id)) return;
         rowProps(quick, qi, hooks).onKeyDown?.(e);
       }}
-      className={`group/row relative grid items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${order ? "grid-cols-[20px_48px_minmax(0,1fr)] pointer-coarse:grid-cols-[44px_48px_minmax(0,1fr)_auto]" : "grid-cols-[48px_minmax(0,1fr)] pointer-coarse:grid-cols-[48px_minmax(0,1fr)_auto]"} ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid items-start gap-x-3 border-b border-rule-soft py-(--row-y) max-rail:py-2.5 ${order ? "grid-cols-[20px_var(--tick)_minmax(0,1fr)] max-rail:grid-cols-[var(--tick)_minmax(0,1fr)_28px]! rail:pointer-coarse:grid-cols-[24px_var(--tick)_minmax(0,1fr)_auto]" : "grid-cols-[var(--tick)_minmax(0,1fr)] pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto]"} ${selected ? "row-selected" : ""}`}
     >
-      {order && <ReorderHandle {...order.handle({ id: row.id, title })} className="-ml-1 !w-5 pointer-coarse:!w-11" />}
+      {order && <ReorderHandle {...order.handle({ id: row.id, title })} className="-ml-1 !w-5 rail:pointer-coarse:-ml-3 pointer-coarse:!w-11 max-rail:order-last max-rail:-ml-2.5 max-rail:self-center" />}
       {/* A repeating checklist is ticked one day at a time, on that day. */}
       {row.repeats ? (
         <span className="grid h-6 place-items-center">
@@ -227,7 +227,7 @@ function ListRowView({
           {row.done && <span className="sr-only">, done</span>}
         </button>
         )}
-        <p id={metaId} className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${quiet}`}>
+        <p id={metaId} className={`mt-1 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${quiet}`}>
           {row.progress && (
             <span className="flex items-center gap-2">
               <ProgressLine share={progressShare(row.progress)} />
@@ -287,7 +287,7 @@ function ArchivedLists({ rows, unarchive }: { rows: ArchivedRow[]; unarchive: (i
                   type="button"
                   onClick={() => bringBack(row)}
                   aria-label={`Unarchive ${row.title}`}
-                  className="flex-none rounded-md border border-rule px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-hover active:bg-press pointer-coarse:min-h-11"
+                  className="flex-none rounded-full bg-hover px-2.5 py-1 text-[13px] font-medium text-ink hover:bg-press active:bg-press pointer-coarse:min-h-11"
                 >
                   Unarchive
                 </button>

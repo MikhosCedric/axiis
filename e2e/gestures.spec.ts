@@ -55,6 +55,25 @@ async function middle(row: Locator) {
 signedIn.describe("on a touch screen", () => {
   signedIn.use({ isMobile: true, hasTouch: true, viewport: { width: 375, height: 812 } });
 
+  signedIn("a note's row offers Delete alone, has nothing to tick, and a swipe never opens it", async ({ page }) => {
+    await page.goto("/notes");
+    await hydrated(page);
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator("html[data-gestures]").waitFor({ state: "attached" });
+    const row = page.locator("[data-swipe]").filter({ hasText: "Q4 plan notes" });
+    const at = await middle(row);
+    await touch(page, { x: at.x - 60, y: at.y }, { x: at.x + 60, y: at.y });
+    await expect(row.locator("[data-swipe-strip]")).toHaveCount(0);
+    await touch(page, { x: at.x + 60, y: at.y }, { x: at.x - 60, y: at.y });
+    const actions = row.getByRole("group", { name: "Actions for Q4 plan notes" });
+    await expect(actions.getByRole("button")).toHaveText(["Delete"]);
+    await expect(page).toHaveURL(/\/notes$/);
+    await actions.getByRole("button").click();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("button", { name: "Undo" }).click();
+    await expect(row).toBeVisible();
+  });
+
   signedIn("a swipe right ticks a row, a swipe left shows Plan and Delete, and Delete has Undo", async ({ page }) => {
     await openList(page);
     const row = list(page).locator("[data-swipe]").filter({ has: page.getByRole("button", { name: /^Call the plumber/ }) });

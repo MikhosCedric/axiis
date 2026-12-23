@@ -414,15 +414,13 @@ test.describe("settings layout", () => {
     });
   }
 
-  test("at 375px the index is a row above the stacked sections, with no sideways scroll", async ({ page }) => {
+  test("at 375px it is a list of its parts, with no sideways scroll", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/dev/settings");
-    const index = page.getByRole("navigation", { name: "Settings sections" });
-    await expect(index).toBeVisible();
-    const row = (await index.boundingBox())!;
-    const areas = (await page.getByRole("region", { name: "Areas" }).boundingBox())!;
-    expect(row.y + row.height).toBeLessThan(areas.y);
-    await expect(page.getByRole("region", { name: "Display" })).toBeAttached();
+    await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeHidden();
+    const list = page.getByRole("navigation", { name: "Settings", exact: true });
+    await expect(list.getByRole("link")).toHaveText([/^Areas/, /^Tags/, "Display", "Calendar feed", "Your data and help"]);
+    await expect(page.getByRole("region", { name: "Display" })).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 });
@@ -453,7 +451,7 @@ test("settings: Theme sits beside Density under Display, is kept on reload, and 
 
 test("settings: a long area name that does not fit ends in an ellipsis and keeps the whole name as its title", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/dev/settings");
+  await page.goto("/dev/settings?part=areas");
   const name = "A longer area name that runs to forty";
   const field = page.getByRole("region", { name: "Areas" }).getByRole("textbox", { name: `Rename ${name}`, exact: true });
 
@@ -533,7 +531,7 @@ test.describe("inbox", () => {
     await choices.getByRole("button", { name: "Plan", exact: true }).click();
 
     await expect(
-      page.getByRole("status").filter({ hasText: /^Return the library books is planned for \w+day \d+ \w+\.$/ }),
+      page.getByRole("status").filter({ hasText: /^Return the library books is planned for \w+day \d+ \w+( \d{4})?\.$/ }),
     ).toBeVisible();
     await expect(list.getByRole("button", { name: "Return the library books" })).toHaveCount(0);
     await expect(page.getByText("4 to plan")).toBeVisible();
@@ -632,7 +630,7 @@ test.describe("lists", () => {
   test("a new checklist opens at once, ready for its lines", async ({ page }) => {
     await page.goto("/dev/lists?empty");
     await expect(page.getByText("No checklists")).toBeVisible();
-    await expect(page.getByText(/^Name a checklist above/)).toBeVisible();
+    await expect(page.getByText(/^Create names a checklist/)).toBeVisible();
 
     const field = page.getByLabel("New checklist");
     await field.fill("Groceries for Sunday");
@@ -746,7 +744,6 @@ test("with a mouse, the grid's help lives in the Guide and shows no press-and-ho
   // The Inbox tray's how-to is a description only: clipped to a pixel, never printed beside the chips.
   expect((await page.getByText(/^No day yet\. Drag one onto the grid/).boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(page.getByRole("region", { name: "Inbox", exact: true })).toHaveAccessibleDescription(/Drag one onto the grid/);
-  await expect(page.locator("kbd", { hasText: /^C$/ })).toBeVisible();
 });
 
 test.describe("on a touch phone", () => {
@@ -762,10 +759,8 @@ test.describe("on a touch phone", () => {
 
     expect((await page.getByText(/^Arrow keys move between items/).boundingBox())!.width).toBeLessThanOrEqual(1);
     await expect(page.getByRole("button", { name: /^Design sync[ ,]/ })).toHaveAccessibleDescription(/D marks it done/);
-    const button = page.getByRole("button", { name: "Guide" });
-    const box = await button.boundingBox();
-    expect(box!.height).toBeGreaterThanOrEqual(44);
-    await button.tap();
+    // A phone's Guide opens from the More sheet (shell.spec.ts), which this page has no dock for; the key opens it too.
+    await page.keyboard.press("?");
     const guide = page.getByRole("dialog", { name: "Guide" });
     // The capture words above it are long; the dialog scrolls, so the grid topic is reached by scrolling.
     await guide.getByRole("heading", { name: "The time grid" }).scrollIntoViewIfNeeded();

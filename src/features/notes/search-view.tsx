@@ -26,7 +26,7 @@ export function SearchView({
   basePath?: string;
 }) {
   return (
-    <div className="mx-auto max-w-[880px] px-4 pt-6 pb-16 rail:px-9 rail:pt-8">
+    <div className="mx-auto max-w-[880px] px-4 pt-0.5 pb-16 rail:px-9 rail:pt-8">
       <BackLink />
       <h1 className="mt-2 headline">Search</h1>
       <form role="search" action={basePath} className="mt-6 flex gap-2">
@@ -46,10 +46,12 @@ export function SearchView({
             maxLength={QUERY_MAX}
             autoComplete="off"
             placeholder="Tasks, notes, checklists"
-            className="w-full rounded-lg border border-field bg-sheet py-2.5 pr-3 pl-9 text-ink"
+            enterKeyHint="search"
+            className="w-full rounded-[14px] border border-field bg-sheet py-2.5 pr-3 pl-9 text-ink"
           />
         </div>
-        <button type="submit" className="rounded-lg bg-ink px-4 font-medium text-paper hover:opacity-90">
+        {/* A phone's keyboard has its own Search key. */}
+        <button type="submit" className="rounded-full bg-ink px-4 font-medium text-paper hover:opacity-90 max-rail:not-focus:sr-only">
           Search
         </button>
       </form>

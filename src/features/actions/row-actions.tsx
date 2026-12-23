@@ -35,11 +35,11 @@ export function rowProps(quick: Quick | null, item: QuickItem, hooks: RowHooks) 
  * The quick actions at the end of a row (`cluster.tsx`). Its code loads beside the page rather than with it,
  * since nothing on the first paint needs it; the row's keys and right-click work without it. It is drawn only
  * in the browser: on the server a lazy part would hold the whole page back and stream it twice. Until it is
- * drawn, a row that keeps a More button under a coarse pointer keeps its 44px of room, so nothing moves.
+ * drawn, a row that shows a More button under a coarse pointer keeps its 44px of room, so nothing moves.
  */
 export function RowActions(props: ComponentProps<typeof Cluster>) {
   const ready = useSyncExternalStore(noSubscribe, inBrowser, onServer);
-  const room = props.touch === false ? null : <span aria-hidden="true" className="hidden size-11 flex-none pointer-coarse:block" />;
+  const room = props.touch === false || props.hooks.swipe ? null : <span aria-hidden="true" className="hidden size-11 flex-none pointer-coarse:block" />;
   if (!ready) return room;
   return (
     <Suspense fallback={room}>
