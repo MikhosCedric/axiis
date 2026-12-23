@@ -65,12 +65,19 @@ signedIn.describe("surfaces", () => {
     await hydrated(page);
     expect(await style(page, "header.glass", "position")).toBe("sticky");
     expect(await style(page, "nav.glass-dock", "backdrop-filter")).toMatch(/blur\(24px\)/);
-    // Clear while the page's title sits in it, glass once the page is under it.
+    // The calendar's date stays with it, in glass of its own.
+    expect(await style(page, "header.glass", "backdrop-filter")).toMatch(/blur\(10px\)/);
+    expect(await style(page, "[data-phone-bar]", "backdrop-filter")).toMatch(/blur\(10px\)/);
+    await page.evaluate((y) => window.scrollBy(0, y), 600);
+    await expect(page.locator("header.glass")).toBeInViewport();
+    await expect(page.locator("#day-title")).toBeInViewport();
+
+    // On any other page it is clear while the page's title sits in it, and glass once the page is under it.
+    await page.goto("/settings");
+    await hydrated(page);
     expect(await style(page, "header.glass", "backdrop-filter")).toBe("none");
-    await expect(page.locator("#day-title")).toBeVisible();
     await page.evaluate((y) => window.scrollBy(0, y), 600);
     await expect.poll(() => style(page, "header.glass", "backdrop-filter")).toMatch(/blur\(10px\)/);
-    await expect(page.locator("header.glass")).toBeInViewport();
   });
 });
 
@@ -78,24 +85,18 @@ signedIn.describe("large titles", () => {
   for (const { path, width } of [
     { path: "/today?view=list", width: 1440 },
     { path: "/week", width: 1440 },
-    { path: "/today", width: 375 },
   ]) {
     signedIn(`${path} at ${width} folds its title into a glass bar once the heading scrolls away, and back`, async ({ page }) => {
       await page.setViewportSize({ width, height: 700 });
       await page.goto(path);
       await hydrated(page);
-      // On a phone the grid scrolls the page to the current time at 0, 150, 450 and 1000 ms (calendar-grid.tsx) and
-      // keeps doing so until the reader's own scroll differs from its last; let it finish, then start from the top.
-      await page.waitForTimeout(1100);
-      await page.evaluate(() => window.scrollTo(0, 0));
       const bar = page.locator(".title-bar");
       await expect(bar).not.toHaveAttribute("data-folded");
       await expect(bar.locator(".title-bar-text")).toHaveCSS("opacity", "0");
       await page.evaluate((y) => window.scrollBy(0, y), 700);
       await expect(bar).toHaveAttribute("data-folded");
       await expect(bar).toBeInViewport();
-      // On a phone the title sits in the header, whose glass it shares.
-      expect(await style(page, width < 760 ? "header.glass" : ".title-bar", "backdrop-filter")).toMatch(/blur/);
+      expect(await style(page, ".title-bar", "backdrop-filter")).toMatch(/blur/);
       const heading = await page.getByRole("heading", { level: 1 }).innerText();
       await expect(bar).toHaveText(heading.replace(/\s+/g, " "));
       await page.evaluate((y) => window.scrollBy(0, y), -2000);
@@ -267,11 +268,13 @@ signedIn.describe("comfort and access", () => {
     await hydrated(page);
     // The page wakes on its skeleton, which is too short to scroll the title away.
     await expect(page.locator("#day-title")).toBeVisible();
-    await page.evaluate(() => window.scrollBy(0, 700));
-    await expect(page.locator(".title-bar")).toHaveAttribute("data-folded");
-    for (const selector of ["header.glass", "nav.glass-dock", ".title-bar"]) {
-      // The folded title is a bar of its own only from 760px.
-      if (selector === ".title-bar") await page.setViewportSize({ width: 900, height: 812 });
+    for (const selector of ["header.glass", "nav.glass-dock", "[data-phone-bar]", ".title-bar"]) {
+      // The folded title is a bar only from 760px.
+      if (selector === ".title-bar") {
+        await page.setViewportSize({ width: 900, height: 500 });
+        await page.evaluate(() => window.scrollBy(0, 700));
+        await expect(page.locator(selector)).toHaveAttribute("data-folded");
+      }
       await expect.poll(() => style(page, selector, "backdrop-filter"), { message: selector }).toBe("none");
       // Solid: no alpha, or an alpha of 1. A bar that has just folded is still fading its colour in, so wait for it.
       await expect
