@@ -83,6 +83,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
           <OfflineNotice />
           <PendingCaptures />
           <PageTransition>{children}</PageTransition>
+          {/* Where the quick actions' layers and notes are drawn. Drawn into <main> itself they came before the next
+              page, which then was not its first child and lost the line it shares with the phone's header. */}
+          <div id="layers" />
         </main>
         <TimeZoneSync />
         <ServiceWorkerRegistration />
