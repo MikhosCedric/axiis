@@ -73,8 +73,9 @@ signedIn.describe("surfaces", () => {
     await expect(page.locator("#day-title")).toBeInViewport();
 
     // On any other page it is clear while the page's title sits in it, and glass once the page is under it.
-    await page.goto("/settings");
+    await page.goto("/settings?part=display");
     await hydrated(page);
+    await page.getByRole("heading", { level: 1 }).waitFor();
     expect(await style(page, "header.glass", "backdrop-filter")).toBe("none");
     await page.evaluate((y) => window.scrollBy(0, y), 600);
     await expect.poll(() => style(page, "header.glass", "backdrop-filter")).toMatch(/blur\(10px\)/);

@@ -114,7 +114,7 @@ signedIn.describe("archive", () => {
     for (const scheme of ["dark", "light"] as const) {
       await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width: 375, height: 800 });
-      for (const path of ["/settings/archived", "/settings", "/lists"]) {
+      for (const path of ["/settings/archived", "/settings?part=areas", "/lists"]) {
         await page.goto(path);
         await hydrated(page);
         expect(await axe(page), `${path} in ${scheme} at 375px`).toEqual([]);

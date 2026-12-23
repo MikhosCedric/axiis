@@ -28,6 +28,7 @@ import {
   type Accent,
   type Paper,
 } from "@/components/shell/appearance";
+import { Segmented } from "@/components/segmented";
 import { saveDensity, saveWeekStart } from "@/components/shell/prefs";
 import { applyTheme, useTheme } from "@/components/shell/theme-toggle";
 import { deviceClock, type Clock } from "@/lib/clock";
@@ -65,6 +66,9 @@ const CLOCK_LABEL: Record<ClockSetting, { name: string }> = {
   "24": { name: "24-hour" },
 };
 
+/** A choice in Settings: the app's segmented switch, as wide as the page on a phone. */
+const CHOICE_LOOK = "mt-2 h-[38px] whitespace-nowrap pointer-coarse:h-11 max-rail:w-full max-rail:[&>.segment]:flex-1 max-rail:[&>.segment]:justify-center";
+
 function Choice<T extends string>({
   label,
   options,
@@ -79,21 +83,13 @@ function Choice<T extends string>({
   onChoose: (next: T) => void;
 }) {
   return (
-    <>
-      <div role="group" aria-label={label} className="mt-2 inline-flex overflow-hidden rounded-lg border border-rule">
-        {options.map((option) => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={value === option}
-            onClick={() => onChoose(option)}
-            className={`px-3.5 py-2 font-medium pointer-coarse:py-3 ${value === option ? "bg-ink text-paper" : "text-ink-2 hover:bg-hover active:bg-press"}`}
-          >
-            {names[option].name}
-          </button>
-        ))}
-      </div>
-    </>
+    <Segmented
+      label={label}
+      segments={options.map((option) => ({ key: option, label: names[option].name }))}
+      chosen={value}
+      onChoose={(key) => onChoose(key as T)}
+      className={CHOICE_LOOK}
+    />
   );
 }
 

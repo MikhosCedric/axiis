@@ -22,7 +22,7 @@ async function fits(page: Page) {
 
 const GROUPS = [
   ["/today", "/week", "/month", "/year", "/inbox", "/due", "/done"],
-  ["/lists", "/notes", "/tags", "/goals", "/countdowns", "/timetable", "/search?q=a", "/settings", "/trash", "/review"],
+  ["/lists", "/notes", "/tags", "/goals", "/countdowns", "/timetable", "/search?q=a", "/settings?part=areas", "/settings?part=your-data", "/trash", "/review"],
 ];
 
 for (const paths of GROUPS) {

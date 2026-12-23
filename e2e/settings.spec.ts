@@ -207,9 +207,9 @@ signedIn.describe("settings", () => {
       { name: "axiis-e2e-account", value: "settings", url: baseURL },
     ]);
     const phone = await touch.newPage();
-    await phone.goto("/settings");
-    await expect(phone.getByRole("heading", { name: "Display" })).toBeVisible();
-    await expect(phone.getByRole("heading", { name: "Your data and help" })).toBeVisible();
+    await phone.goto("/settings?part=your-data");
+    await expect(phone.getByRole("heading", { level: 1, name: "Your data and help" })).toBeVisible();
+    await expect(phone.getByRole("link", { name: "Export your data" })).toBeVisible();
     await expect(phone.getByText("Keyboard shortcuts")).toBeHidden();
     await touch.close();
   });

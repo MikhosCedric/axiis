@@ -36,7 +36,7 @@ function fakePush() {
 
 const section = (page: Page) => page.getByRole("region", { name: "Reminders" });
 const open = async (page: Page) => {
-  await page.goto("/settings");
+  await page.goto("/settings?part=reminders");
   await hydrated(page);
 };
 const pushed = (page: Page) => page.evaluate(() => localStorage.getItem("e2e-push"));

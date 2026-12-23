@@ -1,5 +1,6 @@
 "use client";
 
+import { partHref } from "./settings-part";
 import Link from "next/link";
 import { startTransition, useOptimistic, useState } from "react";
 import { AreaLabel } from "@/components/area-mark";
@@ -27,7 +28,7 @@ export function ArchivedView({ data, unarchive }: { data: ArchivedData; unarchiv
 
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 pt-0.5 pb-16 rail:px-9 rail:pt-8">
-      <BackLink fallback="/settings#areas" label="Settings" />
+      <BackLink fallback={partHref("areas")} label="Settings" />
       <h1 className="mt-2 headline">Archived</h1>
       <p className="page-summary max-w-[60ch]">
         Areas put away on every device. Their items are not in your views, but Search still finds them. Checklists you archive are at the foot of{" "}
@@ -46,7 +47,7 @@ export function ArchivedView({ data, unarchive }: { data: ArchivedData; unarchiv
       ) : shown.length === 0 ? (
         <p className="mt-2 max-w-[60ch] text-ink-2">
           Nothing is archived. To put an area away, use Archive beside it in{" "}
-          <Link href="/settings#areas" className="text-ink underline decoration-rule underline-offset-3 hover:decoration-ink">
+          <Link href={partHref("areas")} className="text-ink underline decoration-rule underline-offset-3 hover:decoration-ink">
             Settings
           </Link>
           .

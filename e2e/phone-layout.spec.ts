@@ -139,14 +139,16 @@ signedIn("a page's title shares the header's line, and folds into it once it scr
   const search = (await page.getByRole("button", { name: "Search or go to" }).boundingBox())!;
   expect(Math.abs(title.y + title.height / 2 - (search.y + search.height / 2))).toBeLessThan(4);
 
-  await page.goto("/settings");
+  await page.goto("/settings?part=display");
   await hydrated(page);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 500));
   await expect(header).not.toHaveAttribute("data-clear");
-  await expect(header.getByText("Settings")).toHaveCSS("opacity", "1");
+  await expect(header.getByText("Display")).toHaveCSS("opacity", "1");
   // The words under it are not the page's: what sits in the clear line still answers.
   await page.evaluate(() => window.scrollTo(0, 0));
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
+  await page.getByRole("navigation", { name: "Settings", exact: true }).waitFor();
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/inbox/);
 });
