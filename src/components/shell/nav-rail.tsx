@@ -749,14 +749,17 @@ function PhoneHeader({ pathname, today }: { pathname: string; today: LocalDate }
           {title}
         </span>
       )}
-      <button
-        type="button"
-        onClick={openPalette}
-        className="press pointer-events-auto -mr-2 inline-flex size-11 flex-none items-center justify-center rounded-full text-ink hover:bg-hover active:bg-press"
-      >
-        <SearchIcon />
-        <span className="sr-only">Search or go to</span>
-      </button>
+      {/* The Search page is a search already. */}
+      {pathname !== "/search" && (
+        <button
+          type="button"
+          onClick={openPalette}
+          className="press pointer-events-auto -mr-2 inline-flex size-11 flex-none items-center justify-center rounded-full text-ink hover:bg-hover active:bg-press"
+        >
+          <SearchIcon />
+          <span className="sr-only">Search or go to</span>
+        </button>
+      )}
     </header>
   );
 }
