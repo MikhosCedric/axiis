@@ -384,10 +384,10 @@
   & > [data-slot="cap"] {
     grid-area: cap;
     min-width: 0;
-    /* A line of news under the summary, or a first day's field. */
+    /* A line of news under the summary, or a first day's field. The card's form waits here, hidden, until the page wakes: it takes no room. */
     margin-top: 0.25rem;
     max-width: 44rem;
-    &:has(form) {
+    &:has(form:not(.hidden)) {
       margin-top: 1rem;
     }
   }

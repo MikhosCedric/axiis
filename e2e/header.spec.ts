@@ -140,3 +140,28 @@ signedIn.describe("at 375px", () => {
     await expect.poll(compare).toBe("same");
   });
 });
+
+signedIn("the head keeps its height while the page wakes, so nothing under it moves from under a press", async ({ page, context }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.addInitScript(() => {
+    const heights: number[] = [];
+    Object.assign(window, { headHeights: heights });
+    const look = () => {
+      const head = document.querySelector("main header");
+      const height = head ? Math.round(head.getBoundingClientRect().height) : 0;
+      if (height && heights.at(-1) !== height) heights.push(height);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  // Slow enough that the server's page is drawn before React wakes it.
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  for (const path of ["/today?view=list", "/week", "/inbox"]) {
+    await page.goto(path);
+    await page.locator(".composer").waitFor({ state: "attached" });
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const heights = await page.evaluate(() => (window as unknown as { headHeights: number[] }).headHeights);
+    expect(heights, path).toHaveLength(1);
+  }
+});
