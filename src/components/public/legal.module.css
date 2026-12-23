@@ -64,6 +64,8 @@
 }
 
 .article h2 {
+  /* A link on this page stops clear of the header. */
+  scroll-margin-top: 92px;
   margin-top: 44px;
   margin-bottom: 10px;
   font-family: var(--font-display);

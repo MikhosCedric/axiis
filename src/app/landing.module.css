@@ -282,6 +282,7 @@
 }
 
 .facts dd {
+  text-wrap: pretty;
   margin-top: 2px;
   font-size: var(--fs-body);
   line-height: 1.6;

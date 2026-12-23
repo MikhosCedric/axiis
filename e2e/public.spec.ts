@@ -253,6 +253,13 @@ test("Help is public and covers capture words, keys, offline, the desktop app an
   await expect(page.getByText(/The side panel switches between them/)).toBeVisible();
   await expect(page.getByText("Add an item to that day")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/overdue|streak|each day on its own page/i);
+  // A link to a part stops with its heading clear of the header.
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "On a phone" }).click();
+  const header = (await page.getByRole("banner").boundingBox())!;
+  await expect
+    .poll(async () => (await page.getByRole("heading", { level: 2, name: "On a phone" }).boundingBox())!.y)
+    .toBeGreaterThanOrEqual(header.height);
+  await expect(page.getByRole("heading", { level: 2, name: "On a phone" })).toBeInViewport();
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
 });
 
