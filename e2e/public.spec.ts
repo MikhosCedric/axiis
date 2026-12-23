@@ -30,15 +30,21 @@ test("the landing page lists shipped features as shipped, and nothing as coming"
     /earlier days/,
     /compact density/,
     /G then a letter/,
-    /Day, Week and Month, each one click away/,
+    /Day, Week, Month and Year, each one click away/,
     /Focus and Next up/,
     /12-hour or 24-hour/,
     /Installs from the browser/,
     /14 days/,
     /colours for areas and tags/,
+    /Goals/,
+    /timetable/,
   ]) {
     await expect(today.filter({ hasText: shipped })).toHaveCount(1);
   }
+  // The phone and Windows have a part of their own.
+  const phone = page.getByRole("region", { name: "The same day, in your pocket" });
+  await expect(phone.getByText(/Home Screen/)).toBeVisible();
+  await expect(phone.getByRole("link", { name: "Get Axiis for Windows" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Coming" })).toHaveCount(0);
   await expect(page.getByText(/come next/)).toHaveCount(0);
 });
@@ -237,7 +243,7 @@ test("Help is public and covers capture words, keys, offline, the desktop app an
   await page.goto("/help");
   await expect(page).toHaveURL("/help");
   await expect(page.getByRole("heading", { level: 1, name: "Help" })).toBeVisible();
-  for (const name of ["Capture words", "Views", "Keys", "Printing", "Offline", "Desktop app", "Install and share", "Export and delete"]) {
+  for (const name of ["Capture words", "Views", "On a phone", "Keys", "Printing", "Offline", "Desktop app", "Install and share", "Export and delete"]) {
     await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
   }
   // The key list is the app's own table, not a copy: its Go-to chords are there.
@@ -247,6 +253,13 @@ test("Help is public and covers capture words, keys, offline, the desktop app an
   await expect(page.getByText(/The side panel switches between them/)).toBeVisible();
   await expect(page.getByText("Add an item to that day")).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/overdue|streak|each day on its own page/i);
+  // A link to a part stops with its heading clear of the header.
+  await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "On a phone" }).click();
+  const header = (await page.getByRole("banner").boundingBox())!;
+  await expect
+    .poll(async () => (await page.getByRole("heading", { level: 2, name: "On a phone" }).boundingBox())!.y)
+    .toBeGreaterThanOrEqual(header.height);
+  await expect(page.getByRole("heading", { level: 2, name: "On a phone" })).toBeInViewport();
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
 });
 

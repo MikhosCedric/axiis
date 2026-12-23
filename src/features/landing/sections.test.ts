@@ -26,8 +26,8 @@ describe("currentSection", () => {
 });
 
 describe("SECTIONS", () => {
-  it("letters the movements A to E in order, each with its own address", () => {
-    expect(SECTIONS.map((s) => s.letter).join("")).toBe("ABCDE");
+  it("gives each part an address and a name of its own", () => {
     expect(new Set(SECTIONS.map((s) => s.id)).size).toBe(SECTIONS.length);
+    expect(new Set(SECTIONS.map((s) => s.name)).size).toBe(SECTIONS.length);
   });
 });

@@ -24,7 +24,7 @@ const NOW = 10 * 60 + 30;
 
 /**
  * A day of the grid and the same items as rows. Each row's glyph is its done box, as on the app's lists: ticking
- * it turns the block hollow (faded, its title struck); unticking gives back its line.
+ * it fills the block's ring too, fades it and strikes its title; unticking gives it back.
  */
 export function DoneDemo() {
   const clock = useClock();

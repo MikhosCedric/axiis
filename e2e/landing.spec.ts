@@ -134,6 +134,18 @@ test("every demo works from the keyboard", async ({ page }) => {
   expect(after).not.toBe(before);
   await expect(page.locator(":focus")).toHaveAttribute("role", "gridcell");
   await expect(page.locator(":focus")).toContainText(after);
+
+  // Phone: a day in its week goes to that day, and its rows tick.
+  const phone = page.getByRole("group", { name: "A sample week on a phone" });
+  const friday = phone.getByRole("button", { name: /^Friday/ });
+  await friday.focus();
+  await page.keyboard.press("Enter");
+  await expect(friday).toHaveAttribute("aria-pressed", "true");
+  await expect(phone.locator("[aria-pressed='true']")).toHaveCount(1);
+  const dentist = phone.getByRole("checkbox", { name: "Done: Dentist" });
+  await dentist.focus();
+  await page.keyboard.press("Space");
+  await expect(dentist).toBeChecked();
   expect(errors).toEqual([]);
 });
 
@@ -207,7 +219,7 @@ test.describe("the run through the day", () => {
 });
 
 /** The widest each type role may be drawn, in px: the ceilings of the public type scale in globals.css. */
-const CEILING = { display: 128, h2: 52, h3: 33, numeral: 64, lead: 21, body: 17 };
+const CEILING = { display: 128, h2: 52, h3: 33, lead: 21, body: 17 };
 
 for (const size of [
   { width: 1920, height: 1080 },
@@ -239,7 +251,6 @@ for (const size of [
           display: px("h1"),
           h2: px("main h2"),
           h3: px("main h3"),
-          numeral: px("main dt"),
           lead: px("main section:first-of-type p"),
           body: px("main article p, main li"),
           widestMeasure: Math.max(...prose),
@@ -294,28 +305,28 @@ for (const size of [
 test.describe("in-page links", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("a movement's letter glides to it, puts it in the address, focuses its heading and marks the letter", async ({ page }) => {
+  test("a part's link glides to it, puts it in the address, focuses its heading and marks the link", async ({ page }) => {
     const errors = watchErrors(page);
     await page.goto("/");
     await hydrated(page);
-    const letters = page.getByRole("navigation", { name: "Movements" });
-    await expect(letters.locator("[aria-current]")).toHaveCount(0);
+    const parts = page.getByRole("banner").getByRole("navigation", { name: "On this page" });
+    await expect(parts.locator("[aria-current]")).toHaveCount(0);
 
-    await letters.getByRole("link", { name: "C Done" }).click();
+    await parts.getByRole("link", { name: "Done" }).click();
     await expect(page).toHaveURL(/#done$/);
-    await expect(page.getByRole("heading", { level: 3, name: "Done is a hollow mark." })).toBeFocused();
-    // It lands under the header, once the glide is over, and the tab has moved to C.
+    await expect(page.getByRole("heading", { level: 3, name: "Tick it, and it stays put." })).toBeFocused();
+    // It lands under the header, once the glide is over, and the tab has moved to Done.
     await expect
       .poll(() => page.locator("#done").evaluate((el) => Math.round(el.getBoundingClientRect().top)))
       .toBeGreaterThanOrEqual(60);
     await expect.poll(() => page.locator("#done").evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBeLessThan(140);
-    await expect(letters.getByRole("link", { name: "C Done" })).toHaveAttribute("aria-current", "");
-    await expect(letters.locator("[aria-current]")).toHaveCount(1);
-    await expect.poll(() => letters.evaluate((nav) => getComputedStyle(nav).getPropertyValue("--at").trim())).toBe("2");
+    await expect(parts.getByRole("link", { name: "Done" })).toHaveAttribute("aria-current", "");
+    await expect(parts.locator("[aria-current]")).toHaveCount(1);
+    await expect.poll(() => parts.evaluate((nav) => getComputedStyle(nav).getPropertyValue("--at").trim())).toBe("2");
 
-    await letters.getByRole("link", { name: "A Capture" }).click();
+    await parts.getByRole("link", { name: "Capture" }).click();
     await expect(page).toHaveURL(/#capture$/);
-    await expect(letters.getByRole("link", { name: "A Capture" })).toHaveAttribute("aria-current", "");
+    await expect(parts.getByRole("link", { name: "Capture" })).toHaveAttribute("aria-current", "");
     await expect(page.getByRole("heading", { level: 3, name: "Write it the way you would say it." })).toBeFocused();
     expect(errors).toEqual([]);
   });

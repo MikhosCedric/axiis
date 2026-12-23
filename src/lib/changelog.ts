@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "A new front page",
+    body: "The front page shows Axiis as it is now, with a phone you can try: choose a day, tick a row. What it does is a short list in four groups, and Help has a part on using it on a phone.",
+  },
+  {
+    date: "2026-12-23",
     title: "More room for your day on a computer",
     body: "The capture field no longer takes a row at the top of every page. Create, or C, opens it as a card over the page you are on, and a click anywhere else puts it away. A first day still starts with the field in the page.",
   },

@@ -6,7 +6,6 @@
  */
 .run {
   position: relative;
-  border-bottom: 1px solid var(--rule);
 }
 
 .stage {
@@ -80,8 +79,8 @@
   --gut: 56px;
   --hour: 52px;
   --win: 340px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
+  border: 1px solid var(--rule-soft);
+  border-radius: 14px;
   background: var(--sheet);
   font-size: 13px;
   overflow: clip;
@@ -99,55 +98,6 @@
     --hour: 64px;
     font-size: 14px;
   }
-}
-
-/* The key under the run: the three line forms, each with what it says. */
-.key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--sp-1) var(--sp-5);
-  font-size: var(--fs-small);
-}
-
-.key > div {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.key dt {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.key dd {
-  color: var(--ink-2);
-}
-
-.keyMark {
-  display: inline-block;
-  width: 28px;
-  color: var(--ink);
-}
-
-.key_planned {
-  height: 2.5px;
-  background: repeating-linear-gradient(to right, currentColor 0 3.5px, transparent 3.5px 5.5px);
-}
-
-.key_live {
-  height: 3.5px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-
-.key_done {
-  height: 9px;
-  border: 1.5px solid var(--ink-3);
-  border-radius: 4px;
 }
 
 .window {
@@ -234,7 +184,7 @@
   }
 }
 
-/* A mark, as in the app's blocks: dashed planned, solid live, hollow done. They sit in one place and fade over each other. */
+/* A mark, as in the app's blocks: a ring, verdigris while on, filled once done. They sit in one place and fade over each other. */
 .mark,
 .liveOut {
   position: absolute;
@@ -248,25 +198,32 @@
 }
 
 .mark i {
+  position: relative;
   display: block;
-  width: 12px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
 }
 
-.planned i {
-  height: 2.5px;
-  background: repeating-linear-gradient(to right, currentColor 0 3.5px, transparent 3.5px 5.5px);
-}
-
-.liveIn {
-  height: 3.5px;
-  border-radius: 2px;
-  background: var(--accent);
+.mark .liveIn {
+  border-color: var(--accent);
 }
 
 .done i {
-  height: 8px;
-  border: 1.5px solid currentColor;
-  border-radius: 4px;
+  background: currentColor;
+}
+
+.done i::after {
+  content: "";
+  position: absolute;
+  left: 2.6px;
+  top: 0.6px;
+  width: 2.5px;
+  height: 5px;
+  border: solid var(--sheet);
+  border-width: 0 1.5px 1.5px 0;
+  rotate: 45deg;
 }
 
 /* Over the block once it is over: the app fades a done block. */
@@ -277,7 +234,7 @@
   opacity: 0;
 }
 
-/* The still moment: each block shows its one line form. */
+/* The still moment: each block shows its one mark. */
 .planned,
 .done,
 .liveIn {

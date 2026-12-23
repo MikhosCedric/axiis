@@ -129,8 +129,12 @@ export function DragDemo() {
         ]}
       />
       <p id={`${id}-keys`} className={styles.keysLine}>
-        Drag the block, or its bottom edge. With it focused, <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move it a quarter hour and{" "}
-        <kbd>Shift</kbd> with an arrow changes its end.
+        Drag the block, or its bottom edge.
+        <span className="pointer-coarse:sr-only">
+          {" "}
+          With it focused, <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move it a quarter hour and <kbd>Shift</kbd> with an arrow
+          changes its end.
+        </span>
       </p>
       <p role="status" className={styles.status}>
         {said}

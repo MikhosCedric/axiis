@@ -18,13 +18,6 @@ const PACKED = packSample(
 
 const vars = (v: Record<string, number | string>) => v as CSSProperties;
 
-/** The three line forms the run passes each block through, in the order now gives them. */
-const KEY = [
-  { form: "planned", term: "Dashed", words: "its time has not come" },
-  { form: "live", term: "Solid", words: "it is on now" },
-  { form: "done", term: "Hollow", words: "it is over" },
-] as const;
-
 /** Two ranges on the run's scroll: where a change starts (`--a`, `--a2`) and where the next one does (`--b`, `--b2`). */
 function ranges(from: number, to: number) {
   const a = rangeAt(from);
@@ -34,7 +27,7 @@ function ranges(from: number, to: number) {
 
 /**
  * A sample day on the time grid that runs as the reader scrolls: the stage holds still while now crosses it
- * from morning to evening, and each block turns solid, then hollow, as now passes. It is all CSS scroll-driven
+ * from morning to evening, and each block's ring turns verdigris, then is ticked, as now passes. It is all CSS scroll-driven
  * animation on opacity and transform; with reduced motion, or in a browser without it, the stage is one still moment.
  */
 export function DayRun({ clock, titleClassName }: { clock: Clock; titleClassName: string }) {
@@ -48,8 +41,7 @@ export function DayRun({ clock, titleClassName }: { clock: Clock; titleClassName
           </h3>
           <p className={styles.lead}>
             Scroll, and a sample day runs from {formatMinutes(RUN_AXIS.from * 60, clock)} to{" "}
-            {formatMinutes(RUN_AXIS.to * 60, clock)}. Dashed until its time comes, solid while it is on, hollow once it
-            is over.
+            {formatMinutes(RUN_AXIS.to * 60, clock)}. The line is now. What is done is ticked and steps back.
           </p>
           <p className={styles.phases} aria-hidden="true">
             {PHASES.map((p, i) => (
@@ -93,18 +85,6 @@ export function DayRun({ clock, titleClassName }: { clock: Clock; titleClassName
             </div>
           </div>
         </div>
-
-        <dl className={styles.key}>
-          {KEY.map((k) => (
-            <div key={k.form}>
-              <dt>
-                <span className={`${styles.keyMark} ${styles[`key_${k.form}`]}`} aria-hidden="true" />
-                {k.term}
-              </dt>
-              <dd>{k.words}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </div>
   );

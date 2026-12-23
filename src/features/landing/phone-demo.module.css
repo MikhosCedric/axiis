@@ -1,0 +1,175 @@
+/* A phone, drawn as a plain slab, with the phone's Day at close to its own size. */
+.phone {
+  width: min(100%, 340px);
+  margin-inline: auto;
+  border-radius: 52px;
+  background: light-dark(#1c1b22, #000);
+  padding: 10px;
+  box-shadow:
+    0 0 0 1px light-dark(rgb(28 27 34 / 0.2), rgb(236 229 211 / 0.16)),
+    0 12px 28px -10px light-dark(rgb(28 27 34 / 0.3), rgb(0 0 0 / 0.6)),
+    0 48px 90px -34px light-dark(rgb(28 27 34 / 0.42), rgb(0 0 0 / 0.7));
+}
+
+.screen {
+  display: flex;
+  height: 620px;
+  flex-direction: column;
+  border-radius: 42px;
+  background: var(--paper);
+  padding: 28px 16px 16px;
+  overflow: clip;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-right: 6px;
+  color: var(--ink);
+}
+
+.spans {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(4, 1fr);
+  border-radius: 999px;
+  background: var(--press);
+  padding: 2px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 28px;
+  text-align: center;
+  color: var(--ink-2);
+}
+
+.spans [data-on] {
+  border-radius: 999px;
+  background: var(--sheet);
+  box-shadow: 0 1px 3px light-dark(rgb(28 27 34 / 0.16), rgb(0 0 0 / 0.5));
+  color: var(--ink);
+}
+
+.date {
+  margin-top: 18px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.week {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin: 10px -6px 0;
+}
+
+.week button {
+  border-radius: 12px;
+}
+
+.card {
+  margin-top: 14px;
+  border-radius: 20px;
+  background: var(--sheet);
+  padding-block: 4px;
+  box-shadow: 0 1px 2px light-dark(rgb(28 27 34 / 0.06), rgb(0 0 0 / 0.35)), 0 10px 22px -14px light-dark(rgb(28 27 34 / 0.22), rgb(0 0 0 / 0.6));
+}
+
+.row {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  padding-right: 14px;
+  font-size: 15px;
+}
+
+.row + .row {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.time {
+  flex: none;
+  padding-left: 8px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.row[data-done] .title {
+  color: var(--ink-3);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.dock {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(5, 1fr);
+  border-radius: 999px;
+  background: var(--sheet);
+  padding: 4px;
+  box-shadow: 0 6px 20px -6px light-dark(rgb(28 27 34 / 0.24), rgb(0 0 0 / 0.7));
+  color: var(--ink-2);
+}
+
+.dock > span {
+  display: grid;
+  height: 44px;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.dock [data-on] {
+  background: var(--press);
+  color: var(--ink);
+}
+
+.create {
+  display: grid;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.create i {
+  width: 18px;
+  height: 18px;
+  background:
+    linear-gradient(var(--paper), var(--paper)) center / 100% 2px no-repeat,
+    linear-gradient(var(--paper), var(--paper)) center / 2px 100% no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: day-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes day-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

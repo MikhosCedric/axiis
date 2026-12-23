@@ -33,15 +33,15 @@ export const CAPTURE_WORDS: [string, string][] = [
 ];
 
 export const KINDS: { type: ItemType; term: string; says: string }[] = [
-  { type: "task", term: "Task", says: "Something to do. A round head; it can move." },
-  { type: "event", term: "Event", says: "Something at a fixed time. Ticks at both ends; it says its whole time." },
-  { type: "checklist", term: "Checklist", says: "A list of small lines. A square head." },
+  { type: "task", term: "Task", says: "Something to do. A ring you tick; it can move." },
+  { type: "event", term: "Event", says: "Something at a fixed time. It says its whole time." },
+  { type: "checklist", term: "Checklist", says: "A list of small lines. Its mark is a rounded square." },
 ];
 
 export const STATES: { state: BeamState; term: string; says: string }[] = [
-  { state: "planned", term: "Planned", says: "Dashed: still to come, or with no time yet." },
-  { state: "live", term: "Happening", says: "Solid green: its time is now." },
-  { state: "done", term: "Done", says: "Hollow. A done block fades and its title is struck; in the List, done items fold into one Done line." },
+  { state: "planned", term: "Planned", says: "An open ring: still to come, or with no time yet." },
+  { state: "live", term: "Happening", says: "A green ring: its time is now." },
+  { state: "done", term: "Done", says: "A filled ring with a check. A done block fades and its title is struck; in the List, done items fold into one Done line." },
 ];
 
 export const WORDS: [string, string][] = [

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ViewTransition, type ReactNode } from "react";
+import { ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { BrandMark } from "@/components/shell/icons";
 import { DayNight } from "./day-night";
 import { PublicMotion } from "./motion";
@@ -56,33 +56,26 @@ export function PageTurn({ children }: { children: ReactNode }) {
   );
 }
 
-/** A part of the page the header can jump to: its address, its letter, and the name said with the letter. */
-export type Contents = readonly { id: string; letter: string; name: string }[];
+/** A part of the page the header can jump to: its address and its name. */
+export type Contents = readonly { id: string; name: string }[];
 
 /**
- * The movements' letters as links. Script marks the one being read (`aria-current`) and sets `--at`, which
- * slides the ink tab under it; with no movement on screen the tab is put away (`data-none`).
+ * The page's parts as links. Script marks the one being read (`aria-current`) and sets `--at`, which slides the
+ * tab under it; with none on screen the tab is put away (`data-none`).
  */
-export function SectionLetters({
-  contents,
-  label,
-  className = styles.letters,
-  linkClassName = styles.letter,
-  nameClassName = "sr-only",
-}: {
-  contents: Contents;
-  label: string;
-  className?: string;
-  linkClassName?: string;
-  nameClassName?: string;
-}) {
+function SectionLinks({ contents }: { contents: Contents }) {
   return (
-    <nav aria-label={label} className={className} data-sections="" data-none="">
+    <nav
+      aria-label="On this page"
+      className={styles.sections}
+      style={{ "--count": contents.length } as CSSProperties}
+      data-sections=""
+      data-none=""
+    >
       <span className={styles.indicator} aria-hidden="true" />
       {contents.map((c) => (
-        <a key={c.id} href={`#${c.id}`} className={linkClassName} title={c.name}>
-          {c.letter}
-          <span className={nameClassName}> {c.name}</span>
+        <a key={c.id} href={`#${c.id}`} className={styles.section}>
+          {c.name}
         </a>
       ))}
     </nav>
@@ -95,7 +88,7 @@ export function SiteHeader({ contents }: { contents?: Contents }) {
       <div className={`${siteWrap} ${styles.barRow}`}>
         <span className={styles.pill} aria-hidden="true" />
         <BrandHome />
-        {contents && <SectionLetters contents={contents} label="Movements" />}
+        {contents && <SectionLinks contents={contents} />}
         <div className={styles.ends}>
           <DayNight />
           <Link href="/login" className="inline-flex min-h-11 items-center rounded-full px-3 font-medium text-ink">
