@@ -23,7 +23,7 @@ export function GlanceLine({ glance, scope }: { glance: DayGlance; scope?: strin
       <p className="page-summary max-rail:mt-2 max-rail:line-clamp-2 max-rail:text-sm" data-glance>
         {glanceLine(glance, scope)}
       </p>
-      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 @min-[57.5rem]/page:hidden" />}
+      {glance.total > 0 && <ProgressLine share={share} className="mt-2.5 w-40 text-ink-2 max-rail:hidden @min-[57.5rem]/page:hidden" />}
     </>
   );
 }

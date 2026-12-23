@@ -175,7 +175,7 @@ test.describe("shell on a phone", () => {
     await page.goto("/dev/palette");
     const nav = page.getByRole("navigation", { name: "Primary" });
     const bar = nav.getByRole("listitem");
-    await expect(bar).toHaveText(["Day", "Week", "Inbox", "Due", "More"]);
+    await expect(bar).toHaveText(["Calendar", "Inbox", "Due", "Notes", "More"]);
     const box = (await nav.boundingBox())!;
     // The dock floats 12px clear of the screen's edges, with Create beside it and not over the page.
     expect(box.y + box.height).toBeCloseTo(800, 0);
@@ -188,16 +188,15 @@ test.describe("shell on a phone", () => {
     const sheet = page.getByRole("dialog", { name: "More" });
     await expect(sheet.getByRole("heading")).toHaveText(["Areas", "Account"]);
     const pages = sheet.getByRole("list", { name: "Pages" }).getByRole("link");
-    await expect(pages).toHaveText(["Month", "Year", "Timetable", "Lists", "Notes", "Goals", "Countdowns", "Weekly review", "Done", "Tags", "Search", "Settings"]);
+    await expect(pages).toHaveText(["Lists", "Timetable", "Goals", "Countdowns", "Weekly review", "Done", "Tags", "Search", "Settings"]);
     // Every page is in view as the sheet opens.
     for (const link of await pages.all()) await expect(link).toBeInViewport({ ratio: 0.99 });
     await expect(sheet.getByRole("checkbox")).toHaveCount(3);
     await expect(sheet.getByRole("list", { name: "Account" }).getByRole("listitem")).toHaveText(["Guide", /Theme/, /Sign out/]);
     for (const control of [
       sheet.getByRole("link", { name: /^Search/ }),
-      sheet.getByRole("link", { name: /^Month/ }),
       sheet.getByRole("link", { name: /^Lists/ }),
-      sheet.getByRole("link", { name: /^Notes/ }),
+      sheet.getByRole("link", { name: /^Goals/ }),
       sheet.getByRole("link", { name: /^Tags/ }),
       sheet.getByRole("link", { name: /^Timetable/ }),
       sheet.getByRole("link", { name: /^Settings/ }),

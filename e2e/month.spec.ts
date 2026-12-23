@@ -323,7 +323,7 @@ signedIn.describe("the Month fitted to the window", () => {
 signedIn.describe("the Month on a phone", () => {
   signedIn.use({ viewport: { width: 375, height: 812 } });
 
-  signedIn("the More sheet has no small month: the Month is one tap away", async ({ page }) => {
+  signedIn("the More sheet has no small month: the Month is one tap away, in the header", async ({ page }) => {
     for (const path of ["/week", "/month"]) {
       await page.goto(path);
       await hydrated(page);
@@ -331,9 +331,9 @@ signedIn.describe("the Month on a phone", () => {
       const sheet = page.getByRole("dialog", { name: "More" });
       await expect(sheet).toBeVisible();
       await expect(sheet.getByRole("link", { name: /, today/ }), path).toHaveCount(0);
-      await expect(sheet.getByRole("link", { name: "Month" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(sheet).toBeHidden();
+      await expect(page.getByRole("navigation", { name: "Calendar view" }).getByRole("link", { name: "Month" })).toBeVisible();
     }
   });
 });

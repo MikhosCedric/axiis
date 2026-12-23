@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useClock } from "@/components/shell/clock-context";
 import { useWeekStart } from "@/components/shell/week-start-context";
 import { useAreas, type NamedArea } from "@/components/shell/areas-context";
@@ -27,6 +28,7 @@ import { CAPTURE_PARAM, readPrefill } from "./capture-prefill";
 import { TITLE_MAX } from "./model";
 import { useQueueCapture } from "@/components/shell/outbox";
 import { reach, UNREACHABLE } from "@/lib/reach";
+import { useNarrow } from "@/lib/use-narrow";
 import { pickTemplate, templateCommand } from "@/domain/template-name";
 import { insertTemplateAction } from "@/features/templates/actions";
 import { useTemplates } from "@/features/templates/context";
@@ -97,6 +99,13 @@ const serverPaste: PasteActions = { items: captureLinesAction, list: captureList
 const OFFER_BUTTON =
   "press rounded-full bg-hover px-2.5 py-0.5 font-medium text-ink hover:bg-press active:bg-press pointer-coarse:px-3.5 pointer-coarse:py-2";
 
+const noChange = () => () => {};
+
+/**
+ * Where everything is typed in. On a wide screen it is a field at the head of the page. On a phone it takes no room there:
+ * it is a card that waits out of sight at the top of the screen and comes in, over a scrim, when Create gives it focus
+ * (`composer` in globals.css). It is at the top because a keyboard covers the foot. A first day keeps the field in the page.
+ */
 export function CaptureField({
   captureAction,
   pasteActions,
@@ -170,6 +179,21 @@ export function CaptureField({
   const example = useExample(firstDay);
   const pathname = usePathname();
   const queue = useQueueCapture();
+  const narrow = useNarrow();
+  const awake = useSyncExternalStore(noChange, () => true, () => false);
+  const composer = narrow && !firstDay;
+  const [open, setOpen] = useState(false);
+  const [on, setOn] = useState(pathname);
+  if (on !== pathname) {
+    setOn(pathname);
+    setOpen(false);
+  }
+
+  function close() {
+    setOpen(false);
+    setStatus(null);
+    input.current?.blur();
+  }
 
   useEffect(() => () => unmark.current(), []);
 
@@ -186,13 +210,13 @@ export function CaptureField({
   const router = useRouter();
   const handed = params.get(CAPTURE_PARAM);
   useEffect(() => {
-    if (handed === null) return;
+    if (handed === null || (composer && !awake)) return;
     input.current?.focus();
     const rest = new URLSearchParams(params.toString());
     rest.delete(CAPTURE_PARAM);
     router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handed]);
+  }, [handed, composer, awake]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -278,8 +302,12 @@ export function CaptureField({
     });
   }
 
-  return (
-    <form onSubmit={submit} autoComplete="off" className={`max-w-[440px] ${inline ? "@min-[90rem]/page:relative @min-[90rem]/page:max-w-none" : ""}`}>
+  const form = (
+    <form
+      onSubmit={submit}
+      autoComplete="off"
+      className={composer ? (awake ? "composer-card" : "hidden") : `max-w-[440px] ${inline ? "@min-[90rem]/page:relative @min-[90rem]/page:max-w-none" : ""}`}
+    >
       <label htmlFor="capture" className="sr-only">
         {label}
       </label>
@@ -315,14 +343,31 @@ export function CaptureField({
             if (e.key !== "Escape") return;
             // The first Escape withdraws a paste's offer; the next leaves the field.
             if (pasted) setPasted(null);
+            else if (composer) close();
             else e.currentTarget.blur();
           }}
+          onFocus={composer ? () => setOpen(true) : undefined}
           maxLength={TITLE_MAX}
-          placeholder={firstDay ? example : placeholder}
+          placeholder={firstDay ? example : composer && placeholder === "Capture" ? "What needs doing?" : placeholder}
+          enterKeyHint={composer ? "done" : undefined}
           aria-keyshortcuts="c"
           aria-describedby={`${firstDay ? "capture-lead " : ""}capture-status capture-preview${pasted ? " capture-pasted" : ""}`}
-          className="w-full rounded-xl border border-rule bg-sheet py-2.5 shadow-raise pr-10 pl-3.5 text-ink"
+          className={composer ? "w-full bg-transparent py-3 pr-14 pl-1 text-[17px]! text-ink outline-none!" : "w-full rounded-xl border border-rule bg-sheet py-2.5 shadow-raise pr-10 pl-3.5 text-ink"}
         />
+        {composer && (
+          <button
+            type="submit"
+            aria-label="Add"
+            disabled={!value.trim()}
+            // Kept from taking focus, or the keyboard would drop between one thought and the next.
+            onPointerDown={(e) => e.preventDefault()}
+            className="press absolute top-1/2 right-0 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-ink text-paper transition-opacity before:absolute before:-inset-1 disabled:opacity-25"
+          >
+            <svg viewBox="0 0 16 16" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+            </svg>
+          </button>
+        )}
         <kbd
           aria-hidden="true"
           className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
@@ -367,9 +412,30 @@ export function CaptureField({
               </span>
             </p>
           )}
-          {screenStatus}
+          {composer && !preview && !pasted && !pending && !status && (
+            <p aria-hidden="true" className="text-ink-3">
+              {plans ? "Add a day, a time or a #tag in plain words." : label}
+            </p>
+          )}
+          {!composer && screenStatus}
         </div>
       </div>
     </form>
+  );
+
+  if (!composer) return form;
+  return (
+    <>
+      {screenStatus && <div className="text-[13px]">{screenStatus}</div>}
+      {awake
+        ? createPortal(
+            <div className="composer" data-open={open || undefined}>
+              <div aria-hidden="true" className="composer-scrim" onClick={close} />
+              {form}
+            </div>,
+            document.body,
+          )
+        : form}
+    </>
   );
 }

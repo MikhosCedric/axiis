@@ -645,7 +645,7 @@
   }
 
   .head {
-    top: 3rem;
+    top: var(--phone-head, 3rem);
   }
 
   /* One day: the header above already names it, so its head row is read out but not drawn. */

@@ -43,6 +43,8 @@ import {
   YearIcon,
 } from "./icons";
 import { WarmLink } from "@/components/warm-link";
+import { CaptureField } from "@/features/today/capture-field";
+import { useNarrow } from "@/lib/use-narrow";
 import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
 import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
@@ -177,7 +179,7 @@ export function NavRail({
   const shown = useShownAreas(hidden);
   return (
     <>
-      <PhoneHeader pathname={pathname} />
+      <PhoneHeader pathname={pathname} today={today} />
       <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
       <PhoneCreate pathname={pathname} />
       <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
@@ -528,20 +530,27 @@ function useCreate(): () => void {
     const field = document.getElementById("capture");
     if (!field) return openPalette();
     // The field is at the page's head. Left to scroll there itself, a browser can stop with it under the sticky header.
+    // A phone's own card (`composer`) is over the page wherever it is scrolled to, so it needs no scroll at all.
     const phone = window.matchMedia("(max-width: 759.98px)").matches;
-    if (phone) window.scrollTo(0, 0);
+    if (phone && !field.closest(".composer")) window.scrollTo(0, 0);
     field.focus({ preventScroll: phone });
   };
 }
 
 /** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
+/** Pages with a capture of their own. On a phone the rest get the app's, so Create does one thing everywhere. */
+const OWN_CAPTURE = /^\/(today|day\/|week|month|inbox|lists)/;
+
 const NO_CREATE = /^\/(notes\/|settings|timetable)/;
 
 /** The phone's Create: a round button in reach of the thumb, at the end of the dock, so it never lies on the page's own words. */
 function PhoneCreate({ pathname }: { pathname: string }) {
   const create = useCreate();
+  const narrow = useNarrow();
   if (NO_CREATE.test(pathname)) return null;
   return (
+    <>
+    {narrow && !OWN_CAPTURE.test(pathname) && <CaptureField />}
     <button
       type="button"
       onClick={create}
@@ -552,6 +561,7 @@ function PhoneCreate({ pathname }: { pathname: string }) {
         <path d="M8 3v10M3 8h10" />
       </svg>
     </button>
+    </>
   );
 }
 
@@ -662,8 +672,48 @@ function SignOut({ className }: { className: string }) {
 /** A page's large title starts level with the line, so it counts as gone once its foot is this near the top. */
 const TITLE_GONE_PX = 24;
 
-function PhoneHeader({ pathname }: { pathname: string }) {
+/**
+ * The phone's switch between the Day, the Week, the Month and the Year, as the side panel has it on a wider screen. It
+ * lives in the header, which outlasts the page, so its thumb slides to a span as it is tapped while the page zooms under it.
+ */
+function PhoneSpans({ spans, at }: { spans: Record<Span, string>; at: Span }) {
+  const places = PLACES.filter((p) => p.span);
+  const [heading, setHeading] = useState<Span | null>(null);
+  const [was, setWas] = useState(at);
+  if (at !== was) {
+    setWas(at);
+    setHeading(null);
+  }
+  const shown = heading ?? at;
+  return (
+    <nav aria-label="Calendar view" className="segmented pointer-events-auto relative isolate flex! min-w-0 flex-1! gap-0!">
+      <span aria-hidden="true" className="span-thumb" style={{ translate: `${places.findIndex((p) => p.span!.is === shown) * 100}% 0` }} />
+      {places.map((p) => {
+        const span = p.span!.is;
+        return (
+          <Link
+            key={p.id}
+            href={spans[span]}
+            // The Year reads twelve months, so it alone is fetched when asked for.
+            prefetch={span === "year" ? undefined : true}
+            aria-current={span === at ? "page" : undefined}
+            data-on={span === shown ? "" : undefined}
+            onClick={(e) => {
+              if (!e.metaKey && !e.ctrlKey && !e.shiftKey) setHeading(span);
+            }}
+            className="segment tap-y h-8 flex-1 justify-center px-0! text-[13px]"
+          >
+            {navName(p)}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+function PhoneHeader({ pathname, today }: { pathname: string; today: LocalDate }) {
   const openPalette = useOpenPalette();
+  const { view, spans } = useCalendarLinks(today, true);
   const [moved, setMoved] = useState(false);
   const [title, setTitle] = useState("");
 
@@ -688,12 +738,17 @@ function PhoneHeader({ pathname }: { pathname: string }) {
 
   return (
     <header
-      data-clear={moved ? undefined : ""}
-      className="phone-header glass pointer-events-none sticky top-0 z-30 [view-transition-name:phone-head] flex h-12 items-center gap-3 border-b border-rule-soft px-4 rail:hidden"
+      data-clear={moved || spans ? undefined : ""}
+      data-spans={spans ? "" : undefined}
+      className={`phone-header glass pointer-events-none sticky top-0 z-30 [view-transition-name:phone-head] flex items-center gap-3 px-4 rail:hidden ${spans ? "h-11" : "h-12 border-b border-rule-soft"}`}
     >
-      <span aria-hidden="true" className={`min-w-0 flex-1 truncate font-display text-[17px] leading-tight font-medium transition-opacity duration-200 ${title ? "" : "opacity-0"}`}>
-        {title}
-      </span>
+      {spans && view.span ? (
+        <PhoneSpans spans={spans} at={view.span} />
+      ) : (
+        <span aria-hidden="true" className={`min-w-0 flex-1 truncate font-display text-[17px] leading-tight font-medium transition-opacity duration-200 ${title ? "" : "opacity-0"}`}>
+          {title}
+        </span>
+      )}
       <button
         type="button"
         onClick={openPalette}
@@ -715,7 +770,9 @@ const tabQuiet = `${tab} text-ink-2 hover:text-ink active:text-ink`;
 const tabHere = `${tab} text-ink font-semibold [&>svg]:fill-current [&>svg]:[fill-opacity:0.2]`;
 
 /** What the More sheet holds: every place that is not a tab, the ones off the side panel too, most used first. */
-const SHEET_PLACES: PlaceId[] = ["month", "year", "timetable", "lists", "notes", "goals", "countdowns", "review", "done", "tags", "search", "settings"];
+const SHEET_PLACES: PlaceId[] = ["lists", "timetable", "goals", "countdowns", "review", "done", "tags", "search", "settings"];
+
+const NEAR_PLACES: PlaceId[] = ["lists", "timetable", "goals"];
 
 const sheetRow = "min-h-12 px-3 text-[15px]";
 
@@ -771,7 +828,12 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
     setWas(pathname);
     setHeading(null);
   }
-  const thumbAt = heading ?? (moreHere ? tabs.length : tabs.findIndex((p) => p.here(pathname, today)));
+  // The calendar is one tab whatever span it shows, and it opens on the one it was left on.
+  const span = calendar.view.span;
+  const [lastSpan, setLastSpan] = useState<Span>("day");
+  if (span && span !== lastSpan) setLastSpan(span);
+  const hereOn = (p: Place) => (p.span ? span !== null : p.here(pathname, today));
+  const thumbAt = heading ?? (moreHere ? tabs.length : tabs.findIndex(hereOn));
 
   const openGuide = useOpenGuide();
   useSheetDrag(sheet, close);
@@ -796,19 +858,22 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
           <span className="dock-thumb" data-off={thumbAt < 0 || undefined} style={{ translate: `${Math.max(thumbAt, 0) * 100}% 0` }} />
         </li>
         {tabs.map((p, i) => {
-          const here = p.here(pathname, today);
+          const here = hereOn(p);
           const badge = badgeFor(p.id, badges);
+          const href = hrefOf(p.span ? PLACES.find((q) => q.span?.is === lastSpan)!.href : p.href);
           return (
             <li key={p.id} className="flex flex-1">
               <Link
-                href={p.span && calendar.spans ? calendar.spans[p.span.is] : hrefOf(p.href)}
+                href={href}
                 prefetch
                 aria-current={here ? "page" : undefined}
                 aria-describedby={badge ? `${tabId}-${p.id}` : undefined}
                 onClick={(e) => {
-                  // The tab of the page on screen goes back to its top, as every iPhone app's does.
+                  // The tab of the page on screen goes back to its top, as every iPhone app's does; the calendar's, from
+                  // another day, goes back to today first.
                   if (e.metaKey || e.ctrlKey || e.shiftKey) return;
                   if (!here) return setHeading(i);
+                  if (new URL(e.currentTarget.href).pathname !== pathname) return;
                   if (window.scrollY === 0) return;
                   e.preventDefault();
                   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -816,8 +881,8 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
                 }}
                 className={here ? tabHere : tabQuiet}
               >
-                {ICONS[p.id]}
-                {navName(p)}
+                {p.span ? <MonthIcon /> : ICONS[p.id]}
+                {p.span ? "Calendar" : navName(p)}
                 {badge && <Badge n={badge.n} dock />}
               </Link>
               {badge && (
@@ -863,7 +928,6 @@ function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string;
             <SheetPlace
               key={p.id}
               place={p}
-              href={p.span && calendar.spans ? calendar.spans[p.span.is] : undefined}
               here={p.here(pathname, today)}
               // Only the page already on screen closes it here; any other closes as it arrives.
               onGo={p.here(pathname, today) ? close : undefined}
@@ -926,15 +990,15 @@ function SheetSection({ heading, children }: { heading: string; children: ReactN
 }
 
 /** A place in the More sheet: its icon over its name, a tile a thumb cannot miss. */
-function SheetPlace({ place, href, here, onGo }: { place: Place; href?: string; here: boolean; onGo?: () => void }) {
+function SheetPlace({ place, here, onGo }: { place: Place; here: boolean; onGo?: () => void }) {
   const hrefOf = usePlaceHref();
   return (
     <li>
       <WarmLink
-        href={href ?? hrefOf(place.href)}
-        // A touch gives no hover to fetch ahead on, so the Month and the Year are fetched whole as the sheet opens:
-        // tapped, they arrive drawn rather than as an outline.
-        near={place.span !== undefined}
+        href={hrefOf(place.href)}
+        // A touch gives no hover to fetch ahead on, so the most used are fetched whole as the sheet opens: tapped, they
+        // arrive drawn rather than as an outline.
+        near={NEAR_PLACES.includes(place.id)}
         aria-current={here ? "page" : undefined}
         onClick={onGo}
         className={`flex h-15 flex-col items-center justify-center gap-1.5 rounded-lg text-[13px] leading-none ${

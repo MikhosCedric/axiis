@@ -197,7 +197,7 @@ function SmallMonth({
   const weeks = smallMonth(month, startsOn);
   const heads = weeks.find((w) => w.every((d) => d !== null)) ?? weeks[1];
   return (
-    <div role="group" aria-labelledby={id} data-month={month} className="min-w-0 scroll-mt-20">
+    <div role="group" aria-labelledby={id} data-month={month} className="min-w-0 scroll-mt-20 max-rail:scroll-mt-5">
       <h2 className="font-display text-[15px] leading-none font-medium tracking-[-0.01em]">
         <Link
           id={id}
