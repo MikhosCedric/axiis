@@ -71,7 +71,7 @@ test.describe("on a desktop window, 1440 by 900", () => {
     expect(rail.trayLeft).toBeGreaterThanOrEqual(rail.gridRight);
   });
 
-  test("the head is two rows: Today, the title with its summary and the controls, then capture under them", async ({ page }) => {
+  test("the head is one row, Today and the controls beside the title and its summary, and the grid starts right under it", async ({ page }) => {
     await open(page);
     const row = await page.evaluate(() => {
       const box = (el: Element | null) => el!.getBoundingClientRect();
@@ -80,16 +80,13 @@ test.describe("on a desktop window, 1440 by 900", () => {
         today: box(header.querySelector("nav a")),
         title: box(document.querySelector("#day-title")),
         summary: box(header.querySelector("[data-glance]")),
-        capture: box(document.querySelector("#capture")),
         header: box(header),
         grid: box(document.querySelector("[data-calendar-grid]")),
       };
     });
-    // Today shares the title's row; capture has a row of its own under it, inside the head.
+    // Today shares the title's row. Capture takes no room: it is the card Create brings in.
     expect(Math.abs(row.today.top + row.today.height / 2 - (row.title.top + row.summary.bottom) / 2)).toBeLessThan(24);
     expect(row.summary.top).toBeGreaterThan(row.title.top);
-    expect(row.capture.top).toBeGreaterThanOrEqual(row.summary.bottom);
-    expect(row.capture.bottom).toBeLessThanOrEqual(row.header.bottom);
     expect(row.grid.top - row.header.bottom).toBeLessThan(40);
     // The capture field has room for its whole placeholder.
     const field = await page.evaluate(() => {
