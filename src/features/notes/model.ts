@@ -88,6 +88,8 @@ export type NotesActions = {
   save: (id: string, content: { title: string; body: unknown }) => Promise<ActionResult>;
   setArea: (id: string, areaId: string | null) => Promise<ActionResult>;
   remove: (id: string) => Promise<ActionResult>;
+  /** After leaving a note that was changed or deleted, so pages fetched before then show it as it is. */
+  left?: () => Promise<void>;
   search: (query: string) => Promise<SearchRow[]>;
   link: (fromId: string, toId: string) => Promise<ActionResult>;
   unlink: (linkId: string) => Promise<ActionResult>;

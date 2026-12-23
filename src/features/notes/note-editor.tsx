@@ -43,9 +43,18 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
   const { note } = view;
   const router = useRouter();
   const [saveState, setSaveState] = useState<AutosaveState>({ kind: "idle" });
-  const [autosave] = useState(() =>
-    createAutosave<Content>({ save: (content) => actions.save(note.id, content), onState: setSaveState }),
-  );
+  // `changed` says whether anything was saved here, so leaving knows if the pages fetched ahead are out of date.
+  const [{ autosave, changed }] = useState(() => {
+    let saved = false;
+    const save = async (content: Content) => {
+      const result = await actions.save(note.id, content);
+      if (result.ok) saved = true;
+      return result;
+    };
+    return { autosave: createAutosave<Content>({ save, onState: setSaveState }), changed: () => saved };
+  });
+  // The first one, kept: a new page's actions must not run the effect below again, whose end is the note being left.
+  const [left] = useState(() => actions.left);
   const content = useRef<Content>({ title: note.title, body: note.body ?? EMPTY_DOC });
   const deleted = useRef(false);
   const [title, setTitle] = useState(note.title);
@@ -91,9 +100,12 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
       document.removeEventListener("visibilitychange", onHide);
       autosave.dispose();
       // Leaving inside the app unmounts the editor; whatever is pending still goes out.
-      if (!deleted.current) void autosave.flush();
+      const settled = deleted.current ? Promise.resolve() : autosave.flush();
+      void settled.then(() => {
+        if ((changed() || deleted.current) && left) void left().catch(() => {});
+      });
     };
-  }, [autosave, router]);
+  }, [autosave, changed, router, left]);
 
   function edit(next: Partial<Content>) {
     content.current = { ...content.current, ...next };

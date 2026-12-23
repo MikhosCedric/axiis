@@ -21,9 +21,14 @@ export async function createNoteAction(title?: string): Promise<Created> {
   return createNote(await getNotesRepo(), null, title ?? "");
 }
 
-/** No refresh: the editor already shows what it saved, and a re-render mid-typing would fight it. */
+/** No refresh: the editor already shows what it saved, and a re-render mid-typing would fight it. `noteLeftAction` does it once, on leaving. */
 export async function saveNoteAction(id: string, content: { title: string; body: unknown }): Promise<ActionResult> {
   return saveNote(await getNotesRepo(), id, content?.title, content?.body);
+}
+
+/** A note that was changed or deleted is no longer on screen: every page fetched ahead, the notes list first, is read again. */
+export async function noteLeftAction(): Promise<void> {
+  refresh();
 }
 
 export async function setNoteAreaAction(id: string, areaId: string | null): Promise<ActionResult> {
