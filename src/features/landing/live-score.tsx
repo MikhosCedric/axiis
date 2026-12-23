@@ -130,8 +130,6 @@ export function LiveScore() {
         </div>
       </div>
 
-      <LineKey />
-
       <div className="sr-only">
         {[0, 1, 2].map((day) => (
           <ul key={day} aria-label={DAY_NAMES[day]}>
@@ -171,33 +169,5 @@ function Landing({ hour, clock, scale }: { hour: number; clock: Clock; scale: Re
       </div>
       <MiniBlock block={packed} clock={clock} area={LIVE_AREAS[LANDING.area]} state="planned" className={styles.landed} />
     </>
-  );
-}
-
-export function LineKey() {
-  const entries = [
-    { state: "live", word: "Solid", meaning: "happening now" },
-    { state: "planned", word: "Dashed", meaning: "planned" },
-    { state: "done", word: "Hollow", meaning: "done" },
-  ] as const;
-  return (
-    <dl className={styles.key}>
-      {entries.map((e) => (
-        <div key={e.state} className="flex items-center gap-2.5">
-          <dt className="flex items-center gap-2.5">
-            <span className={`${styles.keyMark} ${styles[e.state]}`} aria-hidden="true" />
-            <span className="font-medium text-ink">{e.word}</span>
-          </dt>
-          <dd className="text-ink-2">{e.meaning}</dd>
-        </div>
-      ))}
-      <div className="flex items-center gap-2.5">
-        <dt className="flex items-center gap-2.5">
-          <span className={styles.keyPlayhead} />
-          <span className="font-medium text-ink">Line</span>
-        </dt>
-        <dd className="text-ink-2">now</dd>
-      </div>
-    </dl>
   );
 }

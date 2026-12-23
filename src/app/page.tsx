@@ -3,34 +3,21 @@ import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import {
-  ActionBeam,
-  DownArrow,
-  PageTurn,
-  SectionLetters,
-  SiteFooter,
-  SiteHeader,
-  drawnLink,
-  primaryAction,
-  quietAction,
-  siteWrap,
-} from "@/components/public/site-chrome";
+import { DownArrow, PageTurn, SiteFooter, SiteHeader, drawnLink, primaryAction, quietAction, siteWrap } from "@/components/public/site-chrome";
+import { DELETION_GRACE_DAYS } from "@/features/account/commands";
 import { DESKTOP_COOKIE, readStartPage, START_PAGE_COOKIE, startPath } from "@/components/shell/cookies";
 import { getRequestClock } from "@/components/shell/request-clock";
-import { AREA_COLORS } from "@/domain/area-color";
-import { DELETION_GRACE_DAYS } from "@/features/account/commands";
 import { CaptureDemo } from "@/features/landing/capture-demo";
 import { DayRun } from "@/features/landing/day-run";
 import { DoneDemo } from "@/features/landing/done-demo";
 import { DragDemo } from "@/features/landing/drag-demo";
-import { HeroDrift, Seam } from "@/features/landing/drift";
 import { FocusDemo } from "@/features/landing/focus-demo";
-import { HeroFloaters } from "@/features/landing/floaters";
 import { LiveScore } from "@/features/landing/live-score";
 import { MonthDemo } from "@/features/landing/month-demo";
+import { PhoneDemo } from "@/features/landing/phone-demo";
 import { SECTIONS, type Section } from "@/features/landing/sections";
-import { Tally } from "@/features/landing/tally";
 import { formatMonthHeading, monthGrid, monthOf } from "@/features/month/model";
+import { weekOf } from "@/features/week/week-of";
 import { toLocalDate } from "@/lib/dates";
 import { getFakeAccount } from "@/lib/supabase/fake-session";
 import { createClient } from "@/lib/supabase/server";
@@ -46,75 +33,52 @@ export const metadata: Metadata = {
 /** Said under every call to start, so nobody has to sign in to learn what signing in costs. */
 const TERMS = "Free. Email link or Google. No password.";
 
-/** Bubbles that drift up behind the hero: left, size, rise time, start offset, sway. */
-const BUBBLES: Record<string, string>[] = [
-  { "--x": "6%", "--s": "46px", "--t": "19s", "--d": "-3s", "--w": "14px" },
-  { "--x": "17%", "--s": "18px", "--t": "14s", "--d": "-9s", "--w": "-10px" },
-  { "--x": "31%", "--s": "30px", "--t": "22s", "--d": "-14s", "--w": "12px" },
-  { "--x": "52%", "--s": "14px", "--t": "16s", "--d": "-6s", "--w": "-8px" },
-  { "--x": "66%", "--s": "58px", "--t": "26s", "--d": "-18s", "--w": "16px" },
-  { "--x": "79%", "--s": "22px", "--t": "15s", "--d": "-1s", "--w": "-12px" },
-  { "--x": "91%", "--s": "36px", "--t": "21s", "--d": "-11s", "--w": "10px" },
-];
-
 /** Everything here ships today, each in a few words. Nothing is promised that is not built. */
-const NOW = [
-  "Capture in plain English: next week, 20 dec, 9am for 30m #tag",
-  "A time grid for the day and the week, with a line for now",
-  "A side panel with Create, a small month and areas to show or hide",
-  "Drag a block, pull its edge, or move it with Alt and the arrows",
-  "Day, Week and Month, each one click away",
-  "An Inbox for what is unplanned",
-  "Due dates, kept apart",
-  "Estimates like ~30m, and how full each day is",
-  "Open items from earlier days",
-  "Focus and Next up",
-  "Subtasks, in the order you set",
-  "Repeating tasks, down to every second Tuesday",
-  "Manual order for subtasks, lines and lists",
-  "Done, a page of what you finished",
-  "A weekly review in six short steps",
-  "Checklists in Lists",
-  "Notes linked to tasks, and search",
-  "Tags with a page each",
-  "Twelve muted colours for areas and tags",
-  "A command palette on Ctrl or Cmd K, and a Guide on every page",
-  "G then a letter to jump",
-  "12-hour or 24-hour clock",
-  "Light and dark, compact density",
-  "Capture keeps working offline",
-  "A Windows app, with a list in the tray",
-  "Installs from the browser as an app",
-  "A private calendar feed for Google, Apple or Outlook",
-  "Export it all, or delete with 14 days to change your mind",
+const SHIPPED: { name: string; lines: string[] }[] = [
+  {
+    name: "Write it down",
+    lines: [
+      "Capture in plain English: next week, 20 dec, 9am for 30m #tag",
+      "An Inbox for what has no day yet",
+      "Repeating tasks, down to every second Tuesday",
+      "Templates for what you plan often",
+      "Capture that keeps working offline",
+    ],
+  },
+  {
+    name: "See your time",
+    lines: [
+      "Day, Week, Month and Year, each one click away",
+      "Drag a block to move it, or pull its edge",
+      "Due dates, kept apart from plans",
+      "How full each day is, from estimates like ~30m",
+      "Open items from earlier days, ready to move",
+      "A class timetable, and countdowns to what is ahead",
+    ],
+  },
+  {
+    name: "Keep it together",
+    lines: [
+      "Goals, with every task and note that serves them",
+      "Checklists, and subtasks in the order you set",
+      "Notes linked to tasks, and one search for it all",
+      "Tags with a page each",
+      "Twelve muted colours for areas and tags",
+      "A weekly review in six short steps",
+    ],
+  },
+  {
+    name: "Make it yours",
+    lines: [
+      "Focus and Next up, for one thing at a time",
+      "A command palette on Ctrl or Cmd K, and G then a letter to jump",
+      "Light and dark, 12-hour or 24-hour, compact density",
+      "A private calendar feed for Google, Apple or Outlook",
+      "Installs from the browser as an app",
+      `Export it all, or delete with ${DELETION_GRACE_DAYS} days to change your mind`,
+    ],
+  },
 ];
-
-/**
- * Numbers the page can stand behind: each is read from the code that makes it true, and a tile draws
- * what it counts where it can (the colours themselves, a ruler of the days).
- */
-const TALLIES = [
-  { value: NOW.length, words: "things it does today, each one named here", draw: "tally" },
-  { value: AREA_COLORS.length, words: "muted colours for areas and tags", draw: "colours" },
-  { value: DELETION_GRACE_DAYS, words: "days to change your mind after deleting", draw: "days" },
-  { value: 0, words: "ads, analytics or trackers", draw: "none" },
-] as const;
-
-/** What each movement's demo answers to. */
-const KEYS: Record<Section["id"], readonly (readonly [keys: readonly string[], does: string])[]> = {
-  capture: [[["Enter"], "says where the line lands"]],
-  drag: [
-    [["Alt", "↑ ↓"], "a quarter hour"],
-    [["Shift", "↑ ↓"], "moves its end"],
-    [["Esc"], "lets go of a drag"],
-  ],
-  done: [[["Space"], "ticks it done, or back"]],
-  focus: [[["Enter"], "dims the day to what is on now"]],
-  month: [
-    [["←", "→", "↑", "↓"], "a day or a week"],
-    [["Home", "End"], "the week's ends"],
-  ],
-};
 
 const vars = (v: Record<string, number | string>) => v as CSSProperties;
 
@@ -130,36 +94,21 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   // it opens on sign-in. The start address says so, and the shell's cookie covers an older install.
   if ((await searchParams).app === "1" || saved.get(DESKTOP_COOKIE)?.value === "1") redirect("/login");
 
-  const month = monthOf(toLocalDate(new Date(), "UTC"));
+  const today = toLocalDate(new Date(), "UTC");
+  const month = monthOf(today);
+  const week = weekOf(today, 1);
   const { clock } = await getRequestClock();
-  const [capture, drag, done, focus, wide] = SECTIONS;
+  const [capture, drag, done, focus, wide, phone] = SECTIONS;
 
   return (
     <PageTurn>
       <SiteHeader contents={SECTIONS} />
       <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
-          <div className={styles.depth} data-loop="" aria-hidden="true">
-            <span className={styles.farStaff} />
-            <span className={styles.nearStaff} />
-            {BUBBLES.map((b, i) => (
-              <span key={i} className={styles.bubble} style={vars(b)} />
-            ))}
-          </div>
           <div className={`${siteWrap} ${styles.heroText}`}>
-            <HeroDrift />
             <h1 id="hero-title" className={styles.display}>
               <span className={styles.firstLine}>Your tasks and your time,</span>{" "}
-              <span className={styles.ruled}>
-                on one page.
-                <span className={styles.staffUnder} aria-hidden="true">
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                  <span />
-                </span>
-              </span>
+              on one page.
             </h1>
             <div className={styles.heroFoot}>
               <p className={styles.lead}>
@@ -169,7 +118,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
                 <div className="flex flex-wrap items-center gap-3">
                   <Link href="/login" className={primaryAction}>
                     Start with today
-                    <ActionBeam />
                   </Link>
                   <a href="#how" className={quietAction}>
                     See it work
@@ -181,12 +129,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             </div>
           </div>
           <div className={siteWrap}>
-            <div className={styles.stack} data-loop="">
-              <span className={styles.under} data-parallax="-14" aria-hidden="true" />
-              <div className={styles.top} data-parallax="7">
-                <LiveScore />
-              </div>
-              <HeroFloaters />
+            <div className={styles.sheet}>
+              <LiveScore />
             </div>
           </div>
         </section>
@@ -203,21 +147,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           </div>
 
           <div className={styles.band}>
-            <Seam
-              beams={[
-                { x: "18%", w: 120, state: "done", rate: 1 },
-                { x: "52%", w: 200, state: "planned", rate: -0.6 },
-                { x: "81%", w: 80, state: "planned", rate: 1.6 },
-              ]}
-            />
-            <div className={styles.bandGrid}>
-              <div className={styles.rail}>
-                <p className={styles.railHead} aria-hidden="true">
-                  Contents
-                </p>
-                <SectionLetters contents={SECTIONS} label="Contents" className={styles.railLetters} linkClassName={styles.railLink} nameClassName={styles.railName} />
-              </div>
-              <div className={`${siteWrap} ${styles.movements}`}>
+            <div className={`${siteWrap} ${styles.movements}`}>
                 <Movement section={capture} title="Write it the way you would say it." demo={<CaptureDemo />}>
                   A day, a time, a length, a repeat and <span className="font-medium text-ink">#tags</span> are read from
                   your words. Leave the day out and it waits in the Inbox.
@@ -227,8 +157,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
                   Where you let go is when it starts. Pull the bottom edge for how long.
                 </Movement>
 
-                <Movement section={done} title="Done is a hollow mark." demo={<DoneDemo />}>
-                  In each block, dashed is planned, solid is now and hollow is done. Nothing turns red when a day runs late.
+                <Movement section={done} title="Tick it, and it stays put." demo={<DoneDemo />}>
+                  A done block fades where it stands, so the evening still shows what the day held. Nothing turns red when
+                  a day runs late.
                 </Movement>
 
                 <Movement section={focus} title="Dim the day to what is next." demo={<FocusDemo />}>
@@ -240,92 +171,76 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
                   title="Step back to the month."
                   demo={<MonthDemo days={monthGrid(month)} month={month} title={formatMonthHeading(month)} />}
                 >
-                  The Week and the Month show the same items further out, and the side panel is how you move between them.
+                  The Week, the Month and the Year show the same items further out. Choose any day to open it.
                 </Movement>
-              </div>
             </div>
           </div>
         </section>
 
-        <section className={`${siteWrap} ${styles.deskSection}`} aria-labelledby="desk-title">
-          <div className={styles.deskText}>
-            <Rise as="h2" id="desk-title" className={styles.heading} text="Also on Windows" />
-            <p className={`${styles.deskNote} ${styles.reveal}`} data-reveal="">
-              Axiis runs on Windows too, with a list in the tray and a reminder before each timed item.{" "}
-              <a
-                href="https://github.com/MikhosCedric/axiis/releases/latest"
-                className={`text-ink underline decoration-(--rule) underline-offset-4 ${drawnLink}`}
-              >
-                Get Axiis for Windows
-              </a>
-              .
+        <section id={phone.id} className={`${siteWrap} ${styles.devices}`} aria-labelledby="phone-title" data-section="" data-anchor="">
+          <div className={styles.devicesText}>
+            <Rise as="h2" id="phone-title" className={styles.heading} text="The same day, in your pocket" />
+            <p className={`${styles.closeBody} ${styles.reveal}`} data-reveal="">
+              Add Axiis to your phone&rsquo;s Home Screen and it opens like an app, with the week along the top and Create
+              under your thumb.
             </p>
+            <dl className={`${styles.facts} ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
+              <div>
+                <dt>Made for a thumb</dt>
+                <dd>Swipe between days and months. In a list, swipe a row to tick it or plan it.</dd>
+              </div>
+              <div>
+                <dt>Reminders, if you want them</dt>
+                <dd>Ten minutes before each class or timed item. You turn them on, on each phone or browser.</dd>
+              </div>
+              <div>
+                <dt>On Windows too</dt>
+                <dd>
+                  An app of its own, with today in the tray.{" "}
+                  <a
+                    href="https://github.com/MikhosCedric/axiis/releases/latest"
+                    className={`text-ink underline decoration-(--rule) underline-offset-4 ${drawnLink}`}
+                  >
+                    Get Axiis for Windows
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+          <div className={`${styles.devicesDemo} ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
+            <PhoneDemo week={week} start={week.indexOf(today)} />
           </div>
         </section>
 
         <section className={styles.night} aria-labelledby="state-title" data-scheme="night">
           <div className={siteWrap}>
-            <div className={styles.stateGrid}>
-              <div className={styles.stateHead}>
-                <Rise as="h2" id="state-title" className={styles.heading} text="What it does today" />
-                <p className={`${styles.storyLead} ${styles.reveal}`} data-reveal="">
-                  Only what ships, in a few words each.
-                </p>
-              </div>
-              <dl className={styles.tallies}>
-                {TALLIES.map((t, i) => (
-                  <div key={t.words} className={`${styles.tile} ${styles.reveal}`} data-reveal="" style={vars({ "--i": i })}>
-                    <dt className={styles.tally}>
-                      <Tally value={t.value} />
-                    </dt>
-                    <dd className={styles.tallyWords}>{t.words}</dd>
-                    {t.draw === "colours" && (
-                      <dd className={styles.swatches} aria-hidden="true">
-                        {AREA_COLORS.map((c) => (
-                          <span key={c} style={{ background: `var(--area-${c})` }} />
-                        ))}
-                      </dd>
-                    )}
-                    {t.draw === "days" && <dd className={styles.days} aria-hidden="true" />}
-                    {t.draw === "tally" && (
-                      <dd className={styles.strokes} aria-hidden="true">
-                        {Array.from({ length: Math.ceil(t.value / 5) }, (_, g) => (
-                          <span key={g} data-gate={t.value - g * 5 >= 5 ? "" : undefined}>
-                            {Array.from({ length: Math.min(4, t.value - g * 5) }, (_, s) => (
-                              <i key={s} />
-                            ))}
-                          </span>
-                        ))}
-                      </dd>
-                    )}
-                  </div>
-                ))}
-              </dl>
+            <div className={styles.nightHead}>
+              <Rise as="h2" id="state-title" className={styles.heading} text="What it does today" />
+              <p className={`${styles.storyLead} ${styles.reveal}`} data-reveal="">
+                Only what ships. No ads, no analytics, no trackers.
+              </p>
             </div>
-            <ul className={styles.cloud}>
-              {NOW.map((line, i) => (
-                <li
-                  key={line}
-                  className={`${styles.chip} ${styles.reveal}`}
-                  data-reveal=""
-                  style={vars({ "--i": i % 5, "--bob": `${6 + (i % 4)}s`, "--lag": `${-1.3 * i}s` })}
-                >
-                  <span>{line}</span>
-                </li>
+            <div className={styles.groups}>
+              {SHIPPED.map((g, i) => (
+                <div key={g.name} className={styles.reveal} data-reveal="" style={vars({ "--i": i })}>
+                  <h3>{g.name}</h3>
+                  <ul>
+                    {g.lines.map((line) => (
+                      <li key={line}>{line}</li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           </div>
         </section>
 
         <section className={siteWrap} aria-labelledby="data-title">
-          <div className={styles.close} data-glow="">
-            <span className={styles.lamp} aria-hidden="true">
-              <span data-glow-spot="" />
-            </span>
+          <div className={`${styles.sheet} ${styles.close}`}>
             <div className="max-w-[36rem]">
               <Rise as="h2" id="data-title" className={styles.heading} text="Yours, and only yours" />
               <p className={`${styles.closeBody} ${styles.reveal}`} data-reveal="">
-                Stored with Supabase, readable only by your account. No ads, no analytics, no trackers. The{" "}
+                Stored with Supabase, readable only by your account. The{" "}
                 <Link href="/privacy" className={`text-ink underline decoration-(--rule) underline-offset-4 ${drawnLink}`}>
                   privacy page
                 </Link>{" "}
@@ -335,7 +250,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
             <div className={`flex flex-col items-start gap-3 ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
               <Link href="/login" className={primaryAction}>
                 Start with today
-                <ActionBeam />
               </Link>
               <p className={styles.terms}>{TERMS}</p>
             </div>
@@ -349,7 +263,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
 
 /**
  * A heading whose words rise one after another out of their own line, as it scrolls into view or as an
- * in-page link arrives at it, over a short staff that is ruled in under it. The words are the heading's
+ * in-page link arrives at it. The words are the heading's
  * text, so it reads as one line. It takes focus when a link brings the reader to it.
  */
 function Rise({ as: Tag, id, className, text }: { as: "h2" | "h3"; id: string; className: string; text: string }) {
@@ -364,51 +278,20 @@ function Rise({ as: Tag, id, className, text }: { as: "h2" | "h3"; id: string; c
           {w < words.length - 1 && " "}
         </span>
       ))}
-      <span className={styles.headStaff} aria-hidden="true" />
     </Tag>
   );
 }
 
-/**
- * One part of the story, as a spread: a rehearsal mark and its tempo, a title, a few sentences and the
- * keys it answers to, laid on an under sheet, with the thing itself working on a sheet lifted over it.
- */
+/** One part of the story: a title and a sentence or two beside the thing itself, working. */
 function Movement({ section, title, demo, children }: { section: Section; title: string; demo: ReactNode; children: ReactNode }) {
-  const headId = `movement-${section.letter}`;
+  const headId = `movement-${section.id}`;
   return (
-    <article
-      id={section.id}
-      className={`${styles.movement} ${styles[section.id] ?? ""}`}
-      aria-labelledby={headId}
-      data-section=""
-      data-anchor=""
-    >
-      <span className={styles.underSheet} aria-hidden="true" />
+    <article id={section.id} className={`${styles.movement} ${styles[section.id] ?? ""}`} aria-labelledby={headId} data-section="" data-anchor="">
       <div className={`${styles.movementText} ${styles.reveal}`} data-reveal="">
-        <p className={styles.markRow} aria-hidden="true">
-          <span className={styles.mark}>{section.letter}</span>
-          <span className={styles.tempo}>{section.tempo}</span>
-        </p>
         <Rise as="h3" id={headId} className={styles.movementTitle} text={title} />
         <p className={styles.movementBody}>{children}</p>
-        <dl className={styles.keys}>
-          {KEYS[section.id].slice(0, 1).map(([keys, does]) => (
-            <div key={does}>
-              <dt>
-                {keys.map((k) => (
-                  <kbd key={k}>{k}</kbd>
-                ))}
-              </dt>
-              <dd>{does}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
-      <div className={`${styles.movementDemo} ${styles.reveal}`} data-reveal="" data-glow="" data-loop="" style={vars({ "--i": 1 })}>
-        <span className={styles.sheetShadow} data-glow-shadow="" aria-hidden="true" />
-        <span className={styles.lamp} aria-hidden="true">
-          <span data-glow-spot="" />
-        </span>
+      <div className={`${styles.sheet} ${styles.movementDemo} ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
         {demo}
       </div>
     </article>

@@ -11,11 +11,9 @@ import { currentSection } from "@/features/landing/sections";
  *   reader scrolls back up past it, so it rises on every pass.
  * - `data-loop`: an ambient loop, marked `data-offscreen` while out of view so its CSS can pause it.
  * - `data-parallax="<px>"`: shifted up to that many pixels against a fine pointer, so layers part as it moves.
- * - `data-glow`: a sheet whose lamp (`data-glow-spot`) follows the pointer across it, and whose shadow
- *   (`data-glow-shadow`) falls away from it.
  *
  * With any motion setting:
- * - `data-sections`: a nav of letters; the one for the `data-section` being read is marked `aria-current`.
+ * - `data-sections`: a nav of the page's parts; the link for the `data-section` being read is marked `aria-current`.
  * - `data-anchor`: a place an in-page link goes to. The link scrolls there, puts the address in the bar
  *   without a jump, moves focus to its heading and, with motion, plays its arrival (`data-arrive`).
  */
@@ -24,7 +22,7 @@ export function PublicMotion() {
     const stops = [sections(), anchors()];
     if (!matchMedia(REDUCED).matches) {
       stops.push(reveal(), loops());
-      if (matchMedia("(pointer: fine)").matches) stops.push(parallax(), glow());
+      if (matchMedia("(pointer: fine)").matches) stops.push(parallax());
     }
     return () => stops.forEach((stop) => stop());
   }, []);
@@ -173,23 +171,4 @@ function parallax() {
     const y = e.clientY / innerHeight - 0.5;
     for (const { el, reach } of layers) el.style.translate = `${(x * reach).toFixed(1)}px ${(y * reach * 0.6).toFixed(1)}px`;
   });
-}
-
-function glow() {
-  const stops = [...document.querySelectorAll<HTMLElement>("[data-glow]")].map((sheet) => {
-    const spot = sheet.querySelector<HTMLElement>("[data-glow-spot]");
-    const shadow = sheet.querySelector<HTMLElement>("[data-glow-shadow]");
-    return onPointerFrame(sheet, (e) => {
-      const box = sheet.getBoundingClientRect();
-      const x = e.clientX - box.left;
-      const y = e.clientY - box.top;
-      if (spot) spot.style.translate = `${x.toFixed(0)}px ${y.toFixed(0)}px`;
-      if (shadow) {
-        const dx = (0.5 - x / box.width) * 14;
-        const dy = (0.5 - y / box.height) * 10;
-        shadow.style.translate = `${dx.toFixed(1)}px ${dy.toFixed(1)}px`;
-      }
-    });
-  });
-  return () => stops.forEach((stop) => stop());
 }

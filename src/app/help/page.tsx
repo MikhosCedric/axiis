@@ -15,6 +15,7 @@ export const metadata: Metadata = {
 const CONTENTS = [
   { id: "capture", name: "Capture words" },
   { id: "views", name: "Views" },
+  { id: "phone", name: "On a phone" },
   { id: "marks", name: "What you see" },
   { id: "keys", name: "Keys" },
   { id: "print", name: "Printing" },
@@ -72,7 +73,7 @@ export default function HelpPage() {
       <section aria-labelledby="capture">
         <h2 id="capture">Capture words</h2>
         <p>
-          Press <Cap>C</Cap> on any page to write something down. Put a day, a time or tags at the start or end of the line,
+          Press <Cap>C</Cap> or Create on any page and a card opens to write something down. Put a day, a time or tags at the start or end of the line,
           and Axiis files it where you meant: <code>dentist tomorrow 9:00 #health</code>. A preview under the field shows what
           it understood before you save. Nothing is saved until you press Enter.
         </p>
@@ -102,7 +103,7 @@ export default function HelpPage() {
         <p>
           One set of items, seen several ways. The Day shows a time grid, with the hours down the page, or a plain list. The
           Week is the same grid, seven days side by side, or three on a narrow screen. The Month shows every day of the
-          month. The side panel switches between them, and its small month jumps to any day.
+          month, and the Year twelve small ones. The side panel switches between them, and its small month jumps to any day.
         </p>
         <p>
           Each area has a colour, which fills its items&rsquo; blocks on the Day and the Week; a new area takes the next
@@ -123,9 +124,32 @@ export default function HelpPage() {
         </dl>
       </section>
 
+      <section aria-labelledby="phone">
+        <h2 id="phone">On a phone</h2>
+        <ul>
+          <li>
+            <strong>Getting around.</strong> The bar at the bottom holds the calendar, the Inbox, Due and Notes; More has
+            the rest. On the calendar, the switch at the top goes between Day, Week, Month and Year, and the plus opens the
+            card to write something down.
+          </li>
+          <li>
+            <strong>Days and months.</strong> On the Day, tap a date along the top, or swipe the dates for another week.
+            Swipe the page itself for the next or previous day; on the Month it goes a month at a time.
+          </li>
+          <li>
+            <strong>Rows.</strong> In a list, swipe a row right to tick it and left to plan or delete it. Press and hold a
+            row for everything else.
+          </li>
+          <li>
+            <strong>Home Screen.</strong> On an iPhone, open Axiis in Safari and choose Share, then Add to Home Screen. It
+            opens like an app from there, and that is also what lets it send reminders, which you turn on in Settings.
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="marks">
         <h2 id="marks">What you see</h2>
-        <p>State is shown by the form of a line, not by colour alone.</p>
+        <p>An item&rsquo;s mark says what it is and where it stands, by its shape and not by colour alone.</p>
         <dl className={grid}>
           {KINDS.map((k) => (
             <div key={k.type} className="contents">

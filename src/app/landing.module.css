@@ -2,23 +2,18 @@
  * The landing. Every size here is a role from the public type scale (`--fs-*` in globals.css) or a step of
  * the 8px spacing scale (`--sp-*`), and sections are spaced by one rhythm, `--section-y`.
  */
-
-/* The hero holds its own depth layers behind it, so they never reach the header or the sections below. */
 .hero {
   --display: var(--fs-display);
-  position: relative;
-  isolation: isolate;
   overflow-x: clip;
 }
 
 .heroText {
-  position: relative;
   padding-block: var(--sp-3) var(--sp-5);
 }
 
 @media (min-width: 640px) {
   .heroText {
-    padding-top: var(--sp-5);
+    padding-top: var(--sp-6);
   }
 }
 
@@ -35,8 +30,8 @@
 }
 
 /*
- * From 900px the first line, "Your tasks and your time,", is held to one line: it measures 12.3em in Besley,
- * so the type grows with the column up to the display ceiling (8rem), and never past a sixth of the window's height.
+ * From 900px the first line, "Your tasks and your time,", is held to one line: the type grows with the column up
+ * to the display ceiling (8rem), and never past a sixth of the window's height.
  */
 @media (min-width: 900px) {
   .hero {
@@ -50,32 +45,6 @@
   .firstLine {
     display: block;
   }
-}
-
-/* "on one page." sits on a staff of five hairlines, ruled left to right as the page opens. */
-.ruled {
-  position: relative;
-  display: inline-block;
-  white-space: nowrap;
-}
-
-.staffUnder {
-  position: absolute;
-  z-index: -1;
-  left: -0.04em;
-  right: -0.08em;
-  bottom: -0.16em;
-  display: flex;
-  height: 0.36em;
-  flex-direction: column;
-  justify-content: space-between;
-}
-
-.staffUnder span {
-  display: block;
-  height: max(1px, 0.012em);
-  background: var(--rule);
-  transform-origin: left;
 }
 
 .lead {
@@ -109,100 +78,23 @@
   }
 }
 
-/*
- * Depth: two large, faint staves behind the hero, one far (wide-spaced, barred) and one nearer and finer.
- * As the page scrolls they move slower than the page and at different rates, so the paper reads as
- * sheets laid over each other. Transform only. The layer is a screen tall rather than the hero's height,
- * so while the page is still streaming in and the hero grows, the staves never move (a layout shift).
- */
-.depth {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 100svh;
-  z-index: -1;
-  overflow: clip;
-  pointer-events: none;
-}
-
-.bubble {
-  position: absolute;
-  left: var(--x);
-  bottom: -80px;
-  width: var(--s);
-  aspect-ratio: 1;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 30% 28%, light-dark(rgb(255 255 255 / 0.7), rgb(236 229 211 / 0.12)) 0 14%, transparent 15%),
-    light-dark(rgb(255 255 255 / 0.18), rgb(236 229 211 / 0.04));
-  opacity: 0.7;
-}
-
-.farStaff {
-  position: absolute;
-  inset-inline: 0;
-  top: 6svh;
-  height: 177px;
-  background:
-    repeating-linear-gradient(to bottom, var(--rule-soft) 0 1px, transparent 1px 44px),
-    linear-gradient(to right, var(--rule-soft) 1px, transparent 1px) 18vw 0 / 33vw 100%;
-  mask-image: linear-gradient(to right, transparent, #000 30%, #000 85%, transparent);
-}
-
-.nearStaff {
-  position: absolute;
-  inset-inline: 0;
-  top: 48svh;
-  height: 49px;
-  background: repeating-linear-gradient(to bottom, var(--rule-soft) 0 1px, transparent 1px 12px);
-  mask-image: linear-gradient(to right, transparent 45%, #000 75%, transparent);
-}
-
-/*
- * The hero's Score is a sheet laid on the page, with a second, darker sheet under it set a little off
- * square. Both part from a fine pointer by different amounts (script sets `translate`), so the pair reads
- * as two layers of paper, not a picture of one.
- */
-.stack {
-  position: relative;
-  isolation: isolate;
-}
-
-.under,
-.top {
-  transition: translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.under {
-  position: absolute;
-  inset: 14px -10px -12px 10px;
-  z-index: -1;
+/* A sheet: the sample day, each demo and the close. */
+.sheet {
+  min-width: 0;
   border: 1px solid var(--rule-soft);
-  border-radius: 6px;
-  background: var(--paper-2);
-  transform: rotate(-0.5deg);
-}
-
-.top {
-  position: relative;
-  border: 1px solid light-dark(rgba(28, 27, 34, 0.12), rgba(236, 229, 211, 0.2));
-  border-radius: 6px;
+  border-radius: 24px;
   background: var(--paper);
-  padding: 18px clamp(12px, 1.6vw, 32px) 16px;
+  padding: clamp(14px, 2vw, 32px);
   box-shadow:
-    0 1px 1px light-dark(rgb(28 27 34 / 0.06), rgb(0 0 0 / 0.3)),
-    0 10px 24px -8px light-dark(rgb(28 27 34 / 0.14), rgb(0 0 0 / 0.5)),
-    0 40px 80px -24px light-dark(rgb(28 27 34 / 0.16), rgb(0 0 0 / 0.55));
+    0 1px 1px light-dark(rgb(28 27 34 / 0.05), rgb(0 0 0 / 0.3)),
+    0 10px 24px -12px light-dark(rgb(28 27 34 / 0.12), rgb(0 0 0 / 0.5)),
+    0 40px 80px -36px light-dark(rgb(28 27 34 / 0.2), rgb(0 0 0 / 0.6));
 }
 
 @media (max-width: 639px) {
-  .under {
-    inset: 8px -5px -7px 5px;
-  }
-
-  .top {
+  .sheet {
     margin-inline: -4px;
-    padding-inline: 8px;
+    border-radius: 20px;
   }
 }
 
@@ -211,7 +103,7 @@
   font-size: var(--fs-h2);
   line-height: 1.1;
   font-weight: 500;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
@@ -238,16 +130,6 @@
   display: inline-block;
 }
 
-/* Five hairlines ruled under a section heading. */
-.headStaff {
-  display: block;
-  width: min(9rem, 40%);
-  height: 13px;
-  margin-top: 0.3em;
-  background: repeating-linear-gradient(to bottom, var(--rule) 0 1px, transparent 1px 3px);
-  transform-origin: left;
-}
-
 /* How it works: a head, then the run, both on the page's paper. */
 .how {
   padding-top: var(--section-y);
@@ -257,8 +139,6 @@
 .storyHead {
   display: grid;
   gap: var(--sp-2);
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: var(--sp-3);
 }
 
 @media (min-width: 960px) {
@@ -278,7 +158,12 @@
   text-wrap: pretty;
 }
 
-.closeBody {
+.storyHead .storyLead {
+  justify-self: start;
+}
+
+.closeBody,
+.nightHead .storyLead {
   margin-top: var(--sp-2);
 }
 
@@ -292,153 +177,36 @@
   text-wrap: balance;
 }
 
-/*
- * The movements' band: a step darker paper with a fine grain, so the sheets laid on it read as lighter
- * paper above it. A staff runs in along its top edge, carried on from the page above.
- */
+/* The five moves, on a step darker paper: words beside the thing itself, sides alternating. */
 .band {
-  position: relative;
-  isolation: isolate;
-  margin-top: var(--sp-4);
-  padding-bottom: var(--sp-7);
-  background: var(--paper-2);
   border-top: 1px solid var(--rule-soft);
+  background: var(--paper-2);
+  padding-block: var(--section-y);
 }
 
-.band::before,
-.night::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .11 0 0 0 0 .1 0 0 0 0 .13 .5 0 0 0 -.18'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-.night::before {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .93 0 0 0 0 .9 0 0 0 0 .83 .32 0 0 0 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
-}
-
-.bandGrid {
-  position: relative;
-}
-
-/*
- * Beside the movements on a window with room in its margin (2400px and up): their contents, held in
- * view while they scroll past, an ink tick sliding to the one being read.
- */
-.rail {
-  display: none;
-}
-
-@media (min-width: 2400px) {
-  .rail {
-    position: absolute;
-    inset-block: 0;
-    left: var(--gutter);
-    display: block;
-    width: calc((100% - var(--content-max)) / 2 - var(--gutter) - var(--sp-5));
-  }
-}
-
-.railHead,
-.railLetters {
-  position: sticky;
-}
-
-.railHead {
-  top: 112px;
-  font-size: var(--fs-caption);
-  font-weight: 600;
-  font-variant-caps: all-small-caps;
-  letter-spacing: 0.1em;
-  color: var(--ink-3);
-}
-
-.railLetters {
-  top: 144px;
-  display: grid;
-  margin-top: var(--sp-2);
-  border-left: 1px solid var(--rule);
-  --at: 0;
-  --step-x: 0px;
-  --step-y: 48px;
-}
-
-.railLetters > [aria-hidden] {
-  top: 6px;
-  left: -2px;
-  width: 3px;
-  height: 36px;
-  border-radius: 2px;
-}
-
-.railLink {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 48px;
-  padding-left: var(--sp-3);
-  font-family: var(--font-display);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  color: var(--ink-3);
-  transition:
-    color 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    font-weight 220ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.railLink:hover,
-.railLink[aria-current] {
-  font-weight: 650;
-  color: var(--ink);
-}
-
-.railName {
-  font-family: var(--font-sans);
-  font-size: var(--fs-small);
-  font-weight: 500;
-}
-
-/*
- * The movements: each a spread, with its words on an under sheet and the thing itself on a sheet lifted
- * over that sheet's edge. Sides alternate, and each demo takes the width it needs, so no two rows match.
- */
 .movements {
   display: grid;
-  gap: var(--sp-5);
+  gap: var(--section-y);
 }
 
 .movement {
-  position: relative;
   display: grid;
   gap: var(--sp-3);
   scroll-margin-top: 96px;
 }
 
-.underSheet {
-  display: none;
-}
-
 @media (min-width: 960px) {
-  .movements {
-    gap: var(--sp-5);
-  }
-
   .movement {
     grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--sp-4);
+    column-gap: var(--sp-5);
     align-items: center;
     --text: 1 / 6;
     --demo: 6 / -1;
-    --under: 1 / 8;
   }
 
   .movementText {
     grid-column: var(--text);
     grid-row: 1;
-    padding-block: calc(var(--sp-5) + var(--sp-3));
-    padding-inline: var(--sp-3) 0;
   }
 
   .movementDemo {
@@ -446,90 +214,24 @@
     grid-row: 1;
   }
 
-  .underSheet {
-    display: block;
-    grid-column: var(--under);
-    grid-row: 1;
-    align-self: stretch;
-    z-index: -1;
-    margin-block: var(--sp-5);
-    border: 1px solid var(--rule-soft);
-    border-radius: 6px;
-    background: var(--paper);
-    box-shadow: 0 1px 2px light-dark(rgb(28 27 34 / 0.06), rgb(0 0 0 / 0.3));
-  }
-
-  /* Text on the right: the demo comes first in the row, and the under sheet reaches back under it. */
   .drag {
-    --text: 8 / -1;
-    --demo: 1 / 8;
-    --under: 6 / -1;
-  }
-
-  .drag .movementText,
-  .focus .movementText {
-    padding-inline: 0 var(--sp-3);
+    --text: 9 / -1;
+    --demo: 1 / 9;
   }
 
   .done {
     --text: 1 / 5;
     --demo: 5 / -1;
-    --under: 1 / 7;
   }
 
   .focus {
-    --text: 7 / -1;
-    --demo: 1 / 7;
-    --under: 5 / -1;
+    --text: 8 / -1;
+    --demo: 1 / 8;
   }
 
   .month {
     --text: 1 / 4;
     --demo: 4 / -1;
-    --under: 1 / 6;
-  }
-}
-
-.movementText {
-  position: relative;
-}
-
-.markRow {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-/* A rehearsal mark, as a score boxes a letter over the bar where a passage begins, and its tempo. */
-.mark {
-  display: inline-grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1.5px solid var(--ink);
-  border-radius: 3px;
-  font-family: var(--font-display);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.tempo {
-  font-family: var(--font-display);
-  font-size: var(--fs-small);
-  font-style: italic;
-  letter-spacing: 0.02em;
-  color: var(--ink-3);
-}
-
-.movementTitle {
-  margin-top: var(--sp-2);
-  transition: font-weight 320ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .movement:hover .movementTitle {
-    font-weight: 600;
   }
 }
 
@@ -542,345 +244,104 @@
   text-wrap: pretty;
 }
 
-/* What the demo answers to, as key caps. */
-.keys {
+/* On a phone, and on Windows: the phone beside what it does. */
+.devices {
   display: grid;
-  gap: var(--sp-1);
-  max-width: 38ch;
-  margin-top: var(--sp-3);
-  border-top: 1px solid var(--rule-soft);
-  padding-top: var(--sp-2);
-}
-
-.keys > div {
-  display: flex;
+  gap: var(--sp-5);
   align-items: center;
-  gap: 12px;
+  padding-block: var(--section-y);
+  scroll-margin-top: 48px;
 }
 
-.keys dt {
-  display: flex;
-  gap: 4px;
+@media (min-width: 960px) {
+  .devices {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--sp-5);
+  }
+
+  .devicesText {
+    grid-column: 1 / 8;
+  }
+
+  .devicesDemo {
+    grid-column: 8 / -1;
+  }
 }
 
-.keys kbd {
-  display: inline-grid;
-  place-items: center;
-  min-width: 26px;
-  height: 26px;
-  padding-inline: 6px;
-  border: 1px solid var(--rule);
-  border-bottom-width: 2px;
-  border-radius: 5px;
-  background: var(--sheet);
-  font-family: var(--font-sans);
-  font-size: var(--fs-caption);
+.facts {
+  display: grid;
+  gap: var(--sp-3);
+  max-width: 34rem;
+  margin-top: var(--sp-5);
+}
+
+.facts dt {
+  font-size: var(--fs-body);
   font-weight: 600;
   color: var(--ink);
 }
 
-.keys dd {
-  font-size: var(--fs-small);
+.facts dd {
+  margin-top: 2px;
+  font-size: var(--fs-body);
+  line-height: 1.6;
   color: var(--ink-2);
 }
 
-/*
- * Each demo sits on its own sheet, with a second sheet's edge showing under it and its top corner
- * turned down. Under a fine pointer it lifts 3px, its shadow deepens (a second shadow fading in, not a
- * shadow being redrawn) and falls away from the pointer, and a soft lamp of lighter paper follows it.
- */
-.movementDemo {
-  position: relative;
-  isolation: isolate;
-  min-width: 0;
-  border: 1px solid var(--rule-soft);
-  border-radius: 6px;
-  background: var(--paper);
-  padding: clamp(16px, 2vw, 32px);
-  box-shadow:
-    0 1px 1px light-dark(rgb(28 27 34 / 0.07), rgb(0 0 0 / 0.35)),
-    0 8px 16px -8px light-dark(rgb(28 27 34 / 0.14), rgb(0 0 0 / 0.5)),
-    0 28px 56px -24px light-dark(rgb(28 27 34 / 0.22), rgb(0 0 0 / 0.6));
-  transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* The sheet under it: only its edge shows, a few pixels below. */
-.movementDemo::after {
-  content: "";
-  position: absolute;
-  inset: auto 10px -6px;
-  height: 12px;
-  z-index: -3;
-  border: 1px solid var(--rule-soft);
-  border-radius: 0 0 6px 6px;
-  background: var(--paper);
-}
-
-/* The turned-down corner. */
-.movementDemo::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  right: -1px;
-  width: 18px;
-  height: 18px;
-  border-radius: 0 6px 0 4px;
-  background: linear-gradient(225deg, var(--paper-2) 50%, var(--sheet) 50%);
-  box-shadow: -1px 1px 2px light-dark(rgb(28 27 34 / 0.12), rgb(0 0 0 / 0.4));
-}
-
-.sheetShadow {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
-  border-radius: 6px;
-  pointer-events: none;
-  box-shadow:
-    0 18px 36px -12px light-dark(rgb(28 27 34 / 0.22), rgb(0 0 0 / 0.6)),
-    0 44px 80px -32px light-dark(rgb(28 27 34 / 0.2), rgb(0 0 0 / 0.5));
-  opacity: 0;
-  transition:
-    opacity 400ms cubic-bezier(0.16, 1, 0.3, 1),
-    translate 600ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.lamp {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: clip;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 400ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.lamp > span {
-  position: absolute;
-  top: -240px;
-  left: -240px;
-  width: 480px;
-  height: 480px;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, var(--sheet), transparent);
-  transition: translate 300ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .movementDemo[data-glow]:hover {
-    transform: translateY(-3px);
-    transition-delay: 0s;
-  }
-
-  .movementDemo:hover .sheetShadow,
-  [data-glow]:hover > .lamp {
-    opacity: 1;
-  }
-}
-
-/*
- * What it does today, as a night section: the same tokens drawn on their dark side whatever the theme,
- * with numbers on tiles of different sizes and the shipped list ruled beneath.
- */
+/* What it does today, as a night section: the same tokens drawn on their dark side whatever the theme. */
 .night {
-  position: relative;
-  isolation: isolate;
+  border-top: 1px solid var(--rule-soft);
   background: var(--paper);
   color: var(--ink);
-  border-top: 1px solid var(--rule-soft);
   padding-block: var(--section-y) calc(var(--section-y) + var(--sp-7));
 }
 
-.stateGrid {
+.groups {
   display: grid;
-  gap: var(--sp-5);
+  gap: var(--sp-5) var(--sp-5);
+  margin-top: var(--sp-6);
+}
+
+@media (min-width: 640px) {
+  .groups {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 1100px) {
-  .stateGrid {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: end;
-    column-gap: var(--sp-6);
+  .groups {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-.stateHead .storyLead {
+.groups h3 {
+  font-family: var(--font-display);
+  font-size: var(--fs-lead);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.groups ul {
+  display: grid;
+  gap: 12px;
   margin-top: var(--sp-2);
 }
 
-.tallies {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-areas: "a a" "b c" "d d";
-  gap: 12px;
-}
-
-@media (min-width: 720px) {
-  .tallies {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    grid-template-areas: "a a b c" "a a d d";
-  }
-}
-
-.tile {
-  display: flex;
-  min-height: 9.5rem;
-  flex-direction: column;
-  gap: var(--sp-1);
-  border: 1px solid var(--rule-soft);
-  border-radius: 8px;
-  background: var(--sheet);
-  padding: var(--sp-3);
-  box-shadow:
-    inset 0 1px 0 rgb(236 229 211 / 0.07),
-    0 20px 40px -24px rgb(0 0 0 / 0.7);
-}
-
-.tile:nth-child(1) {
-  grid-area: a;
-}
-
-.tile:nth-child(2) {
-  grid-area: b;
-}
-
-.tile:nth-child(3) {
-  grid-area: c;
-}
-
-.tile:nth-child(4) {
-  grid-area: d;
-}
-
-.tally {
-  font-family: var(--font-display);
-  font-size: var(--fs-numeral);
-  line-height: 1;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
-.tile:nth-child(1) .tally {
-  flex: 1;
-}
-
-.tallyWords {
-  max-width: 18em;
-  font-size: var(--fs-small);
+.groups li {
+  max-width: 34ch;
+  font-size: var(--fs-body);
   line-height: 1.45;
   color: var(--ink-2);
-}
-
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: auto;
-  padding-top: var(--sp-1);
-}
-
-.swatches span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-}
-
-/* The count drawn as a tally is kept: four strokes and a fifth across them, a gate for each five. */
-.strokes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 18px;
-  margin-top: auto;
-  padding-block: var(--sp-2);
-}
-
-.strokes > span {
-  position: relative;
-  display: flex;
-  gap: 7px;
-  height: 34px;
-  padding-inline: 2px;
-}
-
-.strokes i {
-  width: 2px;
-  border-radius: 1px;
-  background: var(--ink-2);
-}
-
-.strokes > [data-gate]::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: -4px;
-  right: -4px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--ink);
-  transform: rotate(-28deg);
-}
-
-/* A ruler of the days of grace, one tick a day and a longer one at each end. */
-.days {
-  height: 12px;
-  margin-top: auto;
-  background:
-    linear-gradient(to right, var(--ink-2) 1px, transparent 1px) 0 0 / calc((100% - 1px) / 14) 7px repeat-x,
-    linear-gradient(to right, var(--ink-2) 1px, transparent 1px calc(100% - 1px), var(--ink-2) calc(100% - 1px));
-  border-top: 1px solid var(--rule);
-}
-
-/* What it does, as short names laid out loose: each chip bobs on its own rhythm, so the field is never still. */
-.cloud {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--sp-2) var(--sp-3);
-  margin-top: var(--sp-5);
-  padding-block: var(--sp-3);
-}
-
-.chip {
-  border: 1px solid var(--rule-soft);
-  border-radius: 999px;
-  background: var(--sheet);
-  padding: 9px 18px;
-  font-size: var(--fs-body);
-  line-height: 1.4;
-  color: var(--ink);
-  box-shadow:
-    0 1px 1px light-dark(rgb(28 27 34 / 0.06), rgb(0 0 0 / 0.35)),
-    0 10px 20px -12px light-dark(rgb(28 27 34 / 0.22), rgb(0 0 0 / 0.6));
-  transition:
-    border-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.chip:hover {
-  border-color: var(--rule);
-}
-
-.chip > span {
-  display: block;
+  text-wrap: pretty;
 }
 
 /* The close: a sheet pulled up over the night section's foot, the one call to start on it. */
 .close {
   position: relative;
-  isolation: isolate;
   display: grid;
   gap: var(--sp-4);
   margin-top: calc(-1 * var(--sp-7));
-  overflow: clip;
-  border: 1px solid var(--rule-soft);
-  border-radius: 8px;
-  background: var(--paper);
   padding: var(--sp-5) clamp(var(--sp-3), 4vw, var(--sp-6));
-  box-shadow:
-    0 1px 1px light-dark(rgb(28 27 34 / 0.07), rgb(0 0 0 / 0.35)),
-    0 12px 24px -12px light-dark(rgb(28 27 34 / 0.2), rgb(0 0 0 / 0.55)),
-    0 40px 80px -32px light-dark(rgb(28 27 34 / 0.28), rgb(0 0 0 / 0.65));
 }
 
 @media (min-width: 820px) {
@@ -895,26 +356,6 @@
  * the headline is never animated, and a section is held back only once script has seen it is below the fold.
  */
 @media (prefers-reduced-motion: no-preference) {
-  .staffUnder span {
-    animation: rule-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  }
-
-  .staffUnder span:nth-child(2) {
-    animation-delay: 70ms;
-  }
-
-  .staffUnder span:nth-child(3) {
-    animation-delay: 140ms;
-  }
-
-  .staffUnder span:nth-child(4) {
-    animation-delay: 210ms;
-  }
-
-  .staffUnder span:nth-child(5) {
-    animation-delay: 280ms;
-  }
-
   /* Held at once, never faded out: only the way in is animated. */
   .reveal[data-reveal="wait"] {
     opacity: 0;
@@ -929,85 +370,25 @@
     transition-delay: calc(var(--i, 0) * 90ms);
   }
 
-  /* A held heading: its words wait under their line, its staff unruled; then they rise 70ms apart. */
+  /* A held heading: its words wait under their line, then rise 70ms apart. */
   .rise[data-reveal="wait"] .word > span {
     transform: translateY(105%);
-  }
-
-  .rise[data-reveal="wait"] .headStaff {
-    transform: scaleX(0);
   }
 
   .rise[data-reveal="in"] .word > span {
     transition: transform 1000ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--w) * 70ms);
   }
 
-  .rise[data-reveal="in"] .headStaff {
-    transition: transform 1100ms cubic-bezier(0.16, 1, 0.3, 1) 250ms;
-  }
-
   /*
-   * Arriving by an in-page link: the heading's words rise again and its staff is ruled in, and a movement's
-   * sheet lifts and settles, so the eye finds where the page has stopped. The staff ends last; script
-   * takes `data-arrive` off when it does.
+   * Arriving by an in-page link: the heading's words rise again, so the eye finds where the page has stopped.
+   * The heading's own animation draws nothing; it ends last, and script takes `data-arrive` off when it does.
    */
-  .how[data-arrive] .storyHead .word > span,
-  .movement[data-arrive] .rise .word > span {
+  [data-arrive] .rise .word > span {
     animation: arrive-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--w) * 60ms) both;
   }
 
-  .how[data-arrive] .storyHead .headStaff,
-  .movement[data-arrive] .rise .headStaff {
-    animation: arrive-done 1000ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
-  }
-
-  .movement[data-arrive] .movementDemo {
-    animation: arrive-lift 1100ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  /* Idle: the hero and the demo sheets never sit dead still. Each uses its own independent property
-     (translate, rotate), so none fights an arrival, a hover or the scroll drift. */
-  .bubble {
-    animation: rise-bubble var(--t) linear var(--d) infinite;
-  }
-
-  .under {
-    animation: sway-sheet 11s ease-in-out -4s infinite alternate;
-  }
-
-  /* Only the paper under a live demo moves; the demo itself holds still, so it can be aimed at. */
-  .movementDemo::after {
-    animation: sway-sheet 8s ease-in-out calc(var(--i, 0) * -3s) infinite alternate;
-  }
-
-  [data-offscreen] .bubble,
-  .movementDemo[data-offscreen]::after,
-  [data-offscreen] .under {
-    animation-play-state: paused;
-  }
-
-  .chip > span {
-    animation: bob-chip var(--bob, 7s) ease-in-out var(--lag, 0s) infinite alternate;
-  }
-
-  @supports (animation-timeline: scroll()) {
-    .farStaff {
-      animation: drift-far linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 100vh;
-    }
-
-    .nearStaff {
-      animation: drift-near linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 100vh;
-    }
-  }
-}
-
-@keyframes rule-in {
-  from {
-    transform: scaleX(0);
+  [data-arrive] .rise {
+    animation: arrive-done 1500ms linear;
   }
 }
 
@@ -1018,26 +399,8 @@
 }
 
 @keyframes arrive-done {
-  from {
-    transform: scaleX(0);
-  }
-}
-
-@keyframes arrive-lift {
-  30% {
-    transform: translateY(-6px);
-  }
-}
-
-@keyframes drift-far {
   to {
-    transform: translateY(38vh);
-  }
-}
-
-@keyframes drift-near {
-  to {
-    transform: translateY(18vh);
+    opacity: 1;
   }
 }
 
@@ -1046,63 +409,4 @@
     opacity: 1;
     transform: none;
   }
-}
-
-@keyframes bob-chip {
-  from {
-    transform: translateY(-3px);
-  }
-  to {
-    transform: translateY(4px);
-  }
-}
-
-@keyframes rise-bubble {
-  from {
-    translate: 0 0;
-    scale: 0.8;
-  }
-  50% {
-    translate: var(--w) -55svh;
-    scale: 1;
-  }
-  to {
-    translate: calc(var(--w) * -1) -110svh;
-    scale: 1.08;
-  }
-}
-
-@keyframes float-sheet {
-  from {
-    translate: 0 -4px;
-  }
-  to {
-    translate: 0 5px;
-  }
-}
-
-@keyframes sway-sheet {
-  from {
-    rotate: -0.35deg;
-  }
-  to {
-    rotate: 0.45deg;
-  }
-}
-
-/* The desktop note: a short line and a link, with room round it. */
-.deskSection {
-  padding-block: var(--sp-6);
-}
-
-.deskText {
-  display: grid;
-  gap: var(--sp-3);
-  max-width: 34rem;
-}
-
-.deskNote {
-  font-size: var(--fs-body);
-  line-height: 1.55;
-  color: var(--ink-2);
 }

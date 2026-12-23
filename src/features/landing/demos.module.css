@@ -50,7 +50,7 @@
   width: 100%;
   min-height: 46px;
   border: 1px solid var(--field);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--sheet);
   padding: 10px 14px;
   font-size: 16px;
@@ -73,17 +73,15 @@
 
 .example {
   min-height: 32px;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 0 10px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 12px;
+  border-radius: 999px;
+  background: var(--hover);
+  padding: 0 12px;
+  font-size: 13px;
   color: var(--ink-2);
 }
 
 .example:hover {
-  border-color: var(--field);
-  background: var(--hover);
+  background: var(--press);
   color: var(--ink);
 }
 
@@ -92,8 +90,8 @@
 }
 
 .example[aria-pressed="true"] {
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--ink);
+  color: var(--paper);
 }
 
 @media (pointer: coarse) {
@@ -324,10 +322,10 @@
 
 .focusToggle {
   margin-left: auto;
-  min-height: 38px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  padding: 0 14px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: var(--hover);
+  padding: 0 16px;
   font-size: 13px;
   font-weight: 500;
   color: var(--ink);

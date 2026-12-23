@@ -103,8 +103,8 @@ export function TimeGrid({
 type FaceProps = ButtonHTMLAttributes<HTMLButtonElement> & { [data: `data-${string}`]: string | undefined };
 
 /**
- * One block: the area's colour as a soft tint, the line form as the small mark at its left (dashed planned, solid
- * live, hollow done), its title and its time. With `face` it is a button, for the demos that move it.
+ * One block: the area's colour as a soft tint, the app's done ring as the small mark at its left (verdigris
+ * while it is on, filled once done), its title and its time. With `face` it is a button, for the demos that move it.
  */
 export function MiniBlock({
   block,
