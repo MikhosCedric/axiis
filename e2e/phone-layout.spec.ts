@@ -84,6 +84,20 @@ signedIn("the header switches the span and keeps the day, and Calendar returns t
   await expect(page).toHaveURL(/\/month$/);
 });
 
+signedIn("the Day opens on now from another view as it does from a fresh load", async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: "axiis-e2e-at", value: "15:00", url: baseURL! }]);
+  await page.goto("/today");
+  await hydrated(page);
+  await page.waitForTimeout(1100);
+  const fresh = await page.evaluate(() => window.scrollY);
+  expect(fresh).toBeGreaterThan(100);
+  await page.goto("/month");
+  await hydrated(page);
+  await page.getByRole("navigation", { name: "Calendar view" }).getByRole("link", { name: "Day" }).click();
+  await expect(page).toHaveURL(/today$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(fresh);
+});
+
 signedIn("the Day's week goes to a day by a tap, and to another week by a swipe", async ({ page }) => {
   await page.goto("/day/2026-11-10");
   await hydrated(page);

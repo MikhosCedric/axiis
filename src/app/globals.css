@@ -911,6 +911,11 @@
     view-transition-name: phone-bar;
   }
 
+  /* A page still loading has no bar yet: without this the router, bringing it to the top, leaves it a header's height down. */
+  :root:has(.phone-header[data-spans]) {
+    scroll-padding-top: 2.75rem;
+  }
+
   /* What a grid's sticky day heads sit under. */
   :root:has([data-phone-bar]) {
     --phone-head: calc(5.75rem + 1px);
