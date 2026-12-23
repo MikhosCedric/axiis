@@ -34,6 +34,8 @@ export const signedIn = base.extend({
  */
 export async function hydrated(page: Page): Promise<void> {
   await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+  // The shell can wake while the page is still arriving, held out of sight by React: found then, but with no size.
+  await page.waitForFunction(() => !document.querySelector("body > [hidden][id^='S:']"));
 }
 
 /**

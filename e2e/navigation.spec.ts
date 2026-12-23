@@ -379,3 +379,32 @@ signedIn.describe("the desktop reminders", () => {
     expect(rows.map((r) => r.at)).toEqual([...rows.map((r) => r.at)].sort((a, b) => a - b));
   });
 });
+
+signedIn.describe("steps pressed faster than a page arrives", () => {
+  signedIn.use({ viewport: { width: 1440, height: 900 } });
+
+  signedIn("each counts from the one before: back then on is where it was, and three are three", async ({ page }) => {
+    // Every page takes a while, so each press lands before the last one's page has.
+    await page.route((url) => url.searchParams.has("_rsc"), async (route) => {
+      await new Promise((r) => setTimeout(r, 400));
+      await route.continue();
+    });
+    await page.goto("/week/2099-05-18");
+    await hydrated(page);
+    const step = (name: RegExp) => page.getByRole("navigation", { name: "Week" }).getByRole("link", { name });
+    const monday = page.locator("[data-day-col]").first();
+    await step(/^Previous week/).click();
+    await step(/^Next week/).click();
+    await page.waitForTimeout(1500);
+    await expect(page).toHaveURL(/2099-05-18$/);
+    await expect(monday).toHaveAttribute("data-day-col", "2099-05-18");
+
+    for (let i = 0; i < 3; i++) await step(/^Next week/).click();
+    await expect(monday).toHaveAttribute("data-day-col", "2099-06-08");
+    await expect(page).toHaveURL(/2099-06-08$/);
+
+    for (let i = 0; i < 3; i++) await page.keyboard.press("[");
+    await expect(monday).toHaveAttribute("data-day-col", "2099-05-18");
+    await expect(page).toHaveURL(/2099-05-18$/);
+  });
+});

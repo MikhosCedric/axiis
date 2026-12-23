@@ -15,10 +15,10 @@ export function SearchResult({ row }: { row: SearchRow }) {
   const title = patch?.title ?? row.title;
   const done = patch?.done ?? row.done;
   const qi = { ...row.quick, title, done };
-  const hooks = { onOpen: () => router.push(row.href) };
+  const hooks = { onOpen: () => router.push(row.href), swipe: true };
   return (
     <li {...rowProps(quick, qi, hooks)} className="group/row relative border-b border-rule-soft">
-      <Link href={row.href} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press pointer-coarse:pr-14">
+      <Link href={row.href} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press">
         <span className={`block truncate font-medium ${done ? "text-ink-3" : "text-ink"}`}>{title}</span>
         {row.snippet && <span className="mt-0.5 line-clamp-2 block text-ink-2">{row.snippet}</span>}
         <span className="mt-1 block text-[13px] text-ink-3">
