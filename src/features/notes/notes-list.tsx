@@ -95,7 +95,7 @@ export function NotesList({
               type="button"
               onClick={newNote}
               disabled={creating}
-              className="press inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-ink pr-3.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 max-rail:h-9! max-rail:rounded-full pointer-coarse:h-11"
+              className="press inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-ink pr-3.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 max-rail:h-9! max-rail:rounded-full max-rail:bg-press max-rail:text-ink pointer-coarse:h-11"
             >
               <PlusIcon />
               New note
@@ -123,7 +123,7 @@ export function NotesList({
             onChange={(e) => setDraft(e.target.value)}
             maxLength={200}
             autoComplete="off"
-            placeholder="Search titles and the words inside"
+            placeholder="Search notes"
             className="w-full rounded-xl border border-rule bg-sheet py-2.5 pr-3 pl-9 text-ink shadow-raise"
           />
         </div>
@@ -161,10 +161,10 @@ export function NotesList({
             if (patch?.hidden) return null;
             const title = patch?.title ?? r.title;
             const qi = quickNote({ id: r.id, title, areaId: r.areaId });
-            const hooks = { onOpen: () => router.push(`${basePath}/${r.id}`) };
+            const hooks = { onOpen: () => router.push(`${basePath}/${r.id}`), swipe: true };
             return (
             <li key={r.id} {...rowProps(quick, qi, hooks)} className="group/row relative border-b border-rule-soft">
-              <Link href={`${basePath}/${r.id}`} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press pointer-coarse:pr-14">
+              <Link href={`${basePath}/${r.id}`} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press">
                 <span className="block truncate font-medium text-ink">{title}</span>
                 {r.firstLine && <span className="mt-0.5 block truncate text-ink-2">{r.firstLine}</span>}
                 <span className="mt-1 block text-[13px] text-ink-3 tabular">

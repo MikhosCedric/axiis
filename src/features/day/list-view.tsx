@@ -33,6 +33,11 @@ function DoneFold({ count, children, listClassName }: { count: number; children:
   );
 }
 
+const TIMED_COLUMNS =
+  "grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)] pointer-coarse:grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto_auto]";
+const WAITING_COLUMNS =
+  "grid-cols-[var(--tick)_minmax(0,1fr)] pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_auto_auto]";
+
 const TITLE_WEIGHT: Record<BeamState, string> = {
   planned: "font-medium text-ink",
   live: "font-bold text-ink",
@@ -68,7 +73,8 @@ export function ListView({
   const clock = useClock();
   const quick = useQuick();
   const areaOf = new Map(areas.map((a) => [a.id as string, a]));
-  const row = ({ item, state: saved }: TodayEntry) => {
+  // A row waiting in the Inbox has no time to show, and its heading already says where it is, so it starts at its mark.
+  const row = ({ item, state: saved }: TodayEntry, waiting = false) => {
     const patch = quick?.patched(item.id);
     if (patch?.hidden) return null;
     const state = patch?.done === undefined ? saved : patch.done ? "done" : saved === "done" ? "planned" : saved;
@@ -86,11 +92,11 @@ export function ListView({
         key={item.id}
         data-item={item.id}
         {...rowProps(quick, qi, hooks)}
-        className={`group/row relative grid grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)] items-center gap-x-3 border-b border-rule-soft py-(--row-y) pointer-coarse:grid-cols-[4.5rem_var(--tick)_minmax(0,1fr)_auto] rail:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto] rail:pointer-coarse:grid-cols-[9.5rem_var(--tick)_minmax(0,1fr)_auto_auto] ${
+        className={`group/row relative grid items-center gap-x-3 border-b border-rule-soft py-(--row-y) ${waiting ? WAITING_COLUMNS : TIMED_COLUMNS} ${
           selected ? "row-selected" : ""
         }`}
       >
-        <span className="pl-1 text-ink-2 tabular">
+        {!waiting && <span className="pl-1 text-ink-2 tabular">
           {s.kind === "timed" ? (
             <>
               <time dateTime={s.start.toISOString()}>{formatClock(s.start, timeZone, clock)}</time>
@@ -102,7 +108,7 @@ export function ListView({
           ) : (
             <span className={quiet}>{s.kind === "day" ? "Any time" : INBOX}</span>
           )}
-        </span>
+        </span>}
         <label className="relative grid h-8 w-(--tick) cursor-pointer place-items-center rounded-md hover:bg-hover active:bg-press has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent">
           <input
             type="checkbox"
@@ -158,15 +164,15 @@ export function ListView({
   };
 
   /** Open rows, then the done ones folded under one quiet line. A row just ticked or open in the panel stays put. */
-  const rows = (entries: TodayEntry[]) => {
+  const rows = (entries: TodayEntry[], waiting = false) => {
     const done = entries.filter((e) => e.state === "done" && e.item.id !== justDone && e.item.id !== selectedId);
     return (
       <>
-        <MotionList>{entries.filter((e) => !done.includes(e)).map(row)}</MotionList>
+        <MotionList>{entries.filter((e) => !done.includes(e)).map((e) => row(e, waiting))}</MotionList>
         {done.length > 0 && (
           <div className="py-1.5">
             <DoneFold count={done.length} listClassName="mt-1">
-              {done.map(row)}
+              {done.map((e) => row(e, waiting))}
             </DoneFold>
           </div>
         )}
@@ -183,12 +189,14 @@ export function ListView({
       <div className="surface overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0">
         {view.scheduled.length ? rows(view.scheduled) : <p className="py-3 text-ink-2">Nothing has a time yet.</p>}
       </div>
-      <h3 className="mt-10 font-display text-lg font-medium">{INBOX}</h3>
-      <p className="mt-1 pb-2.5 text-[13px] text-ink-2">
-        Captured and safe, with no day yet. Plan these when you are ready. <SameInInbox />
-      </p>
+      <div className="mt-9 flex items-baseline justify-between gap-4 pb-2.5 max-rail:mt-7">
+        <h3 className="font-display text-lg font-medium">{INBOX}</h3>
+        <span className="text-[13px]">
+          <SameInInbox />
+        </span>
+      </div>
       <div className="surface overflow-hidden px-3 py-1.5 [&_li:last-child]:border-b-0">
-        {view.waiting.length ? rows(view.waiting) : <p className="py-3 text-ink-2">{EMPTY_TRAY}</p>}
+        {view.waiting.length ? rows(view.waiting, true) : <p className="py-3 text-ink-2">{EMPTY_TRAY}</p>}
       </div>
       {waitingFull && <p className="mt-3 text-[13px] text-ink-3">{TRAY_FULL}</p>}
     </section>

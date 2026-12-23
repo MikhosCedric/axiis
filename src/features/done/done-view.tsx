@@ -57,7 +57,7 @@ export function DoneView({
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
-        <p role="status" className={`mt-4 min-h-5 text-[13px] ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+        <p role="status" className={`mt-4 min-h-5 text-[13px] max-rail:mt-1 max-rail:min-h-0 ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
           {ticks.status?.text}
         </p>
 
@@ -69,7 +69,7 @@ export function DoneView({
           </p>
         ) : (
           days.map((day) => (
-            <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6">
+            <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6 max-rail:first-of-type:mt-4">
               <h2 id={`done-${day.date}`} className="mb-2 flex items-baseline gap-3 font-display text-lg leading-[1.25] font-medium">
                 <Link href={keep(dayHref(day.date, data.today, "grid"))} className="rounded hover:underline">
                   {day.heading}
@@ -142,7 +142,7 @@ function DoneRowView({
   return (
     <li
       {...rowProps(quick, qi, hooks)}
-      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}
+      className={`group/row relative grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-center gap-x-3 border-b border-rule-soft py-(--row-y) max-rail:py-2 ${selected ? "row-selected" : ""}`}
     >
       <span className="-my-1 grid place-items-center">
         <DoneToggle type={row.type} title={title} done={done} justDone={justDone} onToggle={onToggleDone} />
