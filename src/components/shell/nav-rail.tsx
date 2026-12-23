@@ -537,10 +537,10 @@ function useCreate(): () => void {
   };
 }
 
-/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
-/** Pages with a capture of their own. The rest get the app's, so Create does one thing everywhere. */
-const OWN_CAPTURE = /^\/(today|day\/|week|month|inbox|lists)/;
+/** Pages with a capture of their own (the browser-test pages bring theirs). The rest get the app's, so Create does one thing everywhere. */
+const OWN_CAPTURE = /^\/(dev\/|today|day\/|week|month|inbox|lists)/;
 
+/** Pages a person writes or sets things up on: the phone's Create button would only lie over them. */
 const NO_CREATE = /^\/(notes\/|settings|timetable)/;
 
 /** The phone's Create: a round button in reach of the thumb, at the end of the dock, so it never lies on the page's own words. */

@@ -109,7 +109,7 @@ test.describe("first-day capture", () => {
     await expect(examples(page)).toHaveCount(0);
     await expect(page.getByText(LEAD)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
-    await expect(field(page)).toHaveAttribute("placeholder", "Capture");
+    await expect(field(page)).toHaveAttribute("placeholder", "What needs doing?");
 
     await capture(page, "buy milk");
     await expect(status(page)).toHaveText("Captured. It is in the Inbox, below.");

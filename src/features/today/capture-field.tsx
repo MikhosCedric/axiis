@@ -210,6 +210,14 @@ export function CaptureField({
 
   useEffect(() => () => unmark.current(), []);
 
+  // A first capture ends the first day, and the field in the page becomes the card: open, so its answer is still in view.
+  const led = useRef(firstDay);
+  useEffect(() => {
+    if (!led.current || firstDay) return;
+    led.current = false;
+    input.current?.focus({ preventScroll: true });
+  }, [firstDay]);
+
   // Words typed into the server-drawn field before React hydrated it are in the input but not in state (a typed
   // character is not replayed), and the next render would write the empty state over them. Keep them. Safari is
   // slow enough here that a quick typist lost their first words.
@@ -370,7 +378,7 @@ export function CaptureField({
         {composer && (
           <button
             type="submit"
-            aria-label="Add"
+            aria-label="Add item"
             disabled={!value.trim()}
             // Kept from taking focus, or the keyboard would drop between one thought and the next.
             onPointerDown={(e) => e.preventDefault()}

@@ -180,7 +180,7 @@ export function PaletteProvider({
         router.push(areaHref(window.location.pathname, window.location.search.slice(1), id));
         return;
       }
-      // C goes to the page's capture field where it has one; anywhere else the palette captures.
+      // C brings in the capture card. A page drawn without one still captures here.
       if (e.key === CAPTURE_KEY && !press.altKey && !press.ctrlKey && !press.metaKey && !press.typing && !e.defaultPrevented) {
         if (document.querySelector("dialog[open]")) return;
         e.preventDefault();

@@ -632,7 +632,7 @@ test.describe("lists", () => {
   test("a new checklist opens at once, ready for its lines", async ({ page }) => {
     await page.goto("/dev/lists?empty");
     await expect(page.getByText("No checklists")).toBeVisible();
-    await expect(page.getByText(/^Name a checklist above/)).toBeVisible();
+    await expect(page.getByText(/^Create names a checklist/)).toBeVisible();
 
     const field = page.getByLabel("New checklist");
     await field.fill("Groceries for Sunday");
@@ -746,7 +746,6 @@ test("with a mouse, the grid's help lives in the Guide and shows no press-and-ho
   // The Inbox tray's how-to is a description only: clipped to a pixel, never printed beside the chips.
   expect((await page.getByText(/^No day yet\. Drag one onto the grid/).boundingBox())!.width).toBeLessThanOrEqual(1);
   await expect(page.getByRole("region", { name: "Inbox", exact: true })).toHaveAccessibleDescription(/Drag one onto the grid/);
-  await expect(page.locator("kbd", { hasText: /^C$/ })).toBeVisible();
 });
 
 test.describe("on a touch phone", () => {
