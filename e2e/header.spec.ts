@@ -2,7 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import { signedIn } from "./session";
 
 // The page head (page-header.tsx, the page-header utility): its parts never overlap, nothing hangs outside it,
-// and the capture's preview line has room of its own, so the grid below does not move when it appears.
+// and Create's card lies over the page, so nothing below moves when it comes in.
 
 const box = (page: Page, selector: string) =>
   page.evaluate((s) => {
@@ -26,22 +26,22 @@ for (const width of [1160, 1440, 1920]) {
     signedIn.use({ viewport: { width, height: 900 } });
 
     for (const { path, title } of pages) {
-      signedIn(`${path}: title, steps, capture, controls and preview do not overlap and stay inside the head`, async ({ page }) => {
+      signedIn(`${path}: title, steps and controls do not overlap and stay inside the head, and Create moves nothing`, async ({ page }) => {
         await page.goto(path);
         await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
         await page.evaluate(() => document.fonts.ready);
         await expect(page.locator(title)).toBeVisible();
 
         const before = await box(page, "[data-calendar-grid], section[aria-label='Days of the month']");
+        await page.keyboard.press("c");
         await page.locator("#capture").fill("Test tomorrow 10:30");
         await expect(page.locator("#capture-preview")).toBeVisible();
+        await expect(page.locator(".composer-card")).toBeInViewport({ ratio: 1 });
 
         const parts = {
           steps: await box(page, "main header nav"),
           title: await box(page, title),
-          capture: await box(page, "#capture"),
           controls: await box(page, "main header [data-slot='ctl']"),
-          preview: await box(page, "#capture-preview"),
         };
         const head = (await box(page, "main header"))!;
         for (const [name, b] of Object.entries(parts)) {
@@ -53,10 +53,9 @@ for (const width of [1160, 1440, 1920]) {
         const names = Object.keys(parts) as (keyof typeof parts)[];
         for (let i = 0; i < names.length; i++)
           for (let j = i + 1; j < names.length; j++) {
-            // The preview sits under the capture field, which is the one pair allowed to share edges, never area.
             expect(apart(parts[names[i]]!, parts[names[j]]!), `${names[i]} overlaps ${names[j]}`).toBe(true);
           }
-        // Nothing moved: the grid is where it was before the preview showed.
+        // Nothing moved: the grid is where it was before the card came in.
         const after = await box(page, "[data-calendar-grid], section[aria-label='Days of the month']");
         expect(after!.top).toBeCloseTo(before!.top, 0);
       });
@@ -66,6 +65,20 @@ for (const width of [1160, 1440, 1920]) {
 
 signedIn.describe("on a laptop, 1440 by 900", () => {
   signedIn.use({ viewport: { width: 1440, height: 900 } });
+
+  signedIn("Create's card closes on a press beside it, and that press still lands", async ({ page }) => {
+    await page.goto("/due");
+    await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+    const rail = page.getByRole("navigation", { name: "Primary" });
+    await rail.getByRole("button", { name: /^Create/ }).click();
+    const card = page.locator(".composer-card");
+    await expect(page.locator("#capture")).toBeFocused();
+    await expect(card).toHaveCSS("opacity", "1");
+    await page.keyboard.type("Half a thought");
+    await rail.getByRole("link", { name: /^Notes/ }).click();
+    await expect(page).toHaveURL(/notes$/);
+    await expect(card).toHaveCSS("opacity", "0");
+  });
 
   signedIn("the title keeps its place from the day to the week, month and year, and the side panel fits without scrolling", async ({ page }) => {
     await page.goto("/today");
