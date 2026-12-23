@@ -446,6 +446,28 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
     );
   }
 
+  function placeFree(place: NonNullable<Quick["actions"]["placeFree"]>) {
+    const before = item.time;
+    quick.close(true);
+    quick.batch([], async () => {
+      const result = await reach(place(item.key));
+      if (!result.ok) return { news: result.error };
+      return {
+        news: `${item.title} is at ${formatMinutes(result.start, clock)} now.`,
+        undo: () =>
+          quick.save(
+            item,
+            {},
+            () =>
+              before
+                ? quick.actions.setTime(item.key, before)
+                : quick.actions.clearTime(item.key),
+            `${item.title} is back where it was.`,
+          ),
+      };
+    });
+  }
+
   return (
     <Floating
       at={layer.at}
@@ -534,6 +556,15 @@ function PlanPanel({ quick, layer, onClosed }: PanelProps) {
             <p id={`${timeId}-error`} className="mt-1.5 text-[13px] text-ink">
               {error}
             </p>
+          )}
+          {quick.actions.placeFree && item.day >= today && (
+            <button
+              type="button"
+              className={`${choice} mt-2`}
+              onClick={() => placeFree(quick.actions.placeFree!)}
+            >
+              First free time
+            </button>
           )}
         </form>
       )}
