@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { SESSION_COOKIE, sessionSecret, signedIn } from "./session";
+import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 // Account deletion with a 14-day undo, on the in-memory account kept for it (`axiis-e2e-account=deletion`).
 
@@ -34,11 +34,10 @@ signedIn.describe("account deletion", () => {
   signedIn("is scheduled 14 days out, shown on every page, and undone from the banner", async ({ page }) => {
     await page.goto("/settings");
     await expect(banner(page)).toHaveCount(0);
-    const schedule = page.getByRole("button", { name: "Delete my account in 14 days" });
-    await expect(async () => {
-      await schedule.click();
-      await expect(banner(page)).toBeVisible({ timeout: 1000 });
-    }).toPass();
+    // Pressed once: it turns into Undo deletion, so there is nothing to press again if the notice is slow to come.
+    await hydrated(page);
+    await page.getByRole("button", { name: "Delete my account in 14 days" }).click();
+    await expect(banner(page)).toBeVisible();
 
     const sentence = `Your account is scheduled for deletion on ${dueDay()}.`;
     await expect(banner(page)).toContainText(sentence);
