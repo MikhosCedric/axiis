@@ -43,12 +43,8 @@ export default function AreaMenu({
       <AreaColorForm
         name={name}
         color={color}
-        save={async (next) => {
-          onPicked(next);
-          const result = await setAreaColorAction(id, next);
-          if (!result.ok) onPicked(color);
-          return result;
-        }}
+        onPick={onPicked}
+        save={(next) => setAreaColorAction(id, next)}
         onMessage={setMessage}
         onDone={() => onClosed(true)}
       />
