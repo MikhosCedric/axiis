@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-24",
+    title: "No blank bar at the top of a phone",
+    body: "Going to another page by a tap left an empty bar above its title, with only the search icon in it, until the app was opened again. Pages now start at the top every time.",
+  },
+  {
+    date: "2026-12-24",
     title: "Settings, one part at a time on a phone",
     body: "Settings opens as a short list on a phone, and each part opens on its own from it at once. Choices such as the theme and the time format use the same sliding switch as the rest of the app, on every size of screen.",
   },
