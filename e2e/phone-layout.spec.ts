@@ -153,6 +153,19 @@ signedIn("a page's title shares the header's line, and folds into it once it scr
   await expect(page).toHaveURL(/inbox/);
 });
 
+signedIn("a page opened by a tap starts on the header's line, as a loaded one does", async ({ page }) => {
+  await page.goto("/inbox");
+  await hydrated(page);
+  const search = (await page.getByRole("button", { name: "Search or go to" }).boundingBox())!;
+  const middle = search.y + search.height / 2;
+  for (const [link, title] of [["Due", "Due"], ["Notes", "Notes"], ["Inbox", "Inbox"]] as const) {
+    await page.getByRole("link", { name: new RegExp(`^${link}`) }).filter({ visible: true }).first().click();
+    const heading = page.getByRole("heading", { level: 1, name: title });
+    await expect(heading).toBeVisible();
+    await expect.poll(async () => { const box = (await heading.boundingBox())!; return Math.abs(box.y + box.height / 2 - middle); }).toBeLessThan(4);
+  }
+});
+
 /** A finger put down in the middle of `on`, moved by `dy` in steps, then lifted. Slow, so it is a pull and not a throw. */
 async function pull(page: Page, on: Locator, dy: number) {
   const box = (await on.boundingBox())!;
