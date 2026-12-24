@@ -195,10 +195,11 @@ signedIn.describe("year", () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/year");
     await hydrated(page);
-    const month = (name: string) => page.getByRole("link", { name, exact: true }).boundingBox();
-    const [jan, feb] = [await month("January"), await month("February")];
-    // February sits under January, not beside it.
-    expect(jan && feb && feb.y > jan.y && Math.abs(feb.x - jan.x) < 2).toBe(true);
+    // February sits under January, not beside it. Both are measured at one moment: the page scrolls itself down to
+    // this month once it is awake, and measured either side of that, February came out above.
+    const tops = await page.locator("[data-month]").evaluateAll((all) => all.slice(0, 2).map((m) => m.getBoundingClientRect()).map(({ x, y }) => ({ x, y })));
+    expect(tops[1].y).toBeGreaterThan(tops[0].y);
+    expect(Math.abs(tops[1].x - tops[0].x)).toBeLessThan(2);
     expect((await day(page, `${Y}-01-15`).boundingBox())!.width).toBeGreaterThanOrEqual(24);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     expect(await axe(page)).toEqual([]);
