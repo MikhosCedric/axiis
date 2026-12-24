@@ -47,3 +47,10 @@ export async function hydrated(page: Page): Promise<void> {
 export async function pinClock(context: BrowserContext, at: string, baseURL: string): Promise<void> {
   await context.addCookies([{ name: "axiis-e2e-at", value: at, url: baseURL }]);
 }
+
+/**
+ * Sets the page's clock to the week /dev/detail's sample items are in. The panel names a day by how far off it is
+ * ("tomorrow") and adds the year once it is another one, so a test that spells a date out fails when the real date
+ * gets there. Timers still run.
+ */
+export const inSampleWeek = (page: Page) => page.clock.setFixedTime(new Date("2026-10-07T12:00:00Z"));

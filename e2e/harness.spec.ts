@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { hydrated } from "./session";
+import { hydrated, inSampleWeek } from "./session";
 
 async function dragTo(page: Page, from: Locator, to: { x: number; y: number }, { escape = false } = {}) {
   const box = await from.boundingBox();
@@ -141,6 +141,10 @@ const whenOf = async (page: Page) => {
     return "(panel changing)";
   }
 };
+
+test.beforeEach(async ({ page }, { title }) => {
+  if (title.startsWith("detail: ")) await inSampleWeek(page);
+});
 
 test("detail: a time set for all of them moves the series and leaves other changed days alone", async ({ page }) => {
   await page.goto("/dev/detail?item=00000000-0000-4000-8000-000000000061");
