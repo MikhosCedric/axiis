@@ -110,7 +110,8 @@ test.describe("calendar grid", () => {
     await page.keyboard.press("Enter");
     await expect(dialog).toBeHidden();
     await expect(block(page, /^Lunch with Ana 11:00, to 11:30, Thursday 12 March, No area, planned/)).toBeVisible();
-    await expect(page.locator("[data-calendar-status]")).toHaveText("Planned for Thursday 12 March, 11:00 to 11:30.");
+    // The date gains its year once the real one is another.
+    await expect(page.locator("[data-calendar-status]")).toHaveText(/^Planned for Thursday 12 March( 2026)?, 11:00 to 11:30\.$/);
   });
 
   test("a length typed in capture wins over the slot's", async ({ page }) => {
