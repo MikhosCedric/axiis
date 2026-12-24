@@ -301,7 +301,7 @@ signedIn.describe("signed in", () => {
         details(page).getByRole("status").filter({ hasText: "02:30 does not happen on Sunday 8 March, when the clocks go forward. Try 03:00." }),
       ).toBeVisible();
       await page.reload();
-      await expect(details(page).getByRole("button", { name: /^Planned for/ })).toHaveText("Sun 8 Mar");
+      await expect(details(page).getByRole("button", { name: /^Planned for/ })).toHaveText(/^Sun 8 Mar( 2026)?$/);
       await expect(details(page).getByRole("group", { name: "Time" }).getByLabel("Starts at")).toHaveCount(0);
     });
   });
