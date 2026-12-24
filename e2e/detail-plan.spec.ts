@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import { pick, picker } from "./pick";
-import { hydrated } from "./session";
+import { hydrated, inSampleWeek } from "./session";
 
 const WAITING_TASK = "/dev/detail?item=00000000-0000-4000-8000-000000000050";
 const TASK_WITH_SUBTASKS = "/dev/detail?item=00000000-0000-4000-8000-000000000001";
@@ -22,6 +22,8 @@ const openRepeat = async (page: Page) => {
   if ((await repeatRow(page).getAttribute("aria-expanded")) !== "true") await repeatRow(page).click();
 };
 const status = (page: Page, text: string | RegExp) => details(page).getByRole("status").filter({ hasText: text });
+
+test.beforeEach(({ page }) => inSampleWeek(page));
 
 test("detail: a waiting task is planned for today, timed, and taken off its day again", async ({ page }) => {
   await page.goto(WAITING_TASK);
