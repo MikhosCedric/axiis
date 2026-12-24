@@ -935,7 +935,7 @@ export function tagList(tags: readonly string[]): string {
   return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-type Captured = Extract<CaptureResult, { ok: true }>;
+export type Captured = Extract<CaptureResult, { ok: true }>;
 
 /** Lines the capture field's placeholder turns through on an account's first day, each one real capture syntax. */
 export const CAPTURE_EXAMPLES = ["dentist tomorrow 9:00 #health", "call Sam friday 14:00 for 30m", "buy milk", "gym every tuesday 7:30 to 9"] as const;

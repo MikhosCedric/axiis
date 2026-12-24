@@ -34,7 +34,7 @@ On `ux-clarity` (PR #82), one commit per step:
 - **Kinds and states.** The printed key also shows the shapes (Task, Event, Checklist). An event says its whole time on the Score and the Week; a task its start. An open timed item whose time is over says "passed". One due mark (a small flag and words) on beams, chips, List rows, Week rows and Next up.
 - **Past and today on the Week.** Past days are a step quieter; today is an Ink disc, as on the Month. The left-over strip moved below the day.
 - **One vocabulary.** The pile with no day is the Inbox everywhere; "Waiting" is gone from the screen. Due's first group is "Past due". Inbox, Due and Lists say what they are for under their title.
-- **Orientation.** A four-step tour (capture, the Score, Inbox or Today, the Guide) on a new account's Today, skippable, remembered in the `tour` cookie, and replayable from the Guide's new "What you see" section, which explains every shape, line form and word.
+- **Orientation.** (Replaced by the welcome on 2026-12-24, see `DESIGN.md`.) A four-step tour (capture, the Score, Inbox or Today, the Guide) on a new account's Today, skippable, remembered in the `tour` cookie, and replayable from the Guide's new "What you see" section, which explains every shape, line form and word.
 
 ## Left out, and why
 

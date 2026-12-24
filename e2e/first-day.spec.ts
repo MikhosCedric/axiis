@@ -133,7 +133,11 @@ signedIn.describe("first day on the real route", () => {
 
   signedIn.beforeEach(async ({ context, request, baseURL }) => {
     expect((await reset(request)).status()).toBe(204);
-    await context.addCookies([{ name: "axiis-e2e-account", value: "empty", url: baseURL }]);
+    await context.addCookies([
+      { name: "axiis-e2e-account", value: "empty", url: baseURL },
+      // The welcome has its own spec; this is the day behind it.
+      { name: "tour", value: "done", url: baseURL },
+    ]);
   });
 
   signedIn("an empty account sees examples, and its first capture links to the Inbox, where it is", async ({ page }) => {

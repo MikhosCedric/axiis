@@ -9,6 +9,8 @@ export const DENSITY_COOKIE = "density";
 export const CLOCK_COOKIE = "clock";
 export const FOCUS_COOKIE = "focus";
 export const TOUR_COOKIE = "tour";
+/** The window event the Guide sends for the welcome. Today, when on screen, opens it and cancels the event. */
+export const OPEN_WELCOME = "axiis:welcome";
 /** "off" once the suggestion to colour areas is dismissed. */
 export const COLOR_HINT_COOKIE = "colour-hint";
 /** "off" once desktop reminders are turned off in Settings. Only the desktop app reads reminders at all. */
@@ -22,7 +24,7 @@ export function readReminders(value: string | undefined): boolean {
 }
 
 /**
- * Whether Today shows the tour: on a new account until it is finished or skipped ("done"), and on any
+ * Whether Today opens the welcome: on a new account until it is finished or skipped ("done"), and on any
  * account once the Guide asks for it again ("replay").
  */
 export function readTour(value: string | undefined, firstDay: boolean): boolean {

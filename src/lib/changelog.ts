@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-24",
+    title: "A welcome for new accounts",
+    body: "The first time you sign in, three short screens say what Axiis does, let you choose its look and add your classes, and help you put a first real task on your day. Skip it any time. To see it on an account you already have, open the Guide and choose “See the welcome again”.",
+  },
+  {
+    date: "2026-12-24",
     title: "The notes list keeps up",
     body: "Going back to Notes after writing, renaming or deleting one could show the list as it was before. The note was always saved; now the list shows it too.",
   },

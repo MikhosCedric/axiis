@@ -44,7 +44,6 @@ import { PLAN_DAY_SHOWN, PlanDayStrip } from "./plan-day-strip";
 import { RestOfDay } from "./rest-button";
 import { restOfDay } from "./rest-of-day";
 import { seriesTimeOffer } from "./series-time";
-import { Tour } from "./tour";
 import { DAY_VIEW_PARAM, type DayData, type DayViewMode } from "./types";
 
 /** The writes the day makes. Defaults to the server actions; a dev harness passes in-memory ones. */
@@ -82,7 +81,6 @@ export function DayView({
   dueSoon,
   countdowns,
   focus: focusSaved = false,
-  tour = false,
   filter = NO_FILTER,
   actions = serverActions,
 }: {
@@ -97,8 +95,6 @@ export function DayView({
   countdowns?: CountdownStrip | null;
   /** Focus, as this device last left it. */
   focus?: boolean;
-  /** Show the getting-started tour: a new account, or the Guide asked for it again. */
-  tour?: boolean;
   /** What the page narrowed its data to; the data passed in is already narrowed. */
   filter?: ViewFilter;
   actions?: DayActions;
@@ -167,7 +163,6 @@ export function DayView({
           trayRef={setTrayHost}
           focus={focus}
           firstDay={firstDay}
-          tour={tour}
           filter={filter}
           capture={actions.capture}
           paste={actions.paste}
@@ -224,7 +219,6 @@ function DayPage({
   trayRef,
   focus,
   firstDay,
-  tour,
   filter,
   capture,
   paste,
@@ -241,7 +235,6 @@ function DayPage({
   trayRef: (el: HTMLElement | null) => void;
   focus: boolean;
   firstDay: boolean;
-  tour: boolean;
   filter: ViewFilter;
   capture: DayActions["capture"];
   paste: DayActions["paste"];
@@ -340,8 +333,6 @@ function DayPage({
         )}
         <FilterChips filter={filter} className="mt-2.5" />
       </PageHeader>
-
-      {isToday && tour && <Tour />}
 
       {/* Wide: the day takes the left, and what surrounds it (Next up, the plan, left-overs, the week) stacks on the right.
           Narrow: one column, in the order they read, the week left out, at most 720px and centred so no blank strip sits

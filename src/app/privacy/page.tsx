@@ -98,7 +98,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>What you have already seen:</strong> <code>{TOUR_COOKIE}</code> and <code>{COLOR_HINT_COOKIE}</code>,
-          so the tour and a tip about area colours do not come back.
+          so the welcome and a tip about area colours do not come back.
         </li>
         <li>
           <code>{EMAIL_WAIT_COOKIE}</code> spaces out sign-in emails. It lasts 30 seconds.

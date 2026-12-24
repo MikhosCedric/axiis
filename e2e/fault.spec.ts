@@ -82,7 +82,10 @@ signedIn("a capture that cannot reach the server is kept on the device and says 
 signedIn("a capture queued by one account is never sent into the account signed in after it", async ({ page, context, baseURL }) => {
   // Account A (`empty`) queues a capture offline. Then, as if another tab signed A out and B (`settings`) in, the
   // session switches to B while A's page is still open. When the connection returns, A's stale page tries to send.
-  await context.addCookies([{ name: "axiis-e2e-account", value: "empty", url: baseURL! }]);
+  await context.addCookies([
+    { name: "axiis-e2e-account", value: "empty", url: baseURL! },
+    { name: "tour", value: "done", url: baseURL! },
+  ]);
   await page.goto("/today");
   const field = page.locator("#capture");
   await hydrated(page);
