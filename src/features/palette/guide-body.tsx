@@ -5,7 +5,7 @@
 import { useRouter } from "next/navigation";
 import { useId, type ReactNode } from "react";
 import { AreaMark } from "@/components/area-mark";
-import { TOUR_COOKIE } from "@/components/shell/cookies";
+import { OPEN_WELCOME, TOUR_COOKIE } from "@/components/shell/cookies";
 import { Glyph } from "@/features/today/glyph";
 import { Kbd, type GuideTopic } from "./guide";
 import { CAPTURE_WORDS, KINDS, STATES, WORDS } from "./guide-content";
@@ -98,10 +98,11 @@ function MonthTopic({ id }: { id: string }) {
   );
 }
 
-/** What every shape, line and word means, on every screen, and the way back into the tour. */
+/** What every shape, line and word means, on every screen, and the way back into the welcome. */
 function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
   const router = useRouter();
   function replay() {
+    if (!window.dispatchEvent(new Event(OPEN_WELCOME, { cancelable: true }))) return onClose();
     document.cookie = `${TOUR_COOKIE}=replay; path=/; max-age=31536000; samesite=lax`;
     onClose();
     router.push("/today");
@@ -167,7 +168,7 @@ function KeyTopic({ id, onClose }: { id: string; onClose: () => void }) {
           onClick={replay}
           className="rounded-lg border border-rule px-3 py-1.5 font-medium text-ink-2 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11"
         >
-          Take the tour again
+          See the welcome again
         </button>
       </p>
     </Topic>

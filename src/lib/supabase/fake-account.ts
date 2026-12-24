@@ -581,7 +581,8 @@ export type FakeAccountKind =
   | "timetable"
   | "coursework"
   | "year"
-  | "reminders";
+  | "reminders"
+  | "welcome";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =

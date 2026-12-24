@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { FOCUS_COOKIE, readFocus, readTour, TOUR_COOKIE } from "@/components/shell/cookies";
+import { ACCENT_COOKIE, readAccent } from "@/components/shell/appearance";
+import { FOCUS_COOKIE, readFocus, readTheme, readTour, THEME_COOKIE, TOUR_COOKIE } from "@/components/shell/cookies";
 import { narrowUpcoming, stripOf } from "@/features/countdowns/model";
 import { getCountdowns } from "@/features/countdowns/server";
 import { DayView } from "@/features/day/day-view";
@@ -12,6 +13,7 @@ import { loadLeftover } from "@/features/day/leftover";
 import { filterDay } from "@/features/filter/apply";
 import { getFilter } from "@/features/filter/server";
 import { TagColorsProvider } from "@/features/tags/tag-colors";
+import { Welcome } from "@/features/welcome/welcome";
 import { getReadRepo } from "@/lib/items";
 
 export const metadata: Metadata = { title: "Today" };
@@ -39,9 +41,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
         countdowns={countdowns ? stripOf(narrowUpcoming(countdowns.upcoming, filter)) : null}
         mode={mode}
         focus={readFocus(jar.get(FOCUS_COOKIE)?.value)}
-        tour={readTour(jar.get(TOUR_COOKIE)?.value, data.firstDay)}
         detail={<DetailPanel itemId={itemId} />}
       />
+      <Welcome asked={readTour(jar.get(TOUR_COOKIE)?.value, data.firstDay)} theme={readTheme(jar.get(THEME_COOKIE)?.value)} accent={readAccent(jar.get(ACCENT_COOKIE)?.value)} />
     </TagColorsProvider>
   );
 }

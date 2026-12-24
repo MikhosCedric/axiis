@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
-import { SESSION_COOKIE, sessionSecret, signedIn } from "./session";
+import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 // The busy account seeds its week around the server's real today in the server's own zone. The server and
 // the browser run on one machine, so the browser takes that zone too, and the tz cookie says it from the start.
@@ -105,38 +105,34 @@ signedIn.describe("a busy day", () => {
   }
 });
 
-// A new account sees the tour (readTour's unit test). Here it is asked for through the cookie the Guide writes,
-// on the busy account, since the shared empty account belongs to the first-day spec running alongside.
-signedIn.describe("the tour", () => {
+// A new account's welcome has its own spec. An account in use sees it only when the Guide asks, and loses nothing by it.
+signedIn.describe("the welcome, asked for again", () => {
   signedIn.beforeEach(async ({ page, request, baseURL }) => {
     await useAccount(page, request, baseURL, "busy");
-    await page.context().addCookies([{ name: "tour", value: "replay", url: baseURL }]);
   });
 
-  signedIn("steps through three steps once, and the Guide brings them back", async ({ page, baseURL }) => {
+  signedIn("stays away until the Guide opens it, and Escape or Skip ends it", async ({ page, baseURL }) => {
+    const welcome = page.getByRole("dialog", { name: "Welcome to Axiis" });
+    const tour = async () => (await page.context().cookies(baseURL)).find((c) => c.name === "tour")?.value;
     await page.goto("/today");
-    const tour = page.getByRole("region", { name: "The grid is your day" });
-    await expect(tour).toBeVisible();
-    await expect(tour).toContainText("1 of 3");
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await hydrated(page);
+    await expect(welcome).toHaveCount(0);
 
-    for (const title of ["Inbox or Today", "The Guide explains the rest"]) {
-      await page.getByRole("button", { name: "Next", exact: true }).click();
-      await expect(page.getByRole("region", { name: title })).toBeVisible();
+    for (const end of ["Escape", "Skip", "from another page"]) {
+      if (end === "from another page") {
+        await page.goto("/week");
+        await hydrated(page);
+      }
+      await page.getByRole("button", { name: "Guide" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "See the welcome again" }).click();
+      await expect(welcome).toBeVisible();
+      if (end === "Escape") await page.keyboard.press("Escape");
+      else await welcome.getByRole("button", { name: "Skip" }).click();
+      await expect(welcome).toHaveCount(0);
+      expect(await tour()).toBe("done");
     }
-    await expect(page.getByRole("button", { name: "Skip the tour" })).toHaveCount(0);
-    await page.getByRole("button", { name: "Done", exact: true }).click();
-    await expect(page.getByRole("region", { name: "The Guide explains the rest" })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("region", { name: "The grid is your day" })).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Guide" }).click();
-    const guide = page.getByRole("dialog");
-    await expect(guide.getByRole("list", { name: "Kinds of item" }).getByRole("listitem")).toHaveCount(3);
-    await guide.getByRole("button", { name: "Take the tour again" }).click();
-    await expect(page.getByRole("region", { name: "The grid is your day" })).toBeVisible();
-    await page.getByRole("button", { name: "Skip the tour" }).click();
-    await expect(page.getByRole("region", { name: "The grid is your day" })).toHaveCount(0);
-    expect((await page.context().cookies(baseURL)).find((c) => c.name === "tour")?.value).toBe("done");
+    await hydrated(page);
+    await expect(welcome).toHaveCount(0);
   });
 });

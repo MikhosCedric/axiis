@@ -54,7 +54,7 @@ A solo productivity web app. One connected set of items, shown through many view
 
 **Due mark**: the one quiet sign of a due date wherever an item is drawn: a small flag and words ("Due today", "Past due", "Due Tue"). The flag is filled once the date has come.
 
-**Tour**: four skippable steps on a new account's Today (capture, the grid, Inbox or Today, the Guide), remembered in the cookie `tour` and replayable from the Guide.
+**Welcome**: three skippable screens a new account's first Today opens (what Axiis is, theme, accent and classes, a first real task), remembered in the cookie `tour` and opened again from the Guide. A class added there is an area.
 
 **Span**: which of the three calendar views a page is, Day, Week or Month, chosen with one switch that keeps the date in focus. Never "zoom" or "mode" on screen (`mode` is the code's word for the Day's grid or List). On a narrow screen the Week shows three days from the day its address names.
 
