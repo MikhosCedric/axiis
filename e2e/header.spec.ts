@@ -101,7 +101,7 @@ signedIn.describe("on a laptop, 1440 by 900", () => {
 signedIn.describe("on a wide window, 1920 by 1080", () => {
   signedIn.use({ viewport: { width: 1920, height: 1080 } });
 
-  for (const [name, path] of [["Due", "/due"], ["Week", "/week"], ["Notes", "/notes"]] as const) {
+  for (const [name, path] of [["Done", "/done"], ["Lists", "/lists"], ["Tags", "/tags"]] as const) {
     signedIn(`${name}'s placeholder stands where its page lands, so nothing shifts sideways`, async ({ page }) => {
       // The fetch ahead that brings the placeholder: the second of two, after the one for the route's shape. A slow
       // machine can call the network idle before it is over.
@@ -124,7 +124,7 @@ signedIn.describe("on a wide window, 1920 by 1080", () => {
       const from = (await bone.boundingBox())!.x;
       release();
       const title = page.getByRole("heading", { level: 1 });
-      await expect(title).toContainText(name === "Week" ? " to " : name);
+      await expect(title).toContainText(name);
       expect(Math.abs((await title.boundingBox())!.x - from)).toBeLessThanOrEqual(2);
     });
   }

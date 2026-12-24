@@ -14,6 +14,16 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-24",
+    title: "The notes list keeps up",
+    body: "Going back to Notes after writing, renaming or deleting one could show the list as it was before. The note was always saved; now the list shows it too.",
+  },
+  {
+    date: "2026-12-24",
+    title: "Pages that are ready when you click",
+    body: "On a computer, Day, Week, Month, Inbox, Due and Notes open at once, without a grey outline first. Steps pressed quickly all count: back then on is where you were, and three weeks on is three, by the arrows or by [ and ]. A search result on a phone is swiped or held like any other row.",
+  },
+  {
+    date: "2026-12-24",
     title: "First free time",
     body: "Plan has a new choice for anything on a day: First free time puts it in the first gap between 8:00 and 22:00 that is long enough for its estimate, or for half an hour without one. It says when that is, and Undo puts it back.",
   },

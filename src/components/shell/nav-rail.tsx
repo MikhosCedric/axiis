@@ -303,6 +303,13 @@ function Rail({
   );
 }
 
+/**
+ * With the Day, the Week and the Month, the pages the panel fetches whole ahead of a click, as the phone's bar does. A
+ * mouse gives about a tenth of a second between reaching a link and pressing it, less than a page takes to come, and
+ * a placeholder once drawn stays for 300ms however soon its page follows (React's throttle).
+ */
+const DAILY_PLACES: readonly PlaceId[] = ["inbox", "due", "notes"];
+
 function PlaceList({
   heading,
   places,
@@ -336,6 +343,7 @@ function PlaceList({
             <li key={p.id}>
               <WarmLink
                 href={p.span && spans ? spans[p.span.is] : hrefOf(p.href)}
+                near={p.span ? p.span.is !== "year" : DAILY_PLACES.includes(p.id)}
                 title={navTitle(p)}
                 aria-keyshortcuts={p.span && spans ? p.span.key : undefined}
                 aria-current={here ? "page" : undefined}

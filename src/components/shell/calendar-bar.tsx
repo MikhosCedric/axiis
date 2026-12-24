@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from "react";
 import type { LocalDate } from "@/domain/item";
 import { dayHref, isTypingTarget, navTarget, shortcutAction, type DayNavAction } from "@/features/day/nav";
 import type { DayViewMode } from "@/features/day/types";
@@ -100,6 +100,57 @@ function spanOf(span: Span, date: LocalDate, today: LocalDate, mode: DayViewMode
   };
 }
 
+/** How long a step may take to arrive and still be the place the next press counts from. */
+const ASKED_MS = 5000;
+
+/** The last step asked for and every address passed on the way to it. It outlives the page it was asked on, which a placeholder may replace. */
+let asked: { to: LocalDate; through: string[]; when: number } | null = null;
+
+/** The step still to arrive, when `href` is a place its presses passed through. */
+const pendingAt = (href: string) => (asked && asked.through.includes(href) && performance.now() - asked.when < ASKED_MS ? asked : null);
+
+/**
+ * Where the arrows and their keys count from. A press is quicker than a page, so two in a row must count from the
+ * place the first asked for, not from the one still on screen: back then on again is where you were, and three
+ * steps are three.
+ */
+function useSteps(at: (date: LocalDate) => ReturnType<typeof spanOf>, shown: LocalDate) {
+  const here = at(shown).href(shown);
+  useLayoutEffect(() => {
+    if (asked?.through.at(-1) === here) asked = null;
+  }, [here]);
+  return useCallback(
+    (action: DayNavAction): { href: string; moves: boolean } => {
+      const pending = pendingAt(here);
+      const from = at(pending?.to ?? shown);
+      const to = from.step(action);
+      const href = from.href(to);
+      const moves = !from.same(to);
+      if (moves) asked = { to, through: [...(pending?.through ?? [here]), href], when: performance.now() };
+      return { href, moves };
+    },
+    [at, here, shown],
+  );
+}
+
+/** The bar's keys. One listener at a time: the page on its way takes over from the one it replaces. */
+let listening: ((e: KeyboardEvent) => void) | null = null;
+function listen(next: ((e: KeyboardEvent) => void) | null) {
+  if (listening) document.removeEventListener("keydown", listening);
+  listening = next;
+  if (next) document.addEventListener("keydown", next);
+}
+
+/** Lets a bar's keys go, but not while a step is on its way: the placeholder between two pages has no bar to hear the next press. */
+function unlisten(mine: (e: KeyboardEvent) => void) {
+  if (listening !== mine) return;
+  if (!asked) return listen(null);
+  listen((e) => {
+    if (asked && performance.now() - asked.when < ASKED_MS && asked.through.some((href) => href.split("?")[0] === window.location.pathname)) mine(e);
+    else listen(null);
+  });
+}
+
 const THREE_DAYS = { nav: "Week", one: "three days", now: "today" };
 
 /** The Week on a narrow screen: three days from `from`, stepped three at a time. Its address names the first of them. */
@@ -158,7 +209,10 @@ export function CalendarBar({
   // Three days of the week on a narrow screen (ADR-0004): the title, the steps and the keys all speak of those three.
   const three = useNarrow() && span === "week" ? from : null;
   const words = three ? THREE_DAYS : NAMES[span];
-  const now = three ? threeDays(three, today) : spanOf(span, date, today, mode, startsOn);
+  const narrow = three !== null;
+  const at = useCallback((day: LocalDate) => (narrow ? threeDays(day, today) : spanOf(span, day, today, mode, startsOn)), [narrow, span, today, mode, startsOn]);
+  const now = at(three ?? date);
+  const stepFrom = useSteps(at, three ?? date);
   const previous = now.step("previous");
   const next = now.step("next");
   const { anchor } = now;
@@ -193,24 +247,32 @@ export function CalendarBar({
         defaultPrevented: e.defaultPrevented,
         typing: target !== null && isTypingTarget(target),
       };
-      const here = three ? threeDays(three, today) : spanOf(span, date, today, mode, startsOn);
       const action = shortcutAction(press);
       if (action) {
-        const to = here.step(action);
-        if (here.same(to)) return;
+        const { href, moves } = stepFrom(action);
+        if (!moves) return;
         e.preventDefault();
-        router.push(keep(here.href(to)));
+        router.push(keep(href));
         return;
       }
       // D, W, M and Y: the day, week, month or year that holds the day on screen. A dialog keeps its own keys.
       const other = spanShortcut(press);
       if (!other || other === span || e.shiftKey || document.querySelector("dialog[open]")) return;
       e.preventDefault();
-      router.push(keepSpans(spanHrefs(here.anchor, today, mode, startsOn), keep)[other]);
+      router.push(keepSpans(spanHrefs(anchor, today, mode, startsOn), keep)[other]);
     }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [router, span, date, today, mode, startsOn, keep, three]);
+    listen(onKey);
+    return () => unlisten(onKey);
+  }, [router, span, today, mode, startsOn, keep, anchor, stepFrom]);
+
+  /** A click on a step: the link's own address, unless a step before it has yet to arrive. */
+  const press = (action: DayNavAction) => (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const href = keep(stepFrom(action).href);
+    if (href === e.currentTarget.getAttribute("href")) return;
+    e.preventDefault();
+    router.push(href);
+  };
 
   const gap = now.title.indexOf(" ");
   const stripHref = useCallback((to: LocalDate) => keep(dayHref(to, today, mode)), [keep, today, mode]);
@@ -221,6 +283,7 @@ export function CalendarBar({
       <nav aria-label={words.nav} data-slot="nav" data-calendar-bar={span} className="flex flex-none items-center gap-2 max-rail:order-2 max-rail:gap-0">
         <Link
           href={keep(now.href(today))}
+          onClick={press("today")}
           aria-keyshortcuts="t"
           aria-current={now.atNow ? "true" : undefined}
           title={now.atNow ? `Showing ${words.now}` : `Back to ${words.now} ( T )`}
@@ -230,13 +293,13 @@ export function CalendarBar({
         </Link>
         {/* One pair, so the steps never wrap apart. */}
         <span className={`inline-flex flex-none ${span === "day" ? "max-rail:hidden" : ""}`}>
-          <WarmLink href={keep(now.href(previous))} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
+          <WarmLink href={keep(now.href(previous))} onClick={press("previous")} near={near === "previous"} className={`${button} ${plain} w-11 rounded-r-none`} aria-keyshortcuts="[" title={`Previous ${words.one} ( [ )`}>
             <Chevron to="back" />
             <span className="sr-only">
               Previous {words.one}, {now.name(previous)}
             </span>
           </WarmLink>
-          <WarmLink href={keep(now.href(next))} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
+          <WarmLink href={keep(now.href(next))} onClick={press("next")} near={near === "next"} className={`${button} ${plain} -ml-px w-11 rounded-l-none`} aria-keyshortcuts="]" title={`Next ${words.one} ( ] )`}>
             <Chevron to="on" />
             <span className="sr-only">
               Next {words.one}, {now.name(next)}

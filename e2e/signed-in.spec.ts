@@ -517,6 +517,36 @@ signedIn.describe("signed in", () => {
     await expect(page.getByRole("link", { name: new RegExp(title) })).toBeVisible();
   });
 
+  for (const width of [390, 1440]) {
+    signedIn(`the notes list has what a note was just called, though it was fetched ahead, at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/notes?q=zzz-none");
+      await hydrated(page);
+      await page.getByRole("button", { name: "New note" }).click();
+      await expect(page).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
+      await page.waitForLoadState("networkidle");
+      const title = `Renamed at ${width} ${Date.now()}`;
+      await page.getByRole("textbox", { name: "Title", exact: true }).fill(title);
+      await expect(page.getByText("Saved", { exact: true })).toBeVisible();
+      await page.getByRole("link", { name: /^Notes/ }).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL(/\/notes$/);
+      const row = page.getByRole("link", { name: new RegExp(title) });
+      await expect(row).toBeVisible();
+
+      // Deleted, it is gone from the list fetched ahead as well.
+      await row.click();
+      await page.getByRole("button", { name: "Delete this note" }).click();
+      await page.getByRole("group", { name: "Delete this note?" }).getByRole("button", { name: "Yes" }).click();
+      await expect(page).toHaveURL(/\?deleted=/);
+      await page.getByRole("link", { name: /^Inbox/ }).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL(/\/inbox$/);
+      await page.getByRole("link", { name: /^Notes/ }).filter({ visible: true }).first().click();
+      await expect(page).toHaveURL(/\/notes$/);
+      await expect(page.getByRole("heading", { level: 1, name: "Notes" })).toBeVisible();
+      await expect(row).toHaveCount(0);
+    });
+  }
+
   for (const path of ["/today", "/inbox", "/due", "/settings"]) {
     signedIn(`${path} has no serious or critical axe violations`, async ({ page }) => {
       await page.goto(path);
