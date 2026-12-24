@@ -16,6 +16,8 @@ test("@smoke the sign-in page loads and takes an address", async ({ page }) => {
 });
 
 signedIn("@smoke capture an item, open it in the panel and mark it done", async ({ page, browserName }) => {
+  // Three page loads: 13 to 26 of the usual 30 seconds in CI's WebKit on a good day. Each step keeps its own limit.
+  signedIn.slow();
   const title = `Smoke ${browserName} ${Date.now()}`;
   await page.goto("/today");
   await hydrated(page);
@@ -45,6 +47,7 @@ signedIn("@smoke capture an item, open it in the panel and mark it done", async 
 // Firefox has no `field-sizing: content`, so the title field there is grown by script (src/lib/use-fit-height.ts);
 // without it a long title is cut to its first line.
 signedIn("@smoke a long title shows whole in the panel", async ({ page, browserName }) => {
+  signedIn.slow();
   const title = `Smoke ${browserName} ${Date.now()} book the ferry, the hotel near the harbour and a quiet table by the window for the whole family`;
   await page.goto("/today");
   await hydrated(page);
