@@ -1015,8 +1015,8 @@
   transition: translate var(--dur-travel) var(--ease-axiis);
 }
 
-.week-strip-disc::before {
-  content: "";
+/* An element, not ::before: axe cannot see a pseudo-element behind text, and read the number against the page instead. */
+.week-strip-disc > span {
   display: block;
   width: 34px;
   height: 34px;
