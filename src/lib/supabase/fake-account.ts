@@ -582,7 +582,8 @@ export type FakeAccountKind =
   | "coursework"
   | "year"
   | "reminders"
-  | "welcome";
+  | "welcome"
+  | "sessions";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -639,7 +640,7 @@ function createAccount(kind: FakeAccountKind) {
                 ? flowsFixtures()
                 : kind === "review"
                   ? reviewFixtures(areas.rows)
-                  : kind === "estimates"
+                  : kind === "estimates" || kind === "sessions"
                     ? estimatesFixtures()
                     : kind === "habits"
                       ? habitsFixtures(new Date())
