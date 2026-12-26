@@ -1,0 +1,36 @@
+name: uptime
+
+# Asks the live site how it is, once an hour. GitHub emails the owner when a scheduled run fails, so this is a free
+# uptime monitor with no account or secret (docs/launch-checklist.md, "Monitoring"). GitHub can start a scheduled run
+# late, and turns the schedule off after 60 days with no commits; Actions, uptime, Enable turns it back on.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime
+  cancel-in-progress: true
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The site and its database answer
+        env:
+          URL: https://axiis-lovat.vercel.app/api/health
+        run: |
+          # Four tries over about a minute and a half, so one slow start or a deploy does not send an email.
+          for wait in 0 15 30 45; do
+            sleep "$wait"
+            if body=$(curl -sS --max-time 20 "$URL") && grep -q '^{"ok":true,' <<<"$body"; then
+              echo "Up: $body"
+              exit 0
+            fi
+            echo "No good answer yet: ${body:0:300}"
+          done
+          echo "::error::Axiis did not answer as healthy four times in a row. Open $URL to see what it says."
+          exit 1
