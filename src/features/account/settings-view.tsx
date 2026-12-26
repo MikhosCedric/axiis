@@ -23,6 +23,7 @@ import {
   type TemplateActions,
 } from "@/features/templates/templates-section";
 import { RemindersSection, type RemindersActions } from "@/features/reminders/reminders-section";
+import { RestoreRow, type RestoreActions } from "@/features/restore/restore-row";
 import { AreasSection, type AreaActions } from "./areas-section";
 import {
   DeleteAccountSection,
@@ -70,6 +71,7 @@ export function SettingsView({
   templates = null,
   feed = null,
   reminders = null,
+  restore = null,
 }: {
   email: string | null;
   areas: Area[];
@@ -107,6 +109,8 @@ export function SettingsView({
   feed?: { state: FeedSectionState; actions: FeedActions } | null;
   /** Reminders on this device; null hides the section (not set up, before migration 0026, or in the desktop app). */
   reminders?: { owner: string; pushKey: string; saved: readonly string[]; actions: RemindersActions } | null;
+  /** Puts an exported file back; null leaves the row out. */
+  restore?: RestoreActions | null;
 }) {
   // Grouped as a phone lists them: what a reader's things are called, how this device behaves, then their data.
   const groups: SettingsPart[][] = [
@@ -191,9 +195,10 @@ export function SettingsView({
                     <a href={EXPORT_PATH} download className={rowLink}>
                       Export your data
                     </a>
-                    <span className={hint}>One JSON file, times in UTC.</span>
+                    <span className={hint}>Everything you have, in one file to keep as a backup.</span>
                   </span>
                 </li>
+                {restore && <RestoreRow actions={restore} className={row} />}
                 <li className={`${row} pointer-coarse:hidden`}>
                   <span className="flex-1 font-medium text-ink">Keyboard shortcuts</span>
                   <span className="text-[13px] text-ink-2">

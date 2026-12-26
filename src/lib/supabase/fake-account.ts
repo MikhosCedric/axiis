@@ -5,6 +5,7 @@ import { fakeRepo, makeItem } from "@/features/today/test-support";
 import { memoryDeletionPort } from "@/lib/account/fake";
 import { memoryFeed } from "@/lib/feed/fake";
 import { memoryDevices } from "@/lib/reminders/fake";
+import { fakeRestoreRepo } from "@/lib/restore/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
@@ -583,7 +584,8 @@ export type FakeAccountKind =
   | "year"
   | "reminders"
   | "welcome"
-  | "sessions";
+  | "sessions"
+  | "restore";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -805,6 +807,21 @@ function createAccount(kind: FakeAccountKind) {
     }),
     devices: memoryDevices(),
     readExport,
+    restore: fakeRestoreRepo({
+      userId,
+      areas: areas.rows,
+      tags: fake.tags,
+      items,
+      trash: fake.trash,
+      archived: fake.archived,
+      bodyText: notesStore.bodyText,
+      links: notesStore.links,
+      itemTags: fake.itemTags,
+      goals: goals.rows,
+      goalItems: goals.linked,
+      templates: templates.rows,
+      timetable: timetable.box,
+    }),
   };
 }
 
