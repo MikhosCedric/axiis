@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-26",
+    title: "Choose the pages in the menu",
+    body: "In Settings, Display, untick the pages you do not use, such as Goals, Timetable or Tags. They leave the side panel, or More on a phone, and keep everything in them. Search and the keyboard still open them, and a tick brings them back.",
+  },
+  {
+    date: "2026-12-26",
     title: "Restore from a file",
     body: "The file you export can now be put back. In Settings, under Your data and help, choose Restore from a file. Axiis says what is missing first, then adds only that: nothing you have is changed or removed. It works in a new account too, so an export kept on your phone or computer is a real backup.",
   },

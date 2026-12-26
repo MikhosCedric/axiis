@@ -1,9 +1,27 @@
 import { describe, expect, it } from "vitest";
 import type { LocalDate } from "@/domain/item";
 import { GO_PLACES } from "@/features/palette/shortcuts";
-import { PLACE_GROUPS, PLACES } from "./places";
+import { HIDEABLE_PLACES, isListed, place, PLACE_GROUPS, PLACES, readHiddenPlaces } from "./places";
 
 const today = "2026-10-06" as LocalDate;
+
+describe("hidden places", () => {
+  it("reads only pages that can be hidden, each once", () => {
+    expect(readHiddenPlaces("tags.goals.goals.today.settings.<b>")).toEqual(["goals", "tags"]);
+    expect(readHiddenPlaces(undefined)).toEqual([]);
+  });
+
+  it("can hide every place that is not a tab, a calendar span, Search or Settings", () => {
+    const stay = PLACES.filter((p) => p.tab || p.span || p.id === "search" || p.id === "settings").map((p) => p.id);
+    expect([...HIDEABLE_PLACES, ...stay].sort()).toEqual(PLACES.map((p) => p.id).sort());
+  });
+
+  it("lists a hidden page while it is on screen", () => {
+    expect(isListed(place("goals"), ["goals"], "/today", today)).toBe(false);
+    expect(isListed(place("goals"), ["goals"], "/goals/1", today)).toBe(true);
+    expect(isListed(place("lists"), ["goals"], "/today", today)).toBe(true);
+  });
+});
 
 describe("PLACES", () => {
   it("groups the side panel's places as Calendar, Tasks and Library", () => {
