@@ -202,3 +202,15 @@ export const PLACES: readonly Place[] = [
 export function place(id: PlaceId): Place {
   return PLACES.find((p) => p.id === id)!;
 }
+
+/** The pages Settings can leave out of the menus, as the More sheet orders them. The phone's tabs, Search and Settings always stay. */
+export const HIDEABLE_PLACES = ["lists", "timetable", "goals", "countdowns", "review", "done", "tags"] as const satisfies readonly PlaceId[];
+
+/** The hidden pages the cookie names, anything else dropped. */
+export function readHiddenPlaces(value: string | undefined): PlaceId[] {
+  const named = (value ?? "").split(".");
+  return HIDEABLE_PLACES.filter((id) => named.includes(id));
+}
+
+/** Whether a menu lists a page: it is not hidden, or it is the one on screen, so the menu still says where you are. */
+export const isListed = (p: Place, hidden: readonly PlaceId[], path: string, today: LocalDate): boolean => !hidden.includes(p.id) || p.here(path, today);

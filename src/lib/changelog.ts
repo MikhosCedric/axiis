@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-26",
+    title: "Choose the pages in the menu",
+    body: "In Settings, Display, untick the pages you do not use, such as Goals, Timetable or Tags. They leave the side panel, or More on a phone, and keep everything in them. Search and the keyboard still open them, and a tick brings them back.",
+  },
+  {
     date: "2026-12-25",
     title: "Plan sessions before a due date",
     body: "Open a task that has a due date and choose Plan sessions. Say how much time it needs and how long each sitting is, and Axiis finds free times around your classes and events, spread over the days before it is due. You see the times first; Add puts them on your calendar as steps of the task, and Undo takes them away.",

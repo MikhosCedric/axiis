@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   CLOCK_COOKIE,
@@ -27,11 +26,14 @@ import {
   type Accent,
   type Paper,
 } from "@/components/shell/appearance";
+import { PlacesChoice } from "./places-choice";
 import { AccentPicker, useAppearance } from "@/components/appearance-picker";
 import { Segmented } from "@/components/segmented";
 import { saveDensity, saveWeekStart } from "@/components/shell/prefs";
 import { applyTheme, useTheme } from "@/components/shell/theme-toggle";
 import { deviceClock, type Clock } from "@/lib/clock";
+import { useRefresh } from "@/lib/use-refresh";
+import type { PlaceId } from "@/components/shell/places";
 import type { WeekStart } from "@/features/week/week-of";
 
 const WEEK_START_LABEL: Record<WeekStartSetting, { name: string }> = {
@@ -109,6 +111,7 @@ export function DisplaySection({
   clock,
   weekStart = 1,
   startPage = "today",
+  hiddenPlaces = [],
   accent = "verdigris",
   paper = "chalk",
 }: {
@@ -119,8 +122,9 @@ export function DisplaySection({
   clock: { setting: ClockSetting; clock: Clock };
   weekStart?: WeekStart;
   startPage?: StartPage;
+  hiddenPlaces?: readonly PlaceId[];
 }) {
-  const router = useRouter();
+  const refresh = useRefresh();
   const shownTheme = useTheme(theme);
   const [shownDensity, setDensity] = useState(density);
   const shownAccent = useAppearance(readAccent, "accent", accent);
@@ -147,7 +151,7 @@ export function DisplaySection({
     setClock({ setting, clock: setting === "auto" ? device : setting });
     document.cookie = `${CLOCK_COOKIE}=${clockCookieValue(setting, device)}; path=/; max-age=31536000; samesite=lax`;
     setSaved("Time format saved on this device.");
-    router.refresh();
+    refresh();
   }
 
   /** The Week and the Month are drawn on the server from the cookie, so the page is drawn again with it. */
@@ -155,7 +159,7 @@ export function DisplaySection({
     setWeekStart(next);
     saveWeekStart(next);
     setSaved("First day of the week saved on this device.");
-    router.refresh();
+    refresh();
   }
 
   function chooseStartPage(next: StartPage) {
@@ -248,6 +252,18 @@ export function DisplaySection({
           </option>
         ))}
       </select>
+
+      <h3 className="mt-6 font-medium text-ink">Pages in the menu</h3>
+      <p className="mt-1 max-w-[60ch] text-ink-2">
+        Untick the ones you do not use. They leave the menu and keep what is in them; search still opens them.
+      </p>
+      <PlacesChoice
+        hidden={hiddenPlaces}
+        onSaved={(message) => {
+          setSaved(message);
+          refresh();
+        }}
+      />
       <p role="status" className="mt-3 min-h-5 text-[13px] text-ink-2">
         {saved}
       </p>

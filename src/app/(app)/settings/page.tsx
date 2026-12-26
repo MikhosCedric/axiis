@@ -4,6 +4,7 @@ import {
   COLOR_HINT_COOKIE,
   DENSITY_COOKIE,
   DESKTOP_COOKIE,
+  HIDDEN_PLACES_COOKIE,
   readStartPage,
   readWeekStart,
   START_PAGE_COOKIE,
@@ -15,6 +16,7 @@ import {
   THEME_COOKIE,
   TZ_COOKIE,
 } from "@/components/shell/cookies";
+import { readHiddenPlaces } from "@/components/shell/places";
 import { getRequestClock } from "@/components/shell/request-clock";
 import { ACCENT_COOKIE, PAPER_COOKIE, readAccent, readPaper } from "@/components/shell/appearance";
 import {
@@ -151,6 +153,7 @@ export default async function SettingsPage() {
       density={readDensity(saved.get(DENSITY_COOKIE)?.value)}
       appearance={{ accent: readAccent(saved.get(ACCENT_COOKIE)?.value), paper: readPaper(saved.get(PAPER_COOKIE)?.value) }}
       clock={await getRequestClock()}
+      hiddenPlaces={readHiddenPlaces(saved.get(HIDDEN_PLACES_COOKIE)?.value)}
       weekStart={readWeekStart(saved.get(WEEK_START_COOKIE)?.value)}
       startPage={readStartPage(saved.get(START_PAGE_COOKIE)?.value)}
       colorHint={saved.get(COLOR_HINT_COOKIE)?.value !== "off"}

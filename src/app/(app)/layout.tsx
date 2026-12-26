@@ -1,7 +1,8 @@
 import { cookies, headers } from "next/headers";
 import type { Viewport } from "next";
 import type { ReactNode } from "react";
-import { DESKTOP_COOKIE, RAIL_COOKIE, readRailMin, readReminders, REMINDERS_COOKIE } from "@/components/shell/cookies";
+import { DESKTOP_COOKIE, HIDDEN_PLACES_COOKIE, RAIL_COOKIE, readRailMin, readReminders, REMINDERS_COOKIE } from "@/components/shell/cookies";
+import { readHiddenPlaces } from "@/components/shell/places";
 import { NavRail } from "@/components/shell/nav-rail";
 import { DesktopRefresh } from "@/components/shell/desktop-refresh";
 import { OfflineNotice, ServiceWorkerRegistration } from "@/components/shell/offline";
@@ -76,7 +77,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         style={{ "--rail-w": min ? "64px" : "216px" } as React.CSSProperties}
         className="min-h-dvh pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] rail:grid rail:grid-cols-[var(--rail-w,216px)_minmax(0,1fr)] motion-safe:rail:transition-[grid-template-columns] motion-safe:rail:duration-200"
       >
-        <NavRail today={today} areas={areas} badges={badges} min={min} hidden={hidden} />
+        <NavRail today={today} areas={areas} badges={badges} min={min} hidden={hidden} hiddenPlaces={readHiddenPlaces(jar.get(HIDDEN_PLACES_COOKIE)?.value)} />
         {/* On a phone the dock floats over the foot of the page, so the page ends above it. */}
         <main id="main" className="ground min-w-0 overflow-x-clip max-rail:pb-[calc(var(--dock-b)+4.5rem)]">
           {deletesOn && <DeletionBanner deletesOn={deletesOn} undo={undoDeletionAction} />}

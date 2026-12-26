@@ -6,6 +6,7 @@ import type {
   StartPage,
   Theme,
 } from "@/components/shell/cookies";
+import type { PlaceId } from "@/components/shell/places";
 import type { WeekStart } from "@/features/week/week-of";
 import type { Clock } from "@/lib/clock";
 import type { TagSummary } from "@/domain/tag";
@@ -64,6 +65,7 @@ export function SettingsView({
   clock = { setting: "auto", clock: "24" },
   colorHint = true,
   weekStart = 1,
+  hiddenPlaces,
   startPage = "today",
   deletedCount = null,
   desktop = null,
@@ -91,6 +93,8 @@ export function SettingsView({
   clock?: { setting: ClockSetting; clock: Clock };
   /** The first day of the week and the start page chosen on this device. */
   weekStart?: WeekStart;
+  /** The pages left out of the menus on this device. */
+  hiddenPlaces?: readonly PlaceId[];
   startPage?: StartPage;
   /** The suggestion to colour areas has not been dismissed on this device. */
   colorHint?: boolean;
@@ -137,6 +141,7 @@ export function SettingsView({
             density={density}
             clock={clock}
             weekStart={weekStart}
+            hiddenPlaces={hiddenPlaces}
             startPage={startPage}
             accent={appearance.accent}
             paper={appearance.paper}

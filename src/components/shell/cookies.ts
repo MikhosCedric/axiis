@@ -102,6 +102,9 @@ export function readHiddenAreas(value: string | undefined): string[] {
 /** The cookie's value for a set of hidden areas; empty when every area shows. */
 export const hiddenAreasValue = (ids: readonly string[]) => readHiddenAreas(ids.join(".")).join(".");
 
+/** The pages left out of the side panel and the phone's More sheet, as their ids joined by full stops (`readHiddenPlaces` in places.ts). Per device. */
+export const HIDDEN_PLACES_COOKIE = "hidden-places";
+
 /** The page the app opens on at its root and after sign-in. */
 export const START_PAGE_COOKIE = "start-page";
 export const START_PAGES = ["today", "week", "month", "inbox", "due"] as const;

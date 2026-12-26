@@ -71,6 +71,7 @@ export const WORDS: [string, string][] = [
     "Accent and paper",
     "In Settings, Display, for this device: the accent is the colour of now, focus and a drop target (Verdigris, Cobalt, Violet or Magenta), and the paper is the page's tone (Chalk, Cream or Grey), each with its night side. Compact tightens rows and calendar blocks. Reset brings back Verdigris on Chalk.",
   ],
+  ["Pages in the menu", "In Settings, Display, for this device: untick a page you do not use and it leaves the side panel, or More on a phone. It keeps what is in it, and search still opens it."],
   ["Search", "Finds any task, event, checklist or note by its words. The first results show; Show more at the foot brings the next ones."],
   [
     "Reminders",

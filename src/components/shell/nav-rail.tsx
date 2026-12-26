@@ -46,7 +46,8 @@ import { WarmLink } from "@/components/warm-link";
 import { CaptureField } from "@/features/today/capture-field";
 import { useSheetDrag } from "@/lib/use-sheet-drag";
 import styles from "./nav.module.css";
-import { place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
+import { useRefresh } from "@/lib/use-refresh";
+import { isListed, place, PLACE_GROUPS, PLACES, type Place, type PlaceGroup, type PlaceId } from "./places";
 import { ThemeToggle } from "./theme-toggle";
 
 /** Counts shown beside a place: the Inbox's waiting items, and the Due items already past their date. */
@@ -134,6 +135,7 @@ const navTitle = (p: Place) => (p.span ? `${p.hint} ( ${p.span.key.toUpperCase()
 
 const NO_BADGES: NavBadges = { inbox: 0, due: 0 };
 const NO_HIDDEN: readonly string[] = [];
+const NO_PLACES: readonly PlaceId[] = [];
 
 /**
  * The number for a place, if it has one: the Inbox and Due both count quietly, in plain muted ink. Due counts
@@ -166,6 +168,7 @@ export function NavRail({
   badges = NO_BADGES,
   min = false,
   hidden = NO_HIDDEN,
+  hiddenPlaces = NO_PLACES,
 }: {
   today: LocalDate;
   areas: NavArea[];
@@ -173,16 +176,18 @@ export function NavRail({
   min?: boolean;
   /** The areas unticked on this device, as the layout read them from the cookie. */
   hidden?: readonly string[];
+  /** The pages Settings leaves out of the menus on this device. */
+  hiddenPlaces?: readonly PlaceId[];
 }) {
   const pathname = usePathname();
   const shown = useShownAreas(hidden);
   return (
     <>
       <PhoneHeader pathname={pathname} today={today} />
-      <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} />
+      <Rail pathname={pathname} today={today} areas={areas} badges={badges} min={min} shown={shown} hiddenPlaces={hiddenPlaces} />
       <PhoneCreate pathname={pathname} />
       {!OWN_CAPTURE.test(pathname) && <CaptureField />}
-      <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} />
+      <PhoneBar pathname={pathname} today={today} areas={areas} badges={badges} shown={shown} hiddenPlaces={hiddenPlaces} />
     </>
   );
 }
@@ -195,7 +200,7 @@ type ShownAreas = { hidden: readonly string[]; toggle: (id: string) => void; set
  * (`getFilter`), so the area's items leave or come back on whatever page is up.
  */
 function useShownAreas(saved: readonly string[]): ShownAreas {
-  const router = useRouter();
+  const refresh = useRefresh();
   const [was, setWas] = useState(saved);
   const [hidden, setHidden] = useState(saved);
   if (was !== saved) {
@@ -206,7 +211,7 @@ function useShownAreas(saved: readonly string[]): ShownAreas {
     setHidden(next);
     const value = hiddenAreasValue(next);
     document.cookie = `${HIDDEN_AREAS_COOKIE}=${value}; path=/; max-age=${value ? 31536000 : 0}; samesite=lax`;
-    router.refresh();
+    refresh();
   }
   return {
     hidden,
@@ -222,6 +227,7 @@ function Rail({
   badges,
   min: savedMin,
   shown,
+  hiddenPlaces,
 }: {
   pathname: string;
   today: LocalDate;
@@ -229,6 +235,7 @@ function Rail({
   badges: NavBadges;
   min: boolean;
   shown: ShownAreas;
+  hiddenPlaces: readonly PlaceId[];
 }) {
   const calendar = useCalendarLinks(today);
   // The sidebar folds to icons; the choice is remembered in a cookie the layout reads, so it never flashes the other way.
@@ -282,7 +289,7 @@ function Rail({
 
       <div className="grid gap-4">
         {PLACE_GROUPS.filter((g) => g !== SPANS).map((group) => (
-          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group)} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
+          <PlaceList key={group} heading={group} places={PLACES.filter((p) => p.group === group && isListed(p, hiddenPlaces, pathname, today))} pathname={pathname} today={today} badges={badges} spans={calendar.spans} />
         ))}
       </div>
 
@@ -817,14 +824,14 @@ function useFreshOnReturn(pathname: string) {
  * The four tabs are fetched whole while the dock is on screen, and again after any change, so a tap shows the page and
  * not its skeleton. Only these links do it: a note keeps being fetched fresh, since its editor saves without a refresh.
  */
-function PhoneBar({ pathname, today, areas, badges, shown }: { pathname: string; today: LocalDate; areas: NavArea[]; badges: NavBadges; shown: ShownAreas }) {
+function PhoneBar({ pathname, today, areas, badges, shown, hiddenPlaces }: { pathname: string; today: LocalDate; areas: NavArea[]; badges: NavBadges; shown: ShownAreas; hiddenPlaces: readonly PlaceId[] }) {
   const tabId = useId();
   const calendar = useCalendarLinks(today, true);
   const sheet = useRef<HTMLDialogElement>(null);
   const hrefOf = usePlaceHref();
   const button = useRef<HTMLButtonElement>(null);
   const tabs = PLACES.filter((p) => p.tab);
-  const rest = SHEET_PLACES.map(place);
+  const rest = SHEET_PLACES.map(place).filter((p) => isListed(p, hiddenPlaces, pathname, today));
   const moreHere = rest.some((p) => p.here(pathname, today));
   const close = () => sheet.current?.close();
 

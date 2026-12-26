@@ -8,6 +8,7 @@ import {
   DESKTOP_COOKIE,
   FOCUS_COOKIE,
   HIDDEN_AREAS_COOKIE,
+  HIDDEN_PLACES_COOKIE,
   RAIL_COOKIE,
   REMINDERS_COOKIE,
   START_PAGE_COOKIE,
@@ -93,7 +94,8 @@ export default function PrivacyPage() {
         <li>
           <strong>How it behaves on this device:</strong> <code>{CLOCK_COOKIE}</code> (12 or 24 hours),{" "}
           <code>{WEEK_START_COOKIE}</code>, <code>{START_PAGE_COOKIE}</code>, <code>{FOCUS_COOKIE}</code> (whether
-          Focus is on), <code>{HIDDEN_AREAS_COOKIE}</code> (areas you chose to hide) and{" "}
+          Focus is on), <code>{HIDDEN_AREAS_COOKIE}</code> and{" "}
+          <code>{HIDDEN_PLACES_COOKIE}</code> (areas and pages you chose to hide) and{" "}
           <code>{REMINDERS_COOKIE}</code> (whether the desktop app reminds you).
         </li>
         <li>
