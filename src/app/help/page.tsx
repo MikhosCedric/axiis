@@ -252,6 +252,11 @@ export default function HelpPage() {
             tag and link, deleted ones included. Times are in UTC.
           </li>
           <li>
+            <strong>Restore from a file.</strong> In the same place, choose an exported file and Axiis says what it would
+            add, then adds only what is missing. What you have stays as it is, and what was already deleted when the file
+            was made stays out. It works in another account too. A large file takes a few minutes.
+          </li>
+          <li>
             <strong>Recently deleted.</strong> A deleted item waits there for 30 days and can be restored. After that it is
             removed for good.
           </li>

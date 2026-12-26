@@ -46,7 +46,7 @@ export function requestHasFakeSession(request: NextRequest): boolean {
  * `archive` the area fixtures and a checklist for e2e/archive.spec.ts. `reminders` the fixtures again, for e2e/reminders.spec.ts.
  * `flows` a fixed week in 2030 for e2e/signed-in-flows.spec.ts; `review` another, for e2e/weekly-review.spec.ts.
  * `welcome` starts with no items too, for e2e/welcome.spec.ts to fill. `sessions` is the estimates day again, for
- * e2e/sessions.spec.ts to plan around.
+ * e2e/sessions.spec.ts to plan around. `restore` starts with no items, for e2e/restore.spec.ts to fill from a file.
  */
 export async function getFakeAccount(): Promise<FakeAccount | null> {
   if (process.env.AXIIS_E2E_BUILD === "1") {
@@ -80,7 +80,8 @@ export async function getFakeAccount(): Promise<FakeAccount | null> {
       kind === "year" ||
       kind === "reminders" ||
       kind === "welcome" ||
-      kind === "sessions"
+      kind === "sessions" ||
+      kind === "restore"
         ? kind
         : "fixtures";
     return (await import("./fake-account")).fakeAccount(picked);

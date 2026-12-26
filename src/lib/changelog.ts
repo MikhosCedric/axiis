@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-26",
+    title: "Restore from a file",
+    body: "The file you export can now be put back. In Settings, under Your data and help, choose Restore from a file. Axiis says what is missing first, then adds only that: nothing you have is changed or removed. It works in a new account too, so an export kept on your phone or computer is a real backup.",
+  },
+  {
     date: "2026-12-25",
     title: "Plan sessions before a due date",
     body: "Open a task that has a due date and choose Plan sessions. Say how much time it needs and how long each sitting is, and Axiis finds free times around your classes and events, spread over the days before it is due. You see the times first; Add puts them on your calendar as steps of the task, and Undo takes them away.",
