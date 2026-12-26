@@ -56,6 +56,7 @@ import {
 } from "@/features/feed/actions";
 import { getFeedStatus } from "@/lib/feed";
 import { removeDeviceAction, saveDeviceAction, sendTestAction } from "@/features/reminders/actions";
+import { readPresentAction, restoreBatchAction, restoredAction } from "@/features/restore/actions";
 import { getOutboxOwner } from "@/lib/account";
 import { getPushKey, getReminderEndpoints } from "@/lib/reminders";
 import { resolveTimeZone } from "@/lib/dates";
@@ -149,6 +150,7 @@ export default async function SettingsPage() {
         deleteNow: deleteAccountAction,
       }}
       deletesOn={deletesOn}
+      restore={{ present: readPresentAction, batch: restoreBatchAction, done: restoredAction }}
       theme={readTheme(saved.get(THEME_COOKIE)?.value)}
       density={readDensity(saved.get(DENSITY_COOKIE)?.value)}
       appearance={{ accent: readAccent(saved.get(ACCENT_COOKIE)?.value), paper: readPaper(saved.get(PAPER_COOKIE)?.value) }}
