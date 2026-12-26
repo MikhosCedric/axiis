@@ -8,7 +8,8 @@ import { addDays, localMinutes, toLocalDate } from "@/lib/dates";
 import { customOf, describeRule, presetOf, type CustomRepeat, type RepeatChoice, type RepeatPreset } from "./repeat";
 import type { ActionResult } from "@/features/today/commands";
 import type { DeleteResult } from "./commands";
-import { formatDayHeading, formatDayIn } from "@/features/today/format";
+import type { SessionActions } from "@/features/sessions/model";
+import { formatDayHeading, formatDayIn, formatDayShort } from "@/features/today/format";
 import { formatClock, parseClock, type Clock } from "@/lib/clock";
 import type { Created, SearchRow } from "@/features/notes/model";
 import type { PlanFor } from "@/features/inbox/model";
@@ -121,7 +122,8 @@ function ruleView(rule: Rule, firstOn: LocalDate, shownOn: LocalDate, today: Loc
   };
 }
 
-export type DetailSubtask = { id: ItemId; title: string; done: boolean };
+/** `when` is its day and start time in short, for one that has a day of its own. */
+export type DetailSubtask = { id: ItemId; title: string; done: boolean; when: string | null };
 
 /** How the item relates to others. Only a parent carries subtasks, so a subtask list on anything else cannot be built. */
 export type Nesting =
@@ -147,6 +149,8 @@ export type DetailView = {
   due: { on: LocalDate | null; editable: boolean };
   /** How long it is expected to take, in minutes; null when the panel offers no estimate (an event, a note, or a database without migration 0018). */
   estimate: { minutes: number | null } | null;
+  /** Whether sessions can be planned for it (`takesSessions`). */
+  sessions: boolean;
   areas: { id: AreaId; name: string; color: AreaColor | null }[];
   nesting: Nesting;
   repeat: RepeatView;
@@ -171,6 +175,8 @@ export type DetailActions = {
   setTime: (id: string, time: TimeOfDay, scope?: Scope) => Promise<ActionResult>;
   /** Sets the estimate in minutes, or clears it with null. Optional: without it the panel offers no estimate. */
   setEstimate?: (id: string, minutes: number | null, scope?: Scope) => Promise<ActionResult>;
+  /** Finds times for sessions before the due date, stores the ones shown, and takes them away again. Optional: without it the panel offers no sessions. */
+  sessions?: SessionActions;
   /** Sets the deadline to a local date, or clears it with null. */
   setDue: (id: string, on: LocalDate | null) => Promise<ActionResult>;
   /** Changes the type; on anything that repeats, of the series and every occurrence. */
@@ -243,6 +249,21 @@ export function describeWhen(schedule: Schedule, timeZone: string, clock: Clock,
  */
 export function takesDue(item: Pick<ShownItem, "type" | "recurrence">): boolean {
   return (item.type === "task" || item.type === "checklist") && item.recurrence.kind === "none";
+}
+
+/**
+ * Whether sessions can be planned for it: an open task of its own that does not repeat and is due today or later.
+ * Without a due date there is nothing to spread them before.
+ */
+export function takesSessions(item: Pick<ShownItem, "type" | "parentId" | "recurrence" | "status" | "dueOn">, today: LocalDate): boolean {
+  return item.type === "task" && subtaskPolicy(item).kind === "holds-subtasks" && item.status === "open" && item.dueOn !== null && item.dueOn >= today;
+}
+
+function shortWhen(schedule: Schedule, timeZone: string, clock: Clock, today: LocalDate): string | null {
+  const on = firstDay(schedule, timeZone);
+  if (!on) return null;
+  const day = formatDayShort(on, today);
+  return schedule.kind === "timed" ? `${day}, ${formatClock(schedule.start, timeZone, clock)}` : day;
 }
 
 export function firstDay(schedule: Schedule, timeZone: string): LocalDate | null {
@@ -320,7 +341,7 @@ export function buildDetail(input: {
     policy.kind === "holds-subtasks"
       ? {
           kind: "holds-subtasks",
-          subtasks: subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === "done" })),
+          subtasks: subtasks.map((s) => ({ id: s.id, title: s.title, done: s.status === "done", when: shortWhen(s.schedule, timeZone, clock, today) })),
         }
       : policy.kind === "is-subtask"
         ? { kind: "is-subtask", parent: parent && { id: parent.id, title: parent.title } }
@@ -334,6 +355,7 @@ export function buildDetail(input: {
     time: timeOf(item.schedule, timeZone),
     due: { on: item.dueOn, editable: takesDue(item) },
     estimate: estimates && takesEstimate(item) ? { minutes: item.estimateMinutes } : null,
+    sessions: takesSessions(item, today),
     areas: areas.map((a) => ({ id: a.id, name: a.name, color: a.color })),
     nesting,
     repeat: repeatView(item, series, subtasks, skipped, timeZone, today),

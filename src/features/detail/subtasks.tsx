@@ -12,7 +12,7 @@ import { reach } from "@/lib/reach";
 import { ReorderHandle, ReorderHint, useReorder } from "@/components/reorder";
 
 /** A pending row has a client id until the server render brings the real one. */
-type Row = { id: string; title: string; done: boolean; pending?: true };
+type Row = { id: string; title: string; done: boolean; when?: string | null; pending?: true };
 type Change =
   | { kind: "add"; row: Row }
   | { kind: "toggle"; id: string; done: boolean }
@@ -147,13 +147,16 @@ export function Subtasks({
               {row.pending ? (
                 <span className="px-1.5 py-1 break-words text-ink-3">{row.title}</span>
               ) : (
-                <InlineTitle
-                  value={row.title}
-                  label={`Subtask: ${row.title}`}
-                  onSave={(title) => actions.rename(row.id, title)}
-                  onError={setStatus}
-                  className={row.done ? "text-ink-3" : "text-ink"}
-                />
+                <div className="min-w-0">
+                  <InlineTitle
+                    value={row.title}
+                    label={`Subtask: ${row.title}`}
+                    onSave={(title) => actions.rename(row.id, title)}
+                    onError={setStatus}
+                    className={row.done ? "text-ink-3" : "text-ink"}
+                  />
+                  {row.when && <p className="px-1.5 text-[12.5px] text-ink-2 tabular">{row.when}</p>}
+                </div>
               )}
               {!row.pending && (
                 <span className="group/actions flex items-center pointer-coarse:col-span-3 pointer-coarse:justify-end">

@@ -213,7 +213,7 @@ describe("loadDetail", () => {
 
     const parentView = await loadDetail(repo, { kind: "item", id: parent.id }, NOW, "Asia/Kolkata", "24");
     expect(parentView?.when).toBe("Tuesday 6 October, 09:00 to 09:30");
-    expect(parentView?.nesting).toEqual({ kind: "holds-subtasks", subtasks: [{ id: child.id, title: "Pack", done: true }] });
+    expect(parentView?.nesting).toEqual({ kind: "holds-subtasks", subtasks: [{ id: child.id, title: "Pack", done: true, when: null }] });
 
     const childView = await loadDetail(repo, { kind: "item", id: child.id }, NOW, "UTC", "24");
     expect(childView?.nesting).toEqual({ kind: "is-subtask", parent: { id: parent.id, title: "Trip" } });

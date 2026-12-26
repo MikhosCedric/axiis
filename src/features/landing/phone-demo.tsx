@@ -59,7 +59,9 @@ export function PhoneDemo({ week, start }: { week: LocalDate[]; start: number })
           {dayAndMonth.format(new Date(`${week[day]}T00:00:00Z`))}
         </p>
         <div className={styles.week}>
-          <span aria-hidden="true" className="week-strip-disc" style={{ translate: `${day * 100}% 0` }} />
+          <span aria-hidden="true" className="week-strip-disc" style={{ translate: `${day * 100}% 0` }}>
+            <span />
+          </span>
           {week.map((d, i) => (
             <button
               key={d}

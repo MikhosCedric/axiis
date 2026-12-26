@@ -103,6 +103,21 @@ signedIn.describe("a busy day", () => {
       expect(violations).toEqual([]);
     });
   }
+
+  signedIn("the week's chosen day reads on its disc wherever a phone's Today is scrolled to", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.goto("/today");
+    await hydrated(page);
+    // Past the page's own scroll to now, so each place below holds still.
+    await page.waitForTimeout(1100);
+    const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+    for (let y = 0; y <= end; y += end / 7) {
+      await page.evaluate((to) => window.scrollTo(0, to), y);
+      const { violations } = await new AxeBuilder({ page }).include("[data-week-strip]").withRules(["color-contrast"]).analyze();
+      expect(violations, `scrolled to ${Math.round(y)}`).toEqual([]);
+    }
+  });
 });
 
 // A new account's welcome has its own spec. An account in use sees it only when the Guide asks, and loses nothing by it.

@@ -112,6 +112,13 @@ export const EstimateIcon = () => (
   </Icon>
 );
 
+/** A page of a calendar with two stretches of time on it, for sessions. */
+export const SessionsIcon = () => (
+  <Icon>
+    <path d="M3 4.5h12v11H3zM6 2.5v3M12 2.5v3M6 9h4M8 12.5h4" />
+  </Icon>
+);
+
 export const TagIcon = () => (
   <Icon>
     <path d="M2.5 9.5V3.5h6l7 7-6 6z" />

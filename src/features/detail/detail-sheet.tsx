@@ -32,6 +32,7 @@ import { addDays } from "@/lib/dates";
 import { Row, rowButton } from "./rows";
 import { durationWords } from "@/domain/estimate";
 import { SkippedDates } from "./skipped-dates";
+import { SessionsRow } from "@/features/sessions/sessions-row";
 import { LatelySection } from "@/features/habits/lately-section";
 import { Subtasks } from "./subtasks";
 import { DateRow, TimeRow } from "./time-row";
@@ -560,6 +561,18 @@ export function DetailSheet({
                 />
               </span>
             </Row>
+          )}
+
+          {view.sessions && actions.sessions && view.due.on && (
+            <SessionsRow
+              id={item.id}
+              title={item.title}
+              due={view.due.on}
+              today={view.today}
+              estimate={view.estimate?.minutes ?? null}
+              actions={actions.sessions}
+              onStatus={setStatus}
+            />
           )}
 
           {countdownRow}

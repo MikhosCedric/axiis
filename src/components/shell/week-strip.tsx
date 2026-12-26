@@ -85,7 +85,9 @@ export function WeekStrip({ date, today, hrefFor }: { date: LocalDate; today: Lo
         const at = week.indexOf(shown);
         return (
           <div key={week[0]} inert={week[0] !== start && at < 0} className="relative grid w-full flex-none snap-center grid-cols-7">
-            <span aria-hidden="true" className="week-strip-disc" data-off={at < 0 || undefined} style={{ translate: `${Math.max(at, 0) * 100}% 0` }} />
+            <span aria-hidden="true" className="week-strip-disc" data-off={at < 0 || undefined} style={{ translate: `${Math.max(at, 0) * 100}% 0` }}>
+              <span />
+            </span>
             {week.map((d) => (
               <Link
                 key={d}
