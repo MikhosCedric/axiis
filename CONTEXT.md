@@ -14,6 +14,8 @@ A solo productivity web app. One connected set of items, shown through many view
 
 **Subtask**: an item whose parent is another item. At most two levels. A checklist is a parent whose children are small; a checklist line can be promoted to a task.
 
+**Session**: a subtask with a time, made by *Plan sessions* on a task with a due date and named "<task>, session 2". Nothing marks it apart from any other timed subtask. Not a class meeting, which is an occurrence of a class.
+
 **Series**: an item that repeats. It stores the rule, and its own schedule is the first occurrence. Only a top-level task, event or checklist with no subtasks can be one. Never "recurring task template" or "parent" (parent means subtasks).
 
 **Occurrence**: one time a series happens. Not stored: expanded at read time and named by the key `<seriesId>~<YYYY-MM-DD>`.

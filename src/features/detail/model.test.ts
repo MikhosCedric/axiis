@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ITEM_TYPES, type ItemId, type LocalDate } from "@/domain/item";
 import { area, makeItem } from "@/features/today/test-support";
-import { buildDetail, describeWhen, planOptions, progressLine, retimed, subtaskPolicy, timeFrom } from "./model";
+import { buildDetail, describeWhen, planOptions, progressLine, retimed, subtaskPolicy, takesSessions, timeFrom } from "./model";
 
 describe("retimed", () => {
   const standup = { start: 570, length: 15 };
@@ -106,7 +106,7 @@ describe("buildDetail", () => {
   it("lists subtasks only for an item that may hold them", () => {
     const child = makeItem({ title: "Pack charger", status: "done" });
     const task = buildDetail({ ...base, item: makeItem({ type: "task" }), subtasks: [child] });
-    expect(task.nesting).toEqual({ kind: "holds-subtasks", subtasks: [{ id: child.id, title: "Pack charger", done: true }] });
+    expect(task.nesting).toEqual({ kind: "holds-subtasks", subtasks: [{ id: child.id, title: "Pack charger", done: true, when: null }] });
 
     for (const type of ["note", "event"] as const) {
       expect(buildDetail({ ...base, item: makeItem({ type }), subtasks: [child] }).nesting).toEqual({ kind: "no-subtasks" });
@@ -257,4 +257,23 @@ describe("planOptions", () => {
     // Once its series is gone it is an ordinary item.
     expect(planOptions(buildDetail({ ...base, item: override, series: null }), "one").unplan).toBe(true);
   });
+});
+
+describe("takesSessions", () => {
+  const today = "2026-10-05" as LocalDate;
+  const task = (over = {}) => makeItem({ dueOn: "2026-10-05" as LocalDate, ...over });
+  it("is for an open task of its own that is due today or later", () => {
+    expect(takesSessions(task(), today)).toBe(true);
+    expect(takesSessions(task({ dueOn: "2026-10-04" }), today)).toBe(false);
+    expect(takesSessions(task({ dueOn: null }), today)).toBe(false);
+    expect(takesSessions(task({ status: "done" }), today)).toBe(false);
+    expect(takesSessions(task({ type: "checklist" }), today)).toBe(false);
+    expect(takesSessions(task({ parentId: makeItem().id }), today)).toBe(false);
+  });
+});
+
+it("says when a subtask with a day of its own is", () => {
+  const child = makeItem({ title: "Essay, session 1", schedule: { kind: "timed", start: new Date("2026-10-08T12:00:00Z"), end: new Date("2026-10-08T13:00:00Z") } });
+  const view = buildDetail({ item: makeItem(), areas: [], subtasks: [child], parent: null, timeZone: "UTC", clock: "24", today: "2026-10-06" as LocalDate });
+  expect(view.nesting).toMatchObject({ subtasks: [{ when: "Thu 8 Oct, 12:00" }] });
 });

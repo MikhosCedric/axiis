@@ -29,6 +29,7 @@ import { planAction } from "@/features/inbox/actions";
 import { reorderChildrenAction } from "@/features/order/actions";
 import { saveTemplateAction } from "@/features/templates/actions";
 import { pinStateFor } from "@/features/countdowns/server";
+import { addSessionsAction, dropSessionsAction, proposeSessionsAction } from "@/features/sessions/actions";
 import { PinRow } from "@/features/countdowns/pin-row";
 import { GoalField } from "@/features/goals/goal-field";
 import { getGoalField } from "@/features/goals/server";
@@ -48,6 +49,7 @@ const actions: DetailActions = {
   setType: setTypeAction,
   setDue: setDueAction,
   setEstimate: setEstimateAction,
+  sessions: { propose: proposeSessionsAction, add: addSessionsAction, drop: dropSessionsAction },
   clearTime: clearTimeAction,
   setFirstDay: setFirstDayAction,
   addSubtask: addSubtaskAction,

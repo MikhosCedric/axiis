@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-25",
+    title: "Plan sessions before a due date",
+    body: "Open a task that has a due date and choose Plan sessions. Say how much time it needs and how long each sitting is, and Axiis finds free times around your classes and events, spread over the days before it is due. You see the times first; Add puts them on your calendar as steps of the task, and Undo takes them away.",
+  },
+  {
     date: "2026-12-24",
     title: "A welcome for new accounts",
     body: "The first time you sign in, three short screens say what Axiis does, let you choose its look and add your classes, and help you put a first real task on your day. Skip it any time. To see it on an account you already have, open the Guide and choose “See the welcome again”.",
