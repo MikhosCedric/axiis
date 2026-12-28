@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-28",
+    title: "A way to write to us",
+    body: "Axiis has a mailbox: axiisplanner@gmail.com. It is in Help, for problems and ideas, and on the privacy and terms pages, which are now complete and dated.",
+  },
+  {
+    date: "2026-12-28",
     title: "Quieter rows and whole times",
     body: "On a phone, a block in the Week shows when it starts instead of a time cut off halfway; tap it for the rest. On a computer, the buttons of an area in Settings appear when you point at its row. Done says its count once, and Help has a way back into Axiis when you are signed in.",
   },

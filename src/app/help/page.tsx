@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Cap, InfoPage } from "@/components/public/info";
+import { ContactEmail } from "@/components/public/legal";
 import { PLACES } from "@/components/shell/places";
 import { CAPTURE_WORDS, KINDS, STATES, WORDS } from "@/features/palette/guide-content";
 import { chordCaps, SHORTCUTS } from "@/features/palette/shortcut-table";
@@ -23,6 +24,7 @@ const CONTENTS = [
   { id: "desktop", name: "Desktop app" },
   { id: "install", name: "Install and share" },
   { id: "data", name: "Export and delete" },
+  { id: "contact", name: "Write to us" },
 ];
 
 const REPEATS: [string, string][] = [
@@ -271,6 +273,14 @@ export default function HelpPage() {
         </ul>
         <p>
           More in the <Link href="/privacy">privacy page</Link>. To go back to your day, <Link href="/today">open Today</Link>.
+        </p>
+      </section>
+
+      <section aria-labelledby="contact">
+        <h2 id="contact">Write to us</h2>
+        <p>
+          Something not working, or an idea? Write to <ContactEmail />. Say what you did, what happened, and whether you
+          were on a phone, a computer or the desktop app.
         </p>
       </section>
     </InfoPage>
