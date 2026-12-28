@@ -43,12 +43,14 @@ async function openData(page: Page) {
   await expect(row(page)).toBeVisible();
 }
 
+// One at a time across the whole file: every group empties the same account, so two side by side wipe each other's work.
+signedIn.describe.configure({ mode: "serial" });
+
 for (const [name, viewport] of [
   ["a computer", { width: 1280, height: 900 }],
   ["a phone", { width: 375, height: 760 }],
 ] as const) {
   signedIn.describe(`restoring a file on ${name}`, () => {
-    signedIn.describe.configure({ mode: "serial" });
     signedIn.use({ viewport });
 
     signedIn.beforeEach(async ({ context, request, baseURL }) => {
