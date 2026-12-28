@@ -163,14 +163,14 @@ export function AreasSection({
           {shown.map((area, index) => (
             <li
               key={area.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1 rail:grid-cols-[minmax(0,1fr)_auto_auto]"
+              className="group/area grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1 border-b border-rule-soft py-1 rail:grid-cols-[minmax(0,1fr)_auto_auto]"
             >
               <AreaName
                 area={area}
                 onSave={(name) => run({ kind: "rename", id: area.id, name }, () => actions.rename(area.id, name))}
                 onError={setError}
               />
-              <span className="flex items-center">
+              <span className="flex items-center rail:col-start-3 rail:row-start-1">
                 <SwatchButton
                   name={area.name}
                   color={area.color}
@@ -195,7 +195,7 @@ export function AreasSection({
               </span>
               <span
                 id={`${prefix}-manage-${area.id}`}
-                className={`group/actions flex items-center max-rail:order-last max-rail:col-span-full max-rail:justify-end ${managing === area.id ? "motion-safe:max-rail:animate-pop-in" : "max-rail:hidden"}`}
+                className={`group/actions flex items-center rail:col-start-2 rail:row-start-1 transition-opacity duration-(--dur-quick) rail:pointer-fine:opacity-0 rail:pointer-fine:group-hover/area:opacity-100 rail:pointer-fine:group-focus-within/area:opacity-100 max-rail:order-last max-rail:col-span-full max-rail:justify-end ${managing === area.id ? "motion-safe:max-rail:animate-pop-in" : "max-rail:hidden"}`}
               >
                 {(["up", "down"] as const).map((direction) => {
                   const atEnd = direction === "up" ? index === 0 : index === shown.length - 1;

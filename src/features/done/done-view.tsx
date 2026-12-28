@@ -21,7 +21,7 @@ import { NO_FILTER, scopePrefix, type ViewFilter } from "@/features/filter/model
 import { RowTags } from "@/features/tags/row-tags";
 import { setDoneAction } from "@/features/today/actions";
 import { DoneToggle, useDoneToggles, type SetDone } from "@/features/today/done-toggle";
-import { DONE_PAGE_PARAM, doneSummary, groupByDay, weekDoneLine, type DoneData, type DoneRow } from "./model";
+import { DONE_PAGE_PARAM, doneSummary, groupByDay, type DoneData, type DoneRow } from "./model";
 
 /**
  * What was finished, newest day first, one section per day. A row is the ordinary row: opening it shows
@@ -51,9 +51,7 @@ export function DoneView({
         <PageHeader heading={<h1 className="headline">Done</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
           <p className="page-summary">
             {scopePrefix(filter)}
-            {doneSummary(data.rows.length, data.more)}
-            <span aria-hidden="true"> · </span>
-            <span>{weekDoneLine(data.rows, data.today, data.more)}</span>
+            {doneSummary(data.rows, data.today, data.more)}
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
