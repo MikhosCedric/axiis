@@ -121,7 +121,8 @@ What the code already bounds: migration `0007_rate_limits` caps how fast an acco
 - [ ] Check: "Continue with Google" on `/login` signs in from the production site.
 
 ## Legal pages
-- [ ] Fill every highlighted blank on `/privacy` and `/terms` (`src/app/privacy/page.tsx`, `src/app/terms/page.tsx`): operator name, country or jurisdiction, contact email, effective date, data region, hosting provider, response time, minimum age, notice period, governing law. `grep -n "<Blank>" src/app/privacy/page.tsx src/app/terms/page.tsx` must return nothing when done.
+- [ ] Fill the last two blanks on `/privacy` and `/terms`: the contact email (`CONTACT_EMAIL` in `src/lib/operator.ts`) and the effective date (`src/components/public/legal.tsx`), then remove the Draft note there. Done on 2026-12-28: operator name, country, governing law, minimum age 13, data region, hosting provider, and 30 days for both the response time and the notice period. `grep -rn "<Blank>" src/app src/components/public` must return nothing when done.
+- [ ] Read the National Privacy Commission's Advisory 2024-03 on children's data (under 18 in the Philippines) and decide whether the privacy page needs a version for younger readers. Its site refuses automated reading.
 - [ ] Have the owner, and ideally a lawyer for the operator's jurisdiction, read both drafts in full and correct anything that does not match how Axiis is actually run.
 - [ ] Remove the "Draft" note in `src/components/public/legal.tsx` once both are reviewed.
 - [x] Data export and account deletion ship in Settings, and the landing, privacy and terms pages say so with no "coming" sentence (`e2e/public.spec.ts` checks the landing).

@@ -1,10 +1,15 @@
 import type { ReactNode } from "react";
+import { CONTACT_EMAIL } from "@/lib/operator";
 import { PageTurn, SiteFooter, SiteHeader, siteWrap } from "./site-chrome";
 import styles from "./legal.module.css";
 
 /** A fact only the owner can supply. Drawn so it cannot be missed in review. */
 export function Blank({ children }: { children: string }) {
   return <mark className={styles.blank}>[{children}]</mark>;
+}
+
+export function ContactEmail() {
+  return CONTACT_EMAIL ? <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> : <Blank>Contact email</Blank>;
 }
 
 export function LegalPage({ title, children }: { title: string; children: ReactNode }) {
