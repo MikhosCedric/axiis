@@ -11,7 +11,9 @@ import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
-import { fakeTimetableRepo } from "@/lib/timetable/fake";import {
+import { fakeTimetableRepo } from "@/lib/timetable/fake";
+import { SHOWCASE_AREAS, SHOWCASE_TAGS, showcaseGoals, showcaseItems, showcaseTimetable } from "./showcase";
+import {
   addDays,
   instantAt,
   localMinutes,
@@ -585,7 +587,8 @@ export type FakeAccountKind =
   | "reminders"
   | "welcome"
   | "sessions"
-  | "restore";
+  | "restore"
+  | "showcase";
 
 function createAccount(kind: FakeAccountKind) {
   const busy =
@@ -607,6 +610,8 @@ function createAccount(kind: FakeAccountKind) {
           { name: "Home", color: "ochre" },
           { name: "Health", color: null },
         ])
+      : kind === "showcase"
+        ? fakeAreasRepo([...SHOWCASE_AREAS])
       : kind === "empty" || kind === "welcome"
         ? // A new account: the areas and colours handle_new_user() gives it (0027).
           fakeAreasRepo([
@@ -657,6 +662,8 @@ function createAccount(kind: FakeAccountKind) {
                         ? countdownsFixtures(new Date())
                         : kind === "year"
                           ? yearFixtures(new Date())
+                          : kind === "showcase"
+                          ? showcaseItems(areas.rows)
                           : [];
   const fake = fakeRepo(items);
   fake.repo.listAreas = () => areas.repo.list();
@@ -671,6 +678,7 @@ function createAccount(kind: FakeAccountKind) {
   // One tag across two areas, for the tag colour and tag filter tests.
   if (kind === "filters")
     for (const each of [id(22), id(23)]) fake.tag(each, "errands");
+  if (kind === "showcase") for (const [itemId, tag] of SHOWCASE_TAGS) fake.tag(itemId, tag);
   const notesStore: NotesStore = {
     items,
     bodyText: new Map(),
@@ -692,7 +700,9 @@ function createAccount(kind: FakeAccountKind) {
             classes: [],
           },
         }
-      : {},
+      : kind === "showcase"
+        ? { seed: showcaseTimetable() }
+        : {},
   );
   const goals = fakeGoalsRepo({
     facts: (itemId) => {
@@ -706,6 +716,10 @@ function createAccount(kind: FakeAccountKind) {
     // the pin store is held per module, which a route bundle may not share with this one.
     void goals.repo.create({ title: "Finish the thesis", targetOn: `${y}-09-30` as LocalDate, areaId: null });
   }
+  if (kind === "showcase")
+    void (async () => {
+      for (const { items: linked, ...goal } of showcaseGoals(areas.rows)) await goals.repo.link((await goals.repo.create(goal)).id, linked);
+    })();
   const userId = "e2e00000-0000-4000-8000-0000000000aa";
   const at = (d: Date) => d.toISOString();
   const tables: Record<ExportTable, () => unknown[]> = {
