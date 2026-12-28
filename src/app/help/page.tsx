@@ -242,6 +242,10 @@ export default function HelpPage() {
           installed, its icon offers Capture, Today and Inbox directly, and Axiis appears in the share menu: share a page or
           some text to it and the capture field opens with that text filled in. It is never saved until you press Enter.
         </p>
+        <p>
+          On a Mac with macOS Sonoma or later, open Axiis in Safari and choose File, then Add to Dock. In Chrome or Edge, use
+          the install icon in the address bar. Either way Axiis gets its own window and icon, and stays up to date by itself.
+        </p>
       </section>
 
       <section aria-labelledby="data">
