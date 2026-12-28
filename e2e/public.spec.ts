@@ -91,11 +91,13 @@ for (const [path, title] of [
   ["/privacy", "Privacy"],
   ["/terms", "Terms"],
 ] as const) {
-  test(`${path} is marked as a draft with its blanks visible`, async ({ page }) => {
+  test(`${path} says who runs Axiis, how to reach them and since when, with no draft left`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(title) })).toBeVisible();
-    await expect(page.getByRole("note")).toContainText("Draft.");
-    await expect(page.locator("mark").filter({ hasText: "[Effective date]" })).toBeVisible();
+    await expect(page.getByText(/^Effective \d{1,2} \w+ \d{4}$/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "axiisplanner@gmail.com" }).first()).toHaveAttribute("href", "mailto:axiisplanner@gmail.com");
+    await expect(page.locator("mark")).toHaveCount(0);
+    await expect(page.getByText(/draft/i)).toHaveCount(0);
     await expect(page.getByText(/Mikhos Cedric Gumapos/)).toBeVisible();
   });
 }

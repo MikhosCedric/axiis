@@ -21,7 +21,7 @@ node scripts/store-package.mjs 0.2.4     # writes src-tauri/target/store/Axiis_1
 ```
 
 ## Before the first submission
-- [ ] `/privacy` and `/terms` have no blanks and no Draft note. The Store asks for the privacy page's address and checks it.
+- [x] `/privacy` and `/terms` have no blanks and no Draft note. The Store asks for the privacy page's address and checks it.
 - [ ] The account deletion job runs ("Account deletion purge" in `docs/launch-checklist.md`), since the privacy page promises it.
 - [ ] Google's sign-in screen is published, not in Testing. Otherwise the Store's testers cannot sign in: Supabase's own mail reaches only the project's team, so the email link does not work for them either.
 
@@ -29,7 +29,7 @@ node scripts/store-package.mjs 0.2.4     # writes src-tauri/target/store/Axiis_1
 Partner Center, Apps & games, Axiis, Start your submission.
 
 1. **Pricing and availability.** Free. All markets.
-2. **Properties.** Category: Productivity. Privacy policy: `https://axiis-lovat.vercel.app/privacy`. Website: `https://axiis-lovat.vercel.app`. Support contact: the Axiis mailbox. Say that the app handles personal information.
+2. **Properties.** Category: Productivity. Privacy policy: `https://axiis-lovat.vercel.app/privacy`. Website: `https://axiis-lovat.vercel.app`. Support contact: `axiisplanner@gmail.com`. Say that the app handles personal information.
 3. **Age ratings.** Answer the questionnaire. Axiis has no violence, gambling, ads, purchases, chat or shared content. It does need an account.
 4. **Packages.** Upload the `.msix`. Device family: Windows Desktop only.
 5. **Store listing (English).** Text below. At least one screenshot, 1366 by 768 or larger; use a made-up account, never a real one.

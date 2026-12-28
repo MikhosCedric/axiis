@@ -119,7 +119,7 @@ export default function PrivacyPage() {
           Tokyo, Japan.
         </li>
         <li>
-          <strong>Google</strong>, only if you choose to sign in with Google.
+          <strong>Google</strong>, only if you choose to sign in with Google, or write to us: our mailbox is with Gmail.
         </li>
         <li>
           <strong>Apple, Google, Mozilla or Microsoft</strong>, only if you turn on reminders: whichever of them made
