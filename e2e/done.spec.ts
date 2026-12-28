@@ -41,7 +41,7 @@ signedIn.describe("Done", () => {
   signedIn("a day heading opens that day, and the header counts the week plainly", async ({ page }) => {
     await page.goto("/done");
     await expect(page.getByRole("link", { name: /^Today/ })).toHaveAttribute("href", "/today");
-    await expect(page.getByText(/^This week: \d+\+? done$/)).toBeVisible();
+    await expect(page.getByText(/\d+\+? (done )?this week$/)).toBeVisible();
     await page.goto("/done?area=anything");
     await expect(page.getByText(/streak|best|record/i)).toHaveCount(0);
   });

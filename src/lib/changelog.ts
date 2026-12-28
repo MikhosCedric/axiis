@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-28",
+    title: "Quieter rows and whole times",
+    body: "On a phone, a block in the Week shows when it starts instead of a time cut off halfway; tap it for the rest. On a computer, the buttons of an area in Settings appear when you point at its row. Done says its count once, and Help has a way back into Axiis when you are signed in.",
+  },
+  {
     date: "2026-12-26",
     title: "Choose the pages in the menu",
     body: "In Settings, Display, untick the pages you do not use, such as Goals, Timetable or Tags. They leave the side panel, or More on a phone, and keep everything in them. Search and the keyboard still open them, and a tick brings them back.",

@@ -2,8 +2,11 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import PrivacyPage from "./page";
+
+// The header and footer read the session, which a static render has none of; the page's own words are what is checked.
+vi.mock("@/components/public/site-frame", () => ({ SiteHeader: () => null, SiteFooter: () => null }));
 
 const SRC = fileURLToPath(new URL("../..", import.meta.url));
 

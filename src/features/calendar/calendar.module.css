@@ -231,6 +231,7 @@
 .block {
   position: absolute;
   z-index: 1;
+  container-type: inline-size;
 }
 
 .chip {
@@ -330,8 +331,23 @@
   font-variant-numeric: tabular-nums;
 }
 
+.stack .title,
 .stack .meta {
   display: block;
+}
+
+.stack .time {
+  display: inline;
+}
+
+/*
+ * A narrow block says its title and when it starts; its height says how long, and a tap says the rest. Everything
+ * after the start goes together, so the words left are still the first words of its name (Label in Name).
+ */
+@container (max-width: 140px) {
+  .block .words .roomOnly {
+    display: none;
+  }
 }
 
 /* The done tick, a small ring in the block's own colour: filled with a check once done. */
@@ -561,6 +577,9 @@
 .example {
   --tint: var(--ink);
   position: absolute;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   left: 2px;
   right: 2px;
   padding: 3px 8px;

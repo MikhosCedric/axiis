@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import type { LocalDate } from "@/domain/item";
 import type { QuickItem } from "@/features/actions/model";
 import { AreaLabel } from "@/components/area-mark";
+import { EmptyState } from "@/components/empty-state";
+import { DoneIcon } from "@/components/shell/icons";
 import { renameKey, useQuick, type Quick } from "@/features/actions/context";
 import { canDo } from "@/features/actions/model";
 import { dayHref } from "@/features/day/nav";
@@ -21,7 +23,7 @@ import { NO_FILTER, scopePrefix, type ViewFilter } from "@/features/filter/model
 import { RowTags } from "@/features/tags/row-tags";
 import { setDoneAction } from "@/features/today/actions";
 import { DoneToggle, useDoneToggles, type SetDone } from "@/features/today/done-toggle";
-import { DONE_PAGE_PARAM, doneSummary, groupByDay, weekDoneLine, type DoneData, type DoneRow } from "./model";
+import { DONE_PAGE_PARAM, doneSummary, groupByDay, type DoneData, type DoneRow } from "./model";
 
 /**
  * What was finished, newest day first, one section per day. A row is the ordinary row: opening it shows
@@ -51,9 +53,7 @@ export function DoneView({
         <PageHeader heading={<h1 className="headline">Done</h1>} controls={<GuideButton topics={NO_TOPICS} />}>
           <p className="page-summary">
             {scopePrefix(filter)}
-            {doneSummary(data.rows.length, data.more)}
-            <span aria-hidden="true"> · </span>
-            <span>{weekDoneLine(data.rows, data.today, data.more)}</span>
+            {doneSummary(data.rows, data.today, data.more)}
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
@@ -62,11 +62,11 @@ export function DoneView({
         </p>
 
         {data.rows.length === 0 ? (
-          <p className="mt-2 max-w-[52ch] text-ink-2">
+          <EmptyState icon={<DoneIcon />}>
             {data.more
               ? "Nothing here among the latest. Show earlier to look further back."
               : "Ticked items are kept here, by the day you finished them."}
-          </p>
+          </EmptyState>
         ) : (
           days.map((day) => (
             <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6 max-rail:first-of-type:mt-4">
