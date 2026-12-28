@@ -30,7 +30,6 @@ const serverActions: ClassPageActions = { unlink: unlinkFromClassAction, addStep
 
 const field =
   "h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11";
-const textButton = "inline-flex items-center rounded-md px-2.5 py-1 text-[13px] font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink pointer-coarse:min-h-11";
 
 /** One class: when it meets and where, when it meets next, the next piece of work to add, and its coursework. */
 export function ClassPageView({ page, detail, actions = serverActions }: { page: ClassPage; detail?: ReactNode; actions?: ClassPageActions }) {
@@ -120,7 +119,8 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
           {rows.map((row) => {
             const finished = title === "Done";
             const note = title === "Notes";
-            const rowArea = areaOf.get(row.areaId ?? "");
+            // The class's own area is named at the top of the page; a row says only when it differs.
+            const rowArea = row.areaId === cls.areaId ? undefined : areaOf.get(row.areaId ?? "");
             const selected = selectedId === row.id;
             return (
               <li key={row.id} className={`grid grid-cols-[var(--tick)_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
@@ -154,8 +154,16 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
                     </p>
                   )}
                 </div>
-                <button type="button" className={textButton} onClick={() => takeOut(row)} aria-label={`Take out ${row.title}`}>
-                  Take out
+                <button
+                  type="button"
+                  onClick={() => takeOut(row)}
+                  aria-label={`Take out ${row.title}`}
+                  title="Take out of this class"
+                  className="-my-1 grid size-8 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:-my-2.5 pointer-coarse:size-11"
+                >
+                  <svg aria-hidden="true" viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+                    <path d="M4 4l8 8M12 4l-8 8" />
+                  </svg>
                 </button>
               </li>
             );

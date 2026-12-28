@@ -497,7 +497,7 @@ export function MonthView({
             </h2>
             <p className="mt-0.5 text-[13px] text-ink-3">{countWords(dayTotal(activeCell))}</p>
             {activeCell.marks.length > 0 && (
-              <ul className="surface mt-2 grid overflow-hidden px-1.5 py-1">
+              <ul className="surface mt-2 overflow-hidden px-1.5 py-1">
                 {activeCell.marks.map((m) => (
                   <li key={`${m.key}-${m.due}`} className="group/row relative border-b border-rule-soft last:border-b-0">
                     {mark(m, activeCell.date, false, "row")}

@@ -138,21 +138,26 @@ function StepBody({ data, today, nextWeek, choices }: { data: ReviewData; today:
       return (
         <>
           <p className="mt-2 text-ink-2">{doneLine(data.count, data.full)}</p>
-          {data.groups.map((g) => (
-            <div key={g.areaId ?? "none"} className="mt-5">
-              <h3 className="mb-2 text-[13px] font-medium text-ink-2">
-                {g.area ? <AreaLabel name={g.area} color={g.areaColor} /> : "No area"}
-                <span className="ml-2 text-ink-3 tabular">{g.rows.length}</span>
-              </h3>
-              <ul className={card}>
-                {g.rows.map((r) => (
-                  <li key={r.id} className={`${rowLine} break-words text-ink-2`}>
-                    {r.title}
-                  </li>
-                ))}
-              </ul>
+          {/* One card for the week: an area a row, its name beside what was done in it, as the coming week is laid out. */}
+          {data.groups.length > 0 && (
+            <div className="surface mt-4 overflow-hidden px-3 py-1.5 [&>div:last-child]:border-b-0">
+              {data.groups.map((g) => (
+                <div key={g.areaId ?? "none"} className={`${rowLine} grid grid-cols-[minmax(0,11rem)_minmax(0,1fr)] gap-x-4 gap-y-1 max-[480px]:grid-cols-1`}>
+                  <h3 className="flex min-w-0 items-center self-start text-[13px] font-medium text-ink-2">
+                    {g.area ? <AreaLabel name={g.area} color={g.areaColor} /> : "No area"}
+                    <span className="ml-2 text-ink-3 tabular">{g.rows.length}</span>
+                  </h3>
+                  <ul className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-1.5">
+                    {g.rows.map((r) => (
+                      <li key={r.id} className="break-words text-ink">
+                        {r.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </>
       );
     case "leftover":

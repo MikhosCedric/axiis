@@ -82,6 +82,21 @@ signedIn.describe("timetable", () => {
     }
   });
 
+  signedIn("the classes are drawn as a week, each a link to its page, and the term moves below them", async ({ page }) => {
+    await setTerm(page);
+    await addMaths(page);
+    const week = page.getByRole("region", { name: "Your week" });
+    await expect(week.getByRole("heading")).toHaveText([/Monday/, /Tuesday/, /Wednesday/, /Thursday/, /Friday/]);
+    const maths = week.getByRole("link", { name: /^Maths/ });
+    await expect(maths).toHaveCount(2);
+    await expect(maths.first()).toHaveAccessibleName(/Maths\s+B12\s*, (09:00|9:00 AM) to (10:00|10:00 AM)/);
+    const [weekBox, termBox] = await Promise.all([week.boundingBox(), page.getByRole("heading", { name: "Term" }).boundingBox()]);
+    expect(weekBox!.y).toBeLessThan(termBox!.y);
+    await axe(page);
+    await maths.first().click();
+    await expect(page.getByRole("heading", { name: "Maths", level: 1 })).toBeVisible();
+  });
+
   signedIn("editing a class changes every day, and removing a break brings its days back", async ({ page }) => {
     await setTerm(page);
     await addMaths(page);

@@ -14,6 +14,16 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Your timetable, drawn",
+    body: "Timetable now opens with your week: each class as a block in its colour, on its day, at its time. Tap one for its page. The list, breaks and term dates are below it.",
+  },
+  {
+    date: "2026-12-29",
+    title: "Tidier on small screens",
+    body: "Month’s list on a phone no longer runs off the right edge, and the side panel shows more of your areas on a short laptop screen. The weekly review and class pages say less twice.",
+  },
+  {
+    date: "2026-12-29",
     title: "Classes are not chores",
     body: "Events such as classes and shifts no longer count as things left to do. The counts under a day, week, month and year hold tasks and checklists, an event that is over fades on the calendar, and Left over never lists one.",
   },
