@@ -577,6 +577,9 @@
 .example {
   --tint: var(--ink);
   position: absolute;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
   left: 2px;
   right: 2px;
   padding: 3px 8px;

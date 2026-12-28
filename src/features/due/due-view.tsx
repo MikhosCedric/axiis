@@ -4,6 +4,8 @@ import { renameKey, useQuick } from "@/features/actions/context";
 import { RenameField, RowActions, rowProps } from "@/features/actions/row-actions";
 import type { ReactNode } from "react";
 import { AreaLabel } from "@/components/area-mark";
+import { EmptyState } from "@/components/empty-state";
+import { DueIcon } from "@/components/shell/icons";
 import { DetailAside } from "@/features/detail/detail-aside";
 import { useItemSelection } from "@/features/detail/use-item-selection";
 import { setDoneAction } from "@/features/today/actions";
@@ -52,7 +54,7 @@ export function DueView({
         </p>
 
         {rows.length === 0 ? (
-          <p className="mt-2 max-w-[52ch] text-ink-2">Set a due date from an item&rsquo;s details and it shows up here.</p>
+          <EmptyState icon={<DueIcon />}>Set a due date from an item&rsquo;s details and it shows up here.</EmptyState>
         ) : (
           GROUPS.map((group) => {
             const inThis = inGroup(rows, group);

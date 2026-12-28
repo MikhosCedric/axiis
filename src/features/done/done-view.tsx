@@ -8,6 +8,8 @@ import type { ReactNode } from "react";
 import type { LocalDate } from "@/domain/item";
 import type { QuickItem } from "@/features/actions/model";
 import { AreaLabel } from "@/components/area-mark";
+import { EmptyState } from "@/components/empty-state";
+import { DoneIcon } from "@/components/shell/icons";
 import { renameKey, useQuick, type Quick } from "@/features/actions/context";
 import { canDo } from "@/features/actions/model";
 import { dayHref } from "@/features/day/nav";
@@ -60,11 +62,11 @@ export function DoneView({
         </p>
 
         {data.rows.length === 0 ? (
-          <p className="mt-2 max-w-[52ch] text-ink-2">
+          <EmptyState icon={<DoneIcon />}>
             {data.more
               ? "Nothing here among the latest. Show earlier to look further back."
               : "Ticked items are kept here, by the day you finished them."}
-          </p>
+          </EmptyState>
         ) : (
           days.map((day) => (
             <section key={day.date} aria-labelledby={`done-${day.date}`} className="done-day mt-6 max-rail:first-of-type:mt-4">
