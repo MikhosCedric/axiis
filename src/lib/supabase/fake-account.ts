@@ -607,7 +607,14 @@ function createAccount(kind: FakeAccountKind) {
           { name: "Home", color: "ochre" },
           { name: "Health", color: null },
         ])
-      : fakeAreasRepo(["Work", "Home", "Health"]);
+      : kind === "empty" || kind === "welcome"
+        ? // A new account: the areas and colours handle_new_user() gives it (0027).
+          fakeAreasRepo([
+            { name: "Work", color: "slate" },
+            { name: "Home", color: "ochre" },
+            { name: "Health", color: "moss" },
+          ])
+        : fakeAreasRepo(["Work", "Home", "Health"]);
   const items =
     kind === "fixtures" ||
     kind === "deletion" ||

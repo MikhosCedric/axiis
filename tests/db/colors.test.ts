@@ -18,12 +18,23 @@ const setColor = (userId: string, color: string | null, name = "Work") =>
   db.asUser(userId, (tx) => tx.query("update areas set color = $1 where name = $2", [color, name]));
 
 describe("areas.color (0009, palette widened by 0011)", () => {
-  it("is null for the areas a new account starts with", async () => {
+  it("starts a new account's areas with a colour each (0027)", async () => {
     const me = await db.createUser();
     expect(await colorsOf(me)).toEqual([
-      { name: "Work", color: null },
-      { name: "Home", color: null },
-      { name: "Health", color: null },
+      { name: "Work", color: "slate" },
+      { name: "Home", color: "ochre" },
+      { name: "Health", color: "moss" },
+    ]);
+  });
+
+  it("keeps the function that makes them out of reach of the app's own roles", async () => {
+    const { rows } = await db.admin.query(
+      `select r as role, has_function_privilege(r, 'public.handle_new_user()', 'execute') as may
+       from unnest(array['anon', 'authenticated']) r order by r`,
+    );
+    expect(rows).toEqual([
+      { role: "anon", may: false },
+      { role: "authenticated", may: false },
     ]);
   });
 
@@ -47,7 +58,7 @@ describe("areas.color (0009, palette widened by 0011)", () => {
     const other = await db.createUser();
     const result = await db.asUser(me, (tx) => tx.query("update areas set color = 'plum' where user_id = $1", [other]));
     expect(result.affectedRows).toBe(0);
-    expect((await colorsOf(other)).every((a) => a.color === null)).toBe(true);
+    expect((await colorsOf(other)).map((a) => a.color)).toEqual(["slate", "ochre", "moss"]);
   });
 });
 

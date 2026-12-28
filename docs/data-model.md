@@ -11,7 +11,7 @@ Same-user integrity is enforced structurally, not by trigger: `items` has `uniqu
 ### `areas`
 The user's parts of life (Work, Home, Health). `id`, `name`, `position double precision`, `color text null`, `deleted_at`. `unique (user_id, id)`.
 
-`color` (migration 0009, palette widened by 0011) is a palette name or null for None. The check `areas_color_palette` allows only `clay`, `terracotta`, `ochre`, `mustard`, `moss`, `sage`, `slate`, `indigo`, `plum`, `mauve`, `rose` and `stone`, the names in `AREA_COLORS` (`src/domain/area-color.ts`). 0011 drops and re-adds the check with the larger set; every name 0009 allowed is still allowed, so no stored row breaks it. The database stores the name, never a hex value; the colours are design tokens (DESIGN.md, Colour for Areas). `setAreaColor` in `src/features/account/commands.ts` sets and clears it, and the export carries it.
+`color` (migration 0009, palette widened by 0011) is a palette name or null for None. A new account starts with Work in `slate`, Home in `ochre` and Health in `moss` (migration 0027); accounts made before it keep what they had. The check `areas_color_palette` allows only `clay`, `terracotta`, `ochre`, `mustard`, `moss`, `sage`, `slate`, `indigo`, `plum`, `mauve`, `rose` and `stone`, the names in `AREA_COLORS` (`src/domain/area-color.ts`). 0011 drops and re-adds the check with the larger set; every name 0009 allowed is still allowed, so no stored row breaks it. The database stores the name, never a hex value; the colours are design tokens (DESIGN.md, Colour for Areas). `setAreaColor` in `src/features/account/commands.ts` sets and clears it, and the export carries it.
 
 ### `items`
 | column | type | notes |

@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-28",
+    title: "Colour from the start",
+    body: "A new account’s Work, Home and Health each start with a colour, so its first blocks are easy to tell apart. Accounts that already exist keep the colours they have; Settings, Areas changes them.",
+  },
+  {
+    date: "2026-12-28",
     title: "A way to write to us",
     body: "Axiis has a mailbox: axiisplanner@gmail.com. It is in Help, for problems and ideas, and on the privacy and terms pages, which are now complete and dated.",
   },
