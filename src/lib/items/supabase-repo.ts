@@ -478,7 +478,7 @@ export class SupabaseItemsRepo implements ItemsRepo {
 
   private async readBehind(range: DayRange, est: string): Promise<Item[]> {
     const open = () =>
-      this.single(est).is("series_id", null).is("parent_id", null).eq("status", "open").neq("type", "note");
+      this.single(est).is("series_id", null).is("parent_id", null).eq("status", "open").in("type", ["task", "checklist"]);
     const [timed, dayOnly] = await Promise.all([
       open().lt("start_at", range.from.toISOString()).order("start_at").limit(BEHIND_LIMIT),
       open().lt("scheduled_on", range.date).order("scheduled_on").limit(BEHIND_LIMIT),

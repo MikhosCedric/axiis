@@ -1,5 +1,5 @@
 import type { AreaColor } from "@/domain/area-color";
-import { repeats, type Area, type ItemType, type LocalDate, type ShownItem, type SpanRange } from "@/domain/item";
+import { happens, repeats, type Area, type ItemType, type LocalDate, type ShownItem, type SpanRange } from "@/domain/item";
 import { occurrenceKey } from "@/domain/item-key";
 import { stateOf, type BeamState } from "@/features/today/model";
 import { formatClock, formatMinutes, type Clock } from "@/lib/clock";
@@ -216,7 +216,7 @@ export function buildMonth(input: {
     if (s.kind === "day") {
       if (s.on < first || s.on > last) continue;
       byDay.get(s.on)!.push({ mark: { ...mark, time: null, due: false, movable: true }, rank: [0, areaRank, item.position] });
-      if (inMonth(s.on) && item.status === "open") open++;
+      if (inMonth(s.on) && item.status === "open" && !happens(item)) open++;
       continue;
     }
     if (s.kind !== "timed") continue;
@@ -225,7 +225,7 @@ export function buildMonth(input: {
     const length = (s.end.getTime() - s.start.getTime()) / 60_000;
     // Most items end hours before midnight, even allowing for a change of clocks, so their end needs no lookup.
     const endDay = length <= 0 || startMinutes + length < SURELY_SAME_DAY ? startDay : toLocalDate(new Date(s.end.getTime() - 1), timeZone);
-    if (inMonth(startDay) && startDay >= first && item.status === "open") open++;
+    if (inMonth(startDay) && startDay >= first && item.status === "open" && !happens(item)) open++;
     const from = startDay < first ? first : startDay;
     const to = endDay > last ? last : endDay;
     for (let d = from; d <= to; d = addDays(d, 1)) {

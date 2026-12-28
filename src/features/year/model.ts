@@ -1,4 +1,4 @@
-import type { LocalDate, ShownItem, SpanRange } from "@/domain/item";
+import { happens, type LocalDate, type ShownItem, type SpanRange } from "@/domain/item";
 import { gridStep } from "@/features/month/grid-step";
 import { addMonths, firstOf, monthGrid, monthOf, sameDayIn, type YearMonth } from "@/features/month/model";
 import { WEEK_LENGTH, WEEK_STARTS_ON, type WeekStart } from "@/features/week/week-of";
@@ -126,8 +126,9 @@ export type YearData = {
   year: number;
   today: LocalDate;
   days: YearDay[];
-  /** Planned and timed items across the year, open and done. */
+  /** Planned and timed items across the year, open and done, events included. */
   planned: number;
+  /** Tasks and checklists still to do, and the ones done. An event is neither. */
   open: number;
   done: number;
   /** The planned read hit its cap, so the later part of the year may look quieter than it is. */
@@ -150,7 +151,7 @@ const MAX_SPAN_DAYS = 14;
 
 /**
  * Sorts a year's planned and timed items, its term and its dated marks into days. A day-only item counts on its
- * date; a timed item on every day it covers in the user's zone (up to two weeks). An item done counts as done, and
+ * date; a timed item on every day it covers in the user's zone (up to two weeks). An item done, or an event whose day has gone, counts as done, and
  * a day whose items are all done says so (it is drawn hollow). Notes and dropped items do not count. Pure: the
  * caller has already left out what the area filter hides.
  */
@@ -176,6 +177,13 @@ export function buildYear(input: {
   };
   let planned = 0;
   let open = 0;
+  let done = 0;
+  const tallyUp = (item: ShownItem) => {
+    planned++;
+    if (happens(item)) return;
+    if (item.status === "open") open++;
+    else done++;
+  };
 
   for (const item of input.scheduled) {
     if (!counted(item)) continue;
@@ -185,20 +193,16 @@ export function buildYear(input: {
       const startDay = toLocalDate(s.start, timeZone);
       const endDay = s.end.getTime() > s.start.getTime() ? toLocalDate(new Date(s.end.getTime() - 1), timeZone) : startDay;
       if (endDay < first || startDay > last) continue;
-      if (startDay >= first) {
-        planned++;
-        if (isOpen) open++;
-      }
+      if (startDay >= first) tallyUp(item);
       const from = startDay < first ? first : startDay;
       const stop = endDay > last ? last : endDay;
-      for (let d = from, n = 0; d <= stop && n < MAX_SPAN_DAYS; d = addDays(d, 1), n++) add(d, isOpen);
+      for (let d = from, n = 0; d <= stop && n < MAX_SPAN_DAYS; d = addDays(d, 1), n++) add(d, isOpen && !(happens(item) && d < today));
       continue;
     }
     const on = plannedOn(item);
     if (!on || on < first || on > last) continue;
-    planned++;
-    if (isOpen) open++;
-    add(on, isOpen);
+    tallyUp(item);
+    add(on, isOpen && !(happens(item) && on < today));
   }
 
   const marks = (list: readonly DatedMark[] | undefined) => {
@@ -228,7 +232,7 @@ export function buildYear(input: {
     days,
     planned,
     open,
-    done: planned - open,
+    done,
     full: input.full ?? false,
     term: termHere
       ? {

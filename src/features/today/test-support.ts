@@ -206,7 +206,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
           (i) =>
             i.status === "open" &&
             i.parentId === null &&
-            i.type !== "note" &&
+            (i.type === "task" || i.type === "checklist") &&
             i.recurrence.kind === "none" &&
             ((i.schedule.kind === "timed" && i.schedule.start < range.from) || (i.schedule.kind === "day" && i.schedule.on < range.date)),
         )

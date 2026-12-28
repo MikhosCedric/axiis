@@ -430,6 +430,16 @@
   color: var(--ink-3);
 }
 
+/* An event whose time has gone: it is over, not undone, so it steps back without being struck through. */
+.over {
+  --wash: light-dark(color-mix(in srgb, var(--tint) 12%, var(--sheet)), color-mix(in srgb, var(--tint) 18%, var(--sheet)));
+}
+
+.over .title {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
 .selected {
   box-shadow:
     0 0 0 1px var(--sheet),

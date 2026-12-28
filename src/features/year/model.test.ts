@@ -138,6 +138,14 @@ describe("buildYear", () => {
     expect(yearSummary(data)).toBe("2 open · 2 done");
   });
 
+  it("draws an event on its day, over once the day has gone, and never counts it as open or done", () => {
+    const lecture = { title: "Lecture", type: "event" as const };
+    const data = buildYear({ year: 2027, today, timeZone: LONDON, scheduled: [timed("2027-06-14", 540, 600, LONDON, lecture), timed("2027-06-16", 540, 600, LONDON, lecture)] });
+    expect(byDate(data).get(d("2027-06-14"))).toMatchObject({ count: 1, open: 0 });
+    expect(byDate(data).get(d("2027-06-16"))).toMatchObject({ count: 1, open: 1 });
+    expect([data.planned, data.open, data.done]).toEqual([2, 0, 0]);
+  });
+
   it("puts a timed item on its local day across a change of clocks", () => {
     // Clocks go back on 31 October 2027 in London; 00:30 local is still 31 October, not the 30th in UTC terms.
     const data = buildYear({ year: 2027, today, timeZone: LONDON, scheduled: [timed("2027-10-31", 30, 90, LONDON), timed("2027-03-28", 30, 150, LONDON)] });

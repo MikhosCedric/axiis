@@ -1,7 +1,7 @@
 import type { LocalDate } from "@/domain/item";
 import { formatClock, type Clock } from "@/lib/clock";
 import type { TodayView } from "@/features/today/model";
-import { dayGlance } from "./glance";
+import { dayGlance, glanceLine } from "./glance";
 
 /** Rows the desktop tray menu shows for Today: the day in one line, then what is next, at most this many in all. */
 const TRAY_ROWS = 4;
@@ -19,12 +19,12 @@ export type TrayRow = { label: string; id: string | null };
  */
 export function trayRows(view: TodayView, today: LocalDate, now: Date, timeZone: string, clock: Clock): TrayRow[] {
   const glance = dayGlance(view, today, today, now);
-  if (glance.total === 0) return [];
+  if (glance.total + glance.events === 0) return [];
   const at = (d: Date) => formatClock(d, timeZone, clock);
   const next = glance.next.slice(0, TRAY_ROWS - 1).map(({ item }) => {
     const s = item.schedule;
     const label = s.kind === "timed" ? `${at(s.start)}  ${clip(item.title)}` : clip(item.title);
     return { label, id: String(item.id) };
   });
-  return [{ label: `Today · ${glance.done} of ${glance.total} done`, id: null }, ...next];
+  return [{ label: glanceLine({ ...glance, due: 0 }), id: null }, ...next];
 }

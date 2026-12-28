@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import type { AreaColor } from "@/domain/area-color";
 import { selectedIn } from "@/domain/item-key";
 import { estimateMark, estimateSpoken, takesEstimate } from "@/domain/estimate";
-import { repeats, type Area, type LocalDate, type ShownItem } from "@/domain/item";
+import { happens, repeats, type Area, type LocalDate, type ShownItem } from "@/domain/item";
 import { useQuick, type RowHooks } from "@/features/actions/context";
 import type { QuickItem } from "@/features/actions/model";
 import { quickItem } from "@/features/actions/quick-item";
@@ -518,6 +518,7 @@ export function CalendarGrid({
     const cls = [
       styles.block,
       styles[state],
+      state === "planned" && happens(item) && item.schedule.kind === "timed" && item.schedule.end <= now ? styles.over : "",
       areaOf(item)?.color ? "" : styles.plain,
       short ? styles.short : "",
       selectedId === item.id ? styles.selected : "",

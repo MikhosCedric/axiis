@@ -248,7 +248,9 @@ describe("buildMonth", () => {
       makeItem({ schedule: { kind: "day", on: d("2026-10-03") }, status: "done" }),
       makeItem({ schedule: { kind: "day", on: d("2026-09-29") } }),
       timed("2026-10-31", 23 * 60, 25 * 60),
+      timed("2026-10-05", 9 * 60, 10 * 60, "UTC", { title: "Lecture", type: "event" }),
     ]);
+    // The lecture is an event: it happens, so it is not open work.
     expect(b.open).toBe(2);
     expect(monthSummary(b.open, b.due)).toBe("2 open");
     expect(monthSummary(0, 1)).toBe("Nothing open · 1 due");
