@@ -13,6 +13,11 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: "2026-12-29",
+    title: "Classes are not chores",
+    body: "Events such as classes and shifts no longer count as things left to do. The counts under a day, week, month and year hold tasks and checklists, an event that is over fades on the calendar, and Left over never lists one.",
+  },
+  {
     date: "2026-12-28",
     title: "Colour from the start",
     body: "A new account’s Work, Home and Health each start with a colour, so its first blocks are easy to tell apart. Accounts that already exist keep the colours they have; Settings, Areas changes them.",
