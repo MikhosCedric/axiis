@@ -12,6 +12,13 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
+[features]
+default = ["self-update"]
+# The app from the website, which updates itself from GitHub Releases.
+self-update = ["dep:tauri-plugin-updater"]
+# The app from the Microsoft Store, which the Store updates (docs/store-release.md). Built with --no-default-features.
+store = ["dep:tauri-winrt-notification", "dep:windows"]
+
 [dependencies]
 tauri = { version = "2", features = ["tray-icon"] }
 tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
@@ -19,10 +26,14 @@ tauri-plugin-deep-link = "2"
 serde_json = "1"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-opener = "2"
-tauri-plugin-updater = "2"
+tauri-plugin-updater = { version = "2", optional = true }
 tauri-plugin-notification = "2"
 serde = { version = "1", features = ["derive"] }
 tauri-plugin-dialog = "2"
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = { version = "0.8", optional = true }
+windows = { version = "0.62", optional = true, features = ["Foundation_Collections", "UI_Notifications", "Win32_Foundation", "Win32_Storage_Packaging_Appx"] }
 
 [profile.release]
 opt-level = "s"

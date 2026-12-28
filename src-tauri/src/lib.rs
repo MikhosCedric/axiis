@@ -15,9 +15,17 @@ use tauri::image::Image;
 use tauri::{AppHandle, Manager, Url, WebviewUrl, WebviewWindowBuilder, WindowEvent};
 use tauri_plugin_deep_link::DeepLinkExt;
 use tauri_plugin_global_shortcut::ShortcutState;
+#[cfg(not(feature = "store"))]
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_updater::UpdaterExt;
+
+#[cfg(all(feature = "store", feature = "self-update"))]
+compile_error!("The Store updates its own apps: build `store` with --no-default-features.");
+
+#[cfg(feature = "store")]
+mod store;
+#[cfg(feature = "self-update")]
+mod updates;
 
 /// The one origin the window may show. Anything else opens in the system browser.
 const HOST: &str = "axiis-lovat.vercel.app";
@@ -47,10 +55,6 @@ const EXPORT_SCRIPT: &str = "(() => { if (!window.__TAURI_INTERNALS__) return; l
 const EXPORT_MAX_BYTES: usize = 128 * 1024 * 1024;
 const EXPORT_NAME_CHARS: usize = 80;
 const EXPORT_DEFAULT_NAME: &str = "axiis-export.json";
-
-/// How often a shell left running in the tray looks for a new version.
-const UPDATE_EVERY_SECS: u64 = 6 * 60 * 60;
-static LAST_UPDATE_CHECK: AtomicU64 = AtomicU64::new(0);
 
 /// Whether the window may navigate to `url`: our own origin and the bundled offline page, nothing else.
 fn allowed(url: &Url) -> bool {
@@ -176,30 +180,9 @@ fn online() -> bool {
         .unwrap_or(false)
 }
 
-/// Looks for a signed update and installs it. Release builds only, and at most every six hours, so a window kept in
-/// the tray picks up a new version without a timer running while nobody is looking.
-fn check_for_update(app: &AppHandle) {
-    if cfg!(debug_assertions) {
-        return;
-    }
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    if now.saturating_sub(LAST_UPDATE_CHECK.load(Ordering::Relaxed)) < UPDATE_EVERY_SECS {
-        return;
-    }
-    LAST_UPDATE_CHECK.store(now, Ordering::Relaxed);
-    let app = app.clone();
-    tauri::async_runtime::spawn(async move {
-        let Ok(updater) = app.updater() else { return };
-        // The signature is checked against the key in tauri.conf.json before anything is installed. On Windows the
-        // installer closes the app and starts the new version.
-        if let Ok(Some(update)) = updater.check().await {
-            let _ = update.download_and_install(|_, _| {}, || {}).await;
-        }
-    });
-}
-
 fn show_main(app: &AppHandle) {
-    check_for_update(app);
+    #[cfg(feature = "self-update")]
+    updates::check(app);
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -461,6 +444,7 @@ fn open_item(app: &AppHandle, id: Option<&str>) {
 /// No Snooze or Done buttons: the plugin draws them on Windows, but a press is reported only while the toast is on
 /// screen, so one pressed from the Action Center would silently do nothing. The opened item's detail panel offers Done
 /// and moving it instead.
+#[cfg(not(feature = "store"))]
 fn open_reminder(app: &AppHandle, performed: &tauri_plugin_notification::ActionPerformed) {
     open_item(app, performed.notification().and_then(|n| n.extra().get("item")).and_then(|v| v.as_str()));
 }
@@ -529,6 +513,22 @@ async fn save_export(app: AppHandle, window: tauri::WebviewWindow, name: String,
     Ok(true)
 }
 
+#[cfg(not(feature = "store"))]
+fn show_reminder(app: &AppHandle, r: &Reminder, when: &str) {
+    let mut note = app.notification().builder().title(&r.title).body(when);
+    if item_key(&r.id) {
+        note = note.extra("item", &r.id);
+    }
+    let _ = note.show();
+}
+
+/// Windows shows a Store app's notifications only under the identity the Store gave it, which the plugin cannot use.
+#[cfg(feature = "store")]
+fn show_reminder(app: &AppHandle, r: &Reminder, when: &str) {
+    let (app, id) = (app.clone(), r.id.clone());
+    let _ = store::toast(&r.title, when, move || open_item(&app, Some(&id)));
+}
+
 /// Looks every few seconds and speaks what has come due. Runs for as long as the shell does, window or no window.
 fn speak_reminders(app: AppHandle) {
     std::thread::spawn(move || loop {
@@ -545,11 +545,7 @@ fn speak_reminders(app: AppHandle) {
         }
         drop(reminders);
         for r in ready {
-            let mut note = app.notification().builder().title(&r.title).body(minutes_words(r.at - now));
-            if item_key(&r.id) {
-                note = note.extra("item", &r.id);
-            }
-            let _ = note.show();
+            show_reminder(&app, &r, &minutes_words(r.at - now));
         }
     });
 }
@@ -563,13 +559,16 @@ fn capture(app: &AppHandle) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    #[cfg(feature = "self-update")]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    #[cfg(not(feature = "store"))]
+    let builder = builder.plugin(tauri_plugin_notification::init());
+    builder
         .invoke_handler(tauri::generate_handler![set_badge, set_reminders, save_export])
-        .plugin(tauri_plugin_updater::Builder::new().build())
         // A second launch brings the running app forward instead of opening another.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_notification::init())
         // Used from Rust only, for the export's Save dialog; the page gets no dialog API.
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_deep_link::init())
@@ -588,8 +587,11 @@ pub fn run() {
             let handle = app.handle().clone();
             app.manage(Mutex::new(Reminders::default()));
             // Registered before the first reminder, since a notification shown with no handler reports no click.
-            let click_handle = handle.clone();
-            let _ = app.notification().on_action(move |performed| open_reminder(&click_handle, performed));
+            #[cfg(not(feature = "store"))]
+            {
+                let click_handle = handle.clone();
+                let _ = app.notification().on_action(move |performed| open_reminder(&click_handle, performed));
+            }
             speak_reminders(handle.clone());
 
             // The address to open. A debug build may be pointed at a dev server; a release build never reads this.
@@ -629,7 +631,7 @@ pub fn run() {
                 });
             }
 
-            // A debug build registers the axiis:// link itself; an installed build gets it from the installer.
+            // A debug build registers the axiis:// link itself; an installed build gets it from the installer or the Store package.
             #[cfg(any(windows, target_os = "linux"))]
             if cfg!(debug_assertions) {
                 let _ = app.deep_link().register_all();
@@ -675,7 +677,8 @@ pub fn run() {
             }
             tray.build(app)?;
 
-            check_for_update(&handle);
+            #[cfg(feature = "self-update")]
+            updates::check(&handle);
             Ok(())
         })
         .run(tauri::generate_context!())
