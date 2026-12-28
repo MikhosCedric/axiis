@@ -3,7 +3,7 @@ import type { Item, LocalDate, ShownItem } from "@/domain/item";
 import { makeItem } from "@/features/today/test-support";
 import { buildToday } from "@/features/today/model";
 import { dayRangeFor } from "@/lib/dates";
-import { dayGlance, foldedWords, glanceLine, relativeDay, spanLine } from "./glance";
+import { dayGlance, glanceLine, relativeDay, spanLine } from "./glance";
 
 const zone = "UTC";
 const date = "2026-10-23" as LocalDate;
@@ -51,8 +51,6 @@ describe("dayGlance", () => {
     expect(g.focus.map((e) => e.item.title)).toEqual(["Focus block", "Design sync", "Call the plumber", "Send the invoice", "Gift"]);
     // Dentist has passed and Groceries has no time and no due date: both fold away, with the Lease in the Inbox.
     expect(g.folded).toEqual({ planned: 2, inbox: 1 });
-    expect(foldedWords(g, 2)).toBe("2 more planned · 1 in the Inbox · 2 left over · 1 done");
-    expect(foldedWords({ ...g, done: 0, folded: { planned: 0, inbox: 0 } }, 0)).toBe("Nothing else");
   });
 
   it("counts an Inbox item due today, and never one due later", () => {

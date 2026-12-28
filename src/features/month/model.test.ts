@@ -22,7 +22,6 @@ import {
   pickerStep,
   sameDayIn,
   selectedMarkKey,
-  stepYear,
   type YearMonth,
 } from "./model";
 
@@ -296,9 +295,6 @@ describe("the Jump to month picker", () => {
   it("stops at the ends of the span Axiis plans on", () => {
     expect(pickerStep("ArrowLeft", ym("1970-01"))).toBeNull();
     expect(pickerStep("ArrowDown", ym("2200-11"))).toBeNull();
-    expect(stepYear(ym("2026-05"), 1)).toBe("2027-05");
-    expect(stepYear(ym("1970-05"), -1)).toBe("1970-01");
-    expect(stepYear(ym("2200-05"), 1)).toBe("2200-12");
   });
 });
 

@@ -21,12 +21,6 @@ export const AREA_COLORS = [
 
 export type AreaColor = (typeof AREA_COLORS)[number];
 
-const known: ReadonlySet<string> = new Set(AREA_COLORS);
-
-export function isAreaColor(value: unknown): value is AreaColor {
-  return typeof value === "string" && known.has(value);
-}
-
 /**
  * Whether to suggest colours: two or more areas, and none coloured yet. One area needs
  * nothing to tell it apart, and someone who has picked a colour has found the picker.

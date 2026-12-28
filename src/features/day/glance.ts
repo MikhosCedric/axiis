@@ -90,17 +90,6 @@ export function glanceLine(g: DayGlance, scope = ""): string {
   return parts.join(" · ");
 }
 
-/** What Focus folds away, counted: "6 more planned · 4 in the Inbox · 2 left over · 3 done". */
-export function foldedWords(g: DayGlance, leftover: number): string {
-  const parts = [
-    g.folded.planned > 0 && `${g.folded.planned} more planned`,
-    g.folded.inbox > 0 && `${g.folded.inbox} in the Inbox`,
-    leftover > 0 && `${leftover} left over`,
-    g.done > 0 && `${g.done} done`,
-  ].filter((p): p is string => typeof p === "string");
-  return parts.length ? parts.join(" · ") : "Nothing else";
-}
-
 /**
  * The at-a-glance line of a week or a month: "5 open · 2 due". The title above already says which span.
  */

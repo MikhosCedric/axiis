@@ -5,7 +5,6 @@ import {
   bucketWeek,
   dayOf,
   formatWeekHeading,
-  keyDestination,
   moves,
   moveTo,
   moveToDay,
@@ -241,38 +240,6 @@ describe("moveTo and moves", () => {
     expect(moves(tue, "tray", "UTC")).toBe(true);
     expect(moves(makeItem(), "tray", "UTC")).toBe(false);
     expect(moves(makeItem(), d("2026-10-06"), "UTC")).toBe(true);
-  });
-});
-
-describe("keyDestination", () => {
-  const days = weekOf(d("2026-10-06"));
-  const today = d("2026-10-07");
-
-  it("steps a planned item a day either way inside the week", () => {
-    const wed = onDay("2026-10-07");
-    expect(keyDestination(wed, days, today, "UTC", "ArrowLeft")).toBe("2026-10-06");
-    expect(keyDestination(wed, days, today, "UTC", "ArrowRight")).toBe("2026-10-08");
-    expect(keyDestination(onDay("2026-10-05"), days, today, "UTC", "ArrowLeft")).toBeNull();
-    expect(keyDestination(onDay("2026-10-11"), days, today, "UTC", "ArrowRight")).toBeNull();
-  });
-
-  it("sends a planned item back to the tray with Backspace or Delete", () => {
-    const wed = timed("2026-10-07T09:00:00Z", "2026-10-07T10:00:00Z");
-    expect(keyDestination(wed, days, today, "UTC", "Backspace")).toBe("tray");
-    expect(keyDestination(wed, days, today, "UTC", "Delete")).toBe("tray");
-  });
-
-  it("gives a waiting item today, or the first day when today is in another week", () => {
-    expect(keyDestination(makeItem(), days, today, "UTC", "ArrowUp")).toBe("2026-10-07");
-    expect(keyDestination(makeItem(), days, d("2026-11-02"), "UTC", "ArrowUp")).toBe("2026-10-05");
-    expect(keyDestination(makeItem(), days, today, "UTC", "ArrowLeft")).toBeNull();
-    expect(keyDestination(makeItem(), days, today, "UTC", "Backspace")).toBeNull();
-  });
-
-  it("ignores other keys", () => {
-    for (const key of ["ArrowUp", "ArrowDown", "Enter", " ", "x"]) {
-      expect(keyDestination(onDay("2026-10-07"), days, today, "UTC", key)).toBeNull();
-    }
   });
 });
 

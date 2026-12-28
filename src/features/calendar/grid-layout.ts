@@ -22,7 +22,6 @@ export const MAX_HOUR_PX = 88;
 
 /** How many days the grid shows at once. */
 export type CalendarMode = "day" | "3day" | "week";
-export const MODE_DAYS: Record<CalendarMode, number> = { day: 1, "3day": 3, week: 7 };
 
 /**
  * What part of the day is drawn and how tall a minute is: `from` and `to` are minutes past midnight
