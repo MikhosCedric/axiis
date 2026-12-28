@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AREA_COLORS, areaColorLabel, isAreaColor, nextAreaColor, wantsColorNudge } from "./area-color";
+import { AREA_COLORS, areaColorLabel, nextAreaColor, wantsColorNudge } from "./area-color";
 
 const css = readFileSync(join(__dirname, "../app/globals.css"), "utf8");
 const migration = readFileSync(join(__dirname, "../../supabase/migrations/0011_colors.sql"), "utf8");
@@ -117,14 +117,9 @@ describe("area colour tokens", () => {
   });
 });
 
-describe("isAreaColor and areaColorLabel", () => {
-  it("know the palette and nothing else", () => {
-    expect(AREA_COLORS.every(isAreaColor)).toBe(true);
-    for (const value of ["Clay", "red", "", null, undefined, 1, "accent"]) expect(isAreaColor(value)).toBe(false);
-  });
-
+describe("the palette and areaColorLabel", () => {
   it("keeps every name 0009 allowed, so no stored area breaks the larger check", () => {
-    for (const name of ["clay", "ochre", "moss", "sage", "slate", "plum", "rose", "stone"]) expect(isAreaColor(name)).toBe(true);
+    for (const name of ["clay", "ochre", "moss", "sage", "slate", "plum", "rose", "stone"]) expect(AREA_COLORS).toContain(name);
   });
 
   it("suggests colours only to two or more areas with none coloured", () => {

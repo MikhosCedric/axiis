@@ -111,14 +111,6 @@ export function pickerStep(key: string, from: YearMonth): YearMonth | null {
   return key in to ? parseYearMonth(to[key]) : null;
 }
 
-/** The same month `years` away, or the nearest month inside the span when that is past it. */
-export function stepYear(month: YearMonth, years: number): YearMonth {
-  const to = addMonths(month, years * 12);
-  const first = monthOf(FIRST_DATE);
-  const last = monthOf(LAST_DATE);
-  return to < first ? first : to > last ? last : to;
-}
-
 const monthYear = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
 
 /** "October 2026". */

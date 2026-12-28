@@ -53,9 +53,6 @@ export function nameFrom(title: string, room: string): string {
   return room && title.endsWith(tail) && title.length > tail.length ? title.slice(0, -tail.length) : title;
 }
 
-/** True when `on` is inside the term, both ends included. */
-export const inTerm = (term: Term, on: LocalDate): boolean => on >= term.start && on <= term.end;
-
 /** The first date on or after the term's start that is one of the class's weekdays, or null when none falls in the term. */
 export function firstClassDate(days: readonly Weekday[], term: Term): LocalDate | null {
   if (days.length === 0) return null;

@@ -85,21 +85,6 @@ export function anchorDay(days: LocalDate[], today: LocalDate): LocalDate {
   return days.includes(today) ? today : days[0];
 }
 
-/**
- * Where a key press sends a focused item, or null when the key means nothing
- * here or would leave the week. On a day: left and right step a day,
- * Backspace or Delete return it to the tray. In the tray: up gives it a day.
- */
-export function keyDestination(item: ShownItem, days: LocalDate[], today: LocalDate, timeZone: string, key: string): Destination | null {
-  const day = dayOf(item, timeZone);
-  if (day === null) return key === "ArrowUp" ? anchorDay(days, today) : null;
-  if (key === "Backspace" || key === "Delete") return "tray";
-  const step = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
-  if (step === 0) return null;
-  const i = days.indexOf(day);
-  return i < 0 ? null : (days[i + step] ?? null);
-}
-
 /** Read a drop zone's `data-drop` value. Anything unrecognised is no target. */
 export function readDropZone(raw: string | undefined, days: LocalDate[]): Destination | null {
   if (raw === "tray") return "tray";
