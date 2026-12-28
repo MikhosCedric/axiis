@@ -417,10 +417,11 @@ export function CalendarGrid({
     const day = s?.day ?? (item.schedule.kind === "day" ? item.schedule.on : today);
     const count = childCounts[item.id];
     const due = state !== "done" && item.dueOn ? item.dueOn : null;
-    const time = s ? (roomy ? range(s.start, s.end) : formatMinutes(s.start, clock)) : null;
+    const time = s ? formatMinutes(s.start, clock) : null;
+    const until = s && roomy ? `to ${formatMinutes(s.end, clock)}` : null;
     // An untimed task or checklist still open shows its estimate where the chip has room for it.
     const estimate = !s && state !== "done" && takesEstimate(item) && item.estimateMinutes ? item.estimateMinutes : null;
-    const shown = [item.title, time, estimate && estimateMark(estimate), roomy && count && `${count.done}/${count.total}`, roomy && due && dueWords(due, today).words];
+    const shown = [item.title, time, until, estimate && estimateMark(estimate), roomy && count && `${count.done}/${count.total}`, roomy && due && dueWords(due, today).words];
     const said = [
       s && !roomy && `to ${formatMinutes(s.end, clock)}`,
       !s && "any time",
@@ -433,7 +434,7 @@ export function CalendarGrid({
       !roomy && due && dueWords(due, today).words,
       tags[item.id]?.length ? `tagged ${tags[item.id].join(", ")}` : null,
     ];
-    return { time, estimate: estimate && estimateMark(estimate), count: roomy && count ? `${count.done}/${count.total}` : null, due: roomy ? due : null, name: [shown.filter(Boolean).join(" "), ...said.filter(Boolean)].join(", ") };
+    return { time, until, estimate: estimate && estimateMark(estimate), count: roomy && count ? `${count.done}/${count.total}` : null, due: roomy ? due : null, name: [shown.filter(Boolean).join(" "), ...said.filter(Boolean)].join(", ") };
   }
 
   function face({ item, state, day, startAt, roomy, stack, onPointerDown }: { item: ShownItem; state: BeamState; day: LocalDate; startAt: number; roomy: boolean; stack: boolean; onPointerDown: (e: ReactPointerEvent<HTMLElement>) => void }) {
@@ -469,13 +470,19 @@ export function CalendarGrid({
           {/* One element holds every word drawn, so a block scrolled half out of view is judged whole (Label in Name). */}
           <span className={styles.words}>
             <span className={styles.title}>{q.item.title}</span>
-            {words.time && <> <span className={styles.meta}>{words.time}</span></>}
+            {words.time && (
+              <>
+                {" "}
+                <span className={`${styles.meta} ${styles.time}`}>{words.time}</span>
+                {words.until && <> <span className={`${styles.meta} ${styles.time} ${styles.roomOnly}`}>{words.until}</span></>}
+              </>
+            )}
             {words.estimate && <> <span className={styles.meta}>{words.estimate}</span></>}
             {(repeats(item) || words.count || words.due) && (
               <span className={styles.meta}>
                 {repeats(item) && <> <RepeatMark /></>}
-                {words.count && <> {words.count}</>}
-                {words.due && <> <DueMark dueOn={words.due} today={today} className="text-inherit!" /></>}
+                {words.count && <span className={styles.roomOnly}> {words.count}</span>}
+                {words.due && <span className={styles.roomOnly}> <DueMark dueOn={words.due} today={today} className="text-inherit!" /></span>}
               </span>
             )}
           </span>

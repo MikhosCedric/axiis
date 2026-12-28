@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { PageTurn, SiteFooter, SiteHeader, siteWrap } from "./site-chrome";
+import { PageTurn, siteWrap } from "./site-chrome";
+import { SiteFooter, SiteHeader } from "./site-frame";
 import styles from "./legal.module.css";
 
 /** A public page of plain information: the site chrome, a title and a prose column. Same measure as the legal pages, with no draft note. */

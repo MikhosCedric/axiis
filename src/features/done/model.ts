@@ -61,18 +61,15 @@ export function groupByDay(rows: readonly DoneRow[], today: LocalDate): DoneDay[
   return days;
 }
 
-export function doneSummary(shown: number, more: boolean): string {
-  if (shown === 0) return "Nothing yet";
-  return more ? `Latest ${shown}` : `${shown} finished`;
-}
-
 /**
- * How many were finished in the week that holds `today`, as a bare count: "This week: 12 done". When the read stopped
- * inside this week (more remain, and the oldest row shown is still this week), the true count is higher, so it says "12+".
+ * The line under the title: "12 finished · 3 this week", or "3 done this week" when that is all there is. When the read
+ * stopped inside this week (more remain, and the oldest row shown is still this week), the true count is higher: "12+".
  */
-export function weekDoneLine(rows: readonly Pick<DoneRow, "doneOn">[], today: LocalDate, more: boolean): string {
+export function doneSummary(rows: readonly Pick<DoneRow, "doneOn">[], today: LocalDate, more: boolean): string {
+  if (rows.length === 0) return "Nothing yet";
   const week = weekOf(today);
   const count = rows.filter((r) => r.doneOn >= week[0] && r.doneOn <= week[6]).length;
-  const cut = more && rows.length > 0 && rows[rows.length - 1].doneOn >= week[0];
-  return `This week: ${count}${cut ? "+" : ""} done`;
+  if (count === rows.length && !more) return `${count} done this week`;
+  const cut = more && rows[rows.length - 1].doneOn >= week[0];
+  return `${more ? `Latest ${rows.length}` : `${rows.length} finished`} · ${count}${cut ? "+" : ""} this week`;
 }
