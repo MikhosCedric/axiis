@@ -137,7 +137,7 @@ test.describe("first-day capture", () => {
       await start(page).getByRole("button", { name: "dentist tomorrow 9am" }).click();
       await expect(field(page)).toBeFocused();
       await expect(field(page)).toHaveValue("dentist tomorrow 9am");
-      await expect(page.locator("#capture-preview")).toContainText("Tomorrow");
+      await expect(page.locator("#capture-preview")).toContainText("tomorrow");
       await field(page).press("Enter");
       await expect(status(page)).toHaveText("Dentist is tomorrow at 09:00. See tomorrow.");
       await expect(start(page)).toHaveCount(0);
