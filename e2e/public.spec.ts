@@ -41,10 +41,11 @@ test("the landing page lists shipped features as shipped, and nothing as coming"
   ]) {
     await expect(today.filter({ hasText: shipped })).toHaveCount(1);
   }
-  // The phone and Windows have a part of their own.
+  // The phone and the computer have a part of their own.
   const phone = page.getByRole("region", { name: "The same day, in your pocket" });
   await expect(phone.getByText(/Home Screen/)).toBeVisible();
   await expect(phone.getByRole("link", { name: "Get Axiis for Windows" })).toBeVisible();
+  await expect(phone.getByText(/On a Mac, open Axiis in Safari/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Coming" })).toHaveCount(0);
   await expect(page.getByText(/come next/)).toHaveCount(0);
 });

@@ -344,6 +344,21 @@ test.describe("in-page links", () => {
   });
 });
 
+// Each day of the sample week has titles of its own, and the page opens on today's.
+test("no day of the sample phone is wider than the narrowest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await settle(page);
+  const days = page.getByRole("group", { name: "A sample week on a phone" }).getByRole("button");
+  await expect(days).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    await days.nth(i).click();
+    await expect(days.nth(i)).toHaveAttribute("aria-pressed", "true");
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `day ${i + 1}`).toBe(0);
+  }
+});
+
 test("no width from a small phone to an ultrawide scrolls sideways", async ({ page }) => {
   for (const [width, height] of [
     [320, 700],

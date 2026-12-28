@@ -247,6 +247,7 @@
 /* On a phone, and on Windows: the phone beside what it does. */
 .devices {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--sp-5);
   align-items: center;
   padding-block: var(--section-y);

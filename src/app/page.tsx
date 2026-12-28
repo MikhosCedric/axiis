@@ -194,15 +194,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
                 <dd>Ten minutes before each class or timed item. You turn them on, on each phone or browser.</dd>
               </div>
               <div>
-                <dt>On Windows too</dt>
+                <dt>On your computer too</dt>
                 <dd>
-                  An app of its own, with today in the tray.{" "}
+                  On Windows, an app of its own, with today in the tray.{" "}
                   <a
                     href="https://github.com/MikhosCedric/axiis/releases/latest"
                     className={`text-ink underline decoration-(--rule) underline-offset-4 ${drawnLink}`}
                   >
                     Get Axiis for Windows
                   </a>
+                  . On a Mac, open Axiis in Safari and choose File, then Add to Dock.
                 </dd>
               </div>
             </dl>
