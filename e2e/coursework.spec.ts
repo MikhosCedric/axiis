@@ -34,7 +34,7 @@ async function setUpMaths(page: Page, name = "Maths") {
   await form.getByLabel("Starts").fill("09:00");
   await form.getByLabel("Ends").fill("10:00");
   await form.getByRole("button", { name: "Add class" }).click();
-  await page.getByRole("link", { name }).click();
+  await page.getByRole("link", { name, exact: true }).click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   await hydrated(page);
 }
