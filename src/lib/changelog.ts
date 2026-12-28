@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-28",
+    title: "A clearer first day",
+    body: "A new account’s first day now looks like every other day, with a card beside it to write a first task, add class times or name your areas. The welcome says “Your areas” and lists them, since areas are the groups in the side panel; classes with days and times live in Timetable.",
+  },
+  {
+    date: "2026-12-28",
     title: "A way to write to us",
     body: "Axiis has a mailbox: axiisplanner@gmail.com. It is in Help, for problems and ideas, and on the privacy and terms pages, which are now complete and dated.",
   },

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useMemo, useRef, useState, useTransition, type ReactNode } from "react";
 import { Segmented } from "@/components/segmented";
 import { CalendarBar } from "@/components/shell/calendar-bar";
 import { useClock } from "@/components/shell/clock-context";
@@ -22,7 +22,7 @@ import { NO_FILTER, scopeWords, type ViewFilter } from "@/features/filter/model"
 import { GuideButton, type GuideTopic } from "@/features/palette/guide";
 import { placeAction } from "@/features/score/actions";
 import { captureAction, setDoneAction } from "@/features/today/actions";
-import { CaptureField, type PasteActions } from "@/features/today/capture-field";
+import { CaptureField, type CaptureHandle, type PasteActions } from "@/features/today/capture-field";
 import type { ActionResult } from "@/features/today/commands";
 import { formatDayHeading } from "@/features/today/format";
 import { buildToday } from "@/features/today/model";
@@ -43,6 +43,7 @@ import { GlanceLine, NextUp } from "./next-up";
 import { PLAN_DAY_SHOWN, PlanDayStrip } from "./plan-day-strip";
 import { RestOfDay } from "./rest-button";
 import { restOfDay } from "./rest-of-day";
+import { StartCard } from "./start-card";
 import { seriesTimeOffer } from "./series-time";
 import { DAY_VIEW_PARAM, type DayData, type DayViewMode } from "./types";
 
@@ -293,7 +294,9 @@ function DayPage({
   // The rest of today: open tasks still to do, offered for tomorrow while the day is going. Focus folds it away with the rest.
   const rest = useMemo(() => (isToday && !firstDay && !focus && mode === "grid" ? restOfDay(view.scheduled) : []), [isToday, firstDay, focus, mode, view]);
   const restNode = rest.length > 0 ? <RestOfDay items={rest} onStatus={ctx.say} /> : null;
-  const hasSide = Boolean(restNode || nextNode || countdownsNode || planNode || leftNode || dueNode || progressNode || mode === "grid");
+  const create = useRef<CaptureHandle>(null);
+  const startNode = firstDay && isToday ? <StartCard onWrite={(words) => create.current?.write(words)} /> : null;
+  const hasSide = Boolean(startNode || restNode || nextNode || countdownsNode || planNode || leftNode || dueNode || progressNode || mode === "grid");
 
   const dayNode =
     mode === "list" ? (
@@ -321,8 +324,7 @@ function DayPage({
         heading={<CalendarBar span="day" date={date} today={today} mode={mode} titleId="day-title" phoneControl={phoneControl} />}
         controls={controls}
         bar
-       
-        capture={<CaptureField captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
+        capture={<CaptureField handle={create} captureAction={capture} pasteActions={paste} firstDay={firstDay} screenStatus={ctx.status} viewedDay={isToday ? undefined : date} />}
       >
         <GlanceLine glance={glance} scope={scopeWords(filter)} />
         {load && (
@@ -343,17 +345,18 @@ function DayPage({
       <div
         data-focus={focus ? "" : undefined}
         data-day-layout=""
-        className={`mx-auto flex w-full max-w-[45rem] flex-col ${hasSide ? "@min-[57.5rem]/page:mx-0 @min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,45rem)_minmax(20rem,1fr)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
+        className={`mx-auto flex w-full max-w-[45rem] flex-col @min-[57.5rem]/page:mx-0 ${hasSide ? "@min-[57.5rem]/page:grid @min-[57.5rem]/page:max-w-none @min-[57.5rem]/page:grid-cols-[minmax(0,45rem)_minmax(20rem,1fr)] @min-[57.5rem]/page:grid-rows-[auto_1fr] @min-[57.5rem]/page:justify-start @min-[57.5rem]/page:gap-x-6" : ""}`}
       >
         {hasSide && (
-          <div className={`contents ${firstDay ? "" : "@min-[57.5rem]/page:surface"} @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto`}>
+          <div className={`contents @min-[57.5rem]/page:surface @min-[57.5rem]/page:col-start-2 @min-[57.5rem]/page:row-start-1 @min-[57.5rem]/page:relative @min-[57.5rem]/page:block @min-[57.5rem]/page:max-h-[var(--calendar-fit,none)] @min-[57.5rem]/page:divide-y @min-[57.5rem]/page:divide-rule-soft @min-[57.5rem]/page:self-start @min-[57.5rem]/page:overflow-y-auto`}>
             {progressNode && <div className="order-[0] hidden @min-[57.5rem]/page:block">{progressNode}</div>}
+            {startNode && <div className="order-1">{startNode}</div>}
             {nextNode && <div className="order-1">{nextNode}</div>}
             {countdownsNode && <div className="order-2">{countdownsNode}</div>}
             {planNode && <div className="order-2">{planNode}</div>}
             {/* The grid's Inbox: under the day on a narrow page, a card here on a wide one. */}
             {/* The Inbox moves in once the page wakes; beside the day its place is held, so what is under it stays put. */}
-            {mode === "grid" && (
+            {mode === "grid" && !startNode && (
               <div
                 ref={trayRef}
                 className={`order-4 mt-6 empty:hidden @min-[57.5rem]/page:order-3 @min-[57.5rem]/page:mt-0 ${firstDay || focus ? "" : `@min-[57.5rem]/page:empty:block! ${waitingOpen.length > 0 ? "empty:h-[6.875rem]" : "empty:h-[4.5rem]"}`}`}
