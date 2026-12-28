@@ -294,7 +294,11 @@ signedIn.describe("signed-in flows", () => {
     await tags.getByRole("textbox", { name: "Rename #errands" }).focus();
     await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("travel");
+    // The name on screen changes before the save is done, and leaving the page first would lose it.
+    const save = () => page.waitForResponse((r) => r.request().method() === "POST" && "next-action" in r.request().headers());
+    const renaming = save();
     await page.keyboard.press("Enter");
+    await renaming;
     const renamed = tags.getByRole("textbox", { name: "Rename #travel" });
     await expect(renamed).toHaveValue("travel");
 
@@ -312,7 +316,9 @@ signedIn.describe("signed-in flows", () => {
     // The question in its open state, which the axe suites never reach.
     expect(await axe(page)).toEqual([]);
     await confirm.getByRole("button", { name: "Yes" }).focus();
+    const deleting = save();
     await page.keyboard.press("Enter");
+    await deleting;
     await expect(tags.getByRole("textbox", { name: "Rename #travel" })).toHaveCount(0);
 
     await page.goto(`/inbox?item=${PACK}`);

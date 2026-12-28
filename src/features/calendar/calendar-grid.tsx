@@ -234,7 +234,8 @@ export function CalendarGrid({
     const top = minute <= hoursShown.from ? 0 : Math.max(0, Math.round(yAt(minute, scale) + (showEarlier ? EXPANDER_PX : 0)));
     if (window.matchMedia("(max-width: 759.98px)").matches) {
       // A phone: the page scrolls, not the grid. Once per set of days, put that minute just under the sticky head.
-      if (!fresh) return;
+      // An account's first day opens at its top, where what to do first is.
+      if (!fresh || examples.length > 0) return;
       const stuck = parseFloat(getComputedStyle(el.querySelector("[data-head]")!).top) || 0;
       let set = -1;
       const put = () => {

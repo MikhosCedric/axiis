@@ -347,7 +347,7 @@
 /*
  * The head of every signed-in page (page-header.tsx): a grid of named slots, so nothing is ever
  * placed by chance. title (the heading), sum (summary and filter), nav (Today and the steps),
- * ctl (the page's controls, the Guide last), cap (the page's status line, or a first day's capture).
+ * ctl (the page's controls, the Guide last), cap (the page's status line).
  * Calendar pages (`data-bar`) answer to the `page` container: one column on a phone; the steps
  * and controls on one row under the title; then title, steps and controls on one row.
  */
@@ -399,12 +399,9 @@
   & > [data-slot="cap"] {
     grid-area: cap;
     min-width: 0;
-    /* A line of news under the summary, or a first day's field. The card's form waits here, hidden, until the page wakes: it takes no room. */
+    /* A line of news under the summary. The Create card's form waits here, hidden, until the page wakes: it takes no room. */
     margin-top: 0.25rem;
     max-width: 44rem;
-    &:has(form:not(.hidden)) {
-      margin-top: 1rem;
-    }
   }
 
   &[data-bar] {

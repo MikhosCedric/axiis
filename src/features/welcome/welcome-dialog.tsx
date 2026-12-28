@@ -206,7 +206,7 @@ function Yours({ heading, titleId, theme, accent, onBack, onNext }: StepProps & 
   const [error, setError] = useState<string | null>(null);
   const [saving, startSaving] = useTransition();
 
-  /** Adds the class typed, then goes on. One that could not be saved stays in the field, with the reason under it. */
+  /** Adds the area typed, then goes on. One that could not be saved stays in the field, with the reason under it. */
   function add(typed: string, then: () => void) {
     setError(null);
     startSaving(async () => {
@@ -226,6 +226,9 @@ function Yours({ heading, titleId, theme, accent, onBack, onNext }: StepProps & 
     e.preventDefault();
     if (name.trim() && !saving) add(name.trim(), () => input.current?.focus());
   }
+
+  // The ones every account starts with too, so it is plain that this is the list in the side panel.
+  const shown = [...(areas ?? []), ...added.filter((a) => !areas?.some((x) => x.id === a.id))];
 
   /** A name left in the field is saved on the way out, not lost. */
   function next() {
@@ -255,10 +258,10 @@ function Yours({ heading, titleId, theme, accent, onBack, onNext }: StepProps & 
 
         <form onSubmit={submit} autoComplete="off" className="mt-6">
           <label htmlFor={nameId} className="font-semibold text-ink">
-            Your classes
+            Your areas
           </label>
           <p id={`${nameId}-hint`} className="mt-0.5 leading-snug text-ink-2">
-            Each gets its own colour. Not studying? Add a job, a project or a hobby.
+            Groups for your tasks, each with its own colour. Add a subject, a job or a hobby.
           </p>
           <div className="mt-2.5 flex gap-2">
             <input
@@ -281,9 +284,9 @@ function Yours({ heading, titleId, theme, accent, onBack, onNext }: StepProps & 
             {error ?? (added.length ? `${added[added.length - 1].name} added.` : "")}
           </p>
         </form>
-        {added.length > 0 && (
-          <ul aria-label="Classes added" className="mt-3 flex flex-wrap gap-2">
-            {added.map((a) => (
+        {shown.length > 0 && (
+          <ul aria-label="Your areas" className="mt-3 flex flex-wrap gap-2">
+            {shown.map((a) => (
               <li key={a.id} className={`${styles.chip} inline-flex min-w-0 items-center gap-2 rounded-full bg-press px-3 py-1.5 text-[13px] font-medium text-ink`}>
                 <AreaMark color={areas?.find((x) => x.id === a.id)?.color ?? null} />
                 <span className="truncate">{a.name}</span>

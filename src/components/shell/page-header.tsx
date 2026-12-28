@@ -7,8 +7,7 @@ import type { ReactNode } from "react";
  * - the title (an `h1`; on a calendar view, the calendar bar's Today and steps plus the title);
  * - the summary line and the filter it is narrowed to, under the title;
  * - the page's own controls, the Guide always last;
- * - the page's capture: its status line, and on a first day the field itself. The field is otherwise
- *   the card Create opens (capture-field.tsx), and takes no room here.
+ * - the page's capture: its status line. The field is the card Create opens (capture-field.tsx), and takes no room here.
  *
  * Narrow, those stack; wider, the title row holds the steps, the title and the controls.
  */

@@ -1,6 +1,9 @@
 import type { Area, AreaId } from "@/domain/item";
 import type { GridExample } from "@/features/calendar/calendar-grid";
 
+/** What the start card offers to write: a day, a time and a repeat, and none of the lines the welcome has just shown. */
+export const START_LINES = ["dentist tomorrow 9am", "call Sam friday 2pm", "laundry every sunday"] as const;
+
 /** Minutes from midnight. */
 type Span = { start: number; end: number };
 
