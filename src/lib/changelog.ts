@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-28",
+    title: "Colour from the start",
+    body: "A new account’s Work, Home and Health each start with a colour, so its first blocks are easy to tell apart. Accounts that already exist keep the colours they have; Settings, Areas changes them.",
+  },
+  {
+    date: "2026-12-28",
     title: "A clearer first day",
     body: "A new account’s first day now looks like every other day, with a card beside it to write a first task, add class times or name your areas. The welcome says “Your areas” and lists them, since areas are the groups in the side panel; classes with days and times live in Timetable.",
   },

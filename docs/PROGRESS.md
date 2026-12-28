@@ -107,6 +107,8 @@ All of `0001` to `0021` are applied (0016 on 2026-12-01, 0017 to 0021 on 2026-12
 - `0014_write_rate_counters` (2026-11-30): per-account counters, see Known gaps and risks
 - `0015_open_counts_by_area` (2026-11-30): `open_counts_by_area()` for the side panel's counts
 
+**Applied 2026-12-28** (owner approved): `0027_starting_area_colors`, a coloured start for new accounts' areas; order with a deploy does not matter.
+
 **Applied 2026-12-03** (owner approved, after the outage in the Log): `0017_calendar_feeds` (#217), `0018_item_estimates` (#218), `0019_templates` (#222), `0020_archive` (#219), `0021_search_paging` (#214). 0017's anon-callable `calendar_feed_items` warning is accepted (see Accepted advisories).
 
 **Applied 2026-12-01:** `0016_search_rank` (`search_items()`: search hits by `ts_rank`, newest edit among equal ranks, 30 at most, with the `#tag` filter in the query; the app falls back to its old newest-first read until it is applied, so order does not matter).
@@ -173,6 +175,7 @@ See the open PRs (`gh pr list`). Merged 2026-11-30: #195 help refresh, #196 spee
 - Deploy (Vercel), domain, Google OAuth client, production Supabase redirect URLs.
 
 ## Log
+- 2026-12-28 (starting colours, branch `feat/starting-area-colours`): `0027_starting_area_colors` replaces `handle_new_user()` so a new account's Work, Home and Health start in slate, ochre and moss instead of None. Stored areas are untouched. The sample accounts `empty` and `welcome` match.
 - 2026-12-28 (first day, branch `fix/first-day`): two things the owner found on a new account. The welcome asked for "Your classes" but made areas, while the Timetable's classes are something else; it now asks for "Your areas" and lists the ones the account starts with. The first day had a shape of its own (the field and a line of help over the grid, nothing beside it), so the right of a wide screen was blank. The field is now the Create card there too (`CaptureField` has no in-page form any more; `CaptureHandle.write` opens it with words in it), and `start-card.tsx` stands in the side column, or above the grid where there is none. A phone's first day opens at its top, not at now. The List of a day with nothing beside it lines up with its title.
 - 2026-12-28 (contact address, branch `feat/contact-email`): the owner made a mailbox for Axiis, so `CONTACT_EMAIL` is set and `/privacy` and `/terms` have no blanks left. Both show an effective date (`LEGAL_EFFECTIVE` in `src/lib/operator.ts`; change it whenever either page's meaning changes) and the Draft note, `Blank` and their styles are gone. The privacy page says mail to us sits with Gmail. Help has a "Write to us" part. No lawyer has read either page.
 - 2026-12-28 (unused code, branch `chore/unused-code`): removed functions nothing in the app called, left from the replaced Score and Week designs (`beamWords`, `chipWords`, `keyDestination`, `foldedWords`, `stepYear`, `inTerm`, `isAreaColor`, two constants), with the tests that kept them alive. `semver`, a developer-only package, moved to its fixed releases, so `npm audit` reports nothing.
