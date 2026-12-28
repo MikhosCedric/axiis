@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Area, AreaId } from "@/domain/item";
-import { exampleBeams } from "./first-day";
+import { exampleBeams, START_LINES } from "./first-day";
+import { parseCapture, previewWords } from "@/features/today/capture-syntax";
+import { TRY_LINES } from "@/features/welcome/model";
 
 const areas = (...names: string[]): Area[] => names.map((name, position) => ({ id: `area-${name}` as AreaId, name, position, color: null }));
 const shown = (list: Area[]) => exampleBeams(list).map((b) => [b.areaId.slice(5), b.title, b.span.start, b.span.end]);
@@ -47,5 +49,12 @@ describe("exampleBeams", () => {
   it("returns spans a caller may change without changing the next call's", () => {
     exampleBeams(areas("Work"))[0].span.start = 0;
     expect(exampleBeams(areas("Work"))[0].span.start).toBe(600);
+  });
+});
+
+describe("START_LINES", () => {
+  it("are each understood, and none is one the welcome has just shown", () => {
+    expect(START_LINES.map((line) => previewWords(parseCapture(line), "12"))).not.toContain(null);
+    expect(START_LINES.filter((line) => (TRY_LINES as readonly string[]).includes(line))).toEqual([]);
   });
 });

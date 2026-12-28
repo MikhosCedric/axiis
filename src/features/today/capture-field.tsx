@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { useClock } from "@/components/shell/clock-context";
 import { useWeekStart } from "@/components/shell/week-start-context";
@@ -14,7 +14,6 @@ import type { ActionResult, CaptureResult } from "./commands";
 import type { LocalDate } from "@/domain/item";
 import {
   CAPTURE_EXAMPLES,
-  CAPTURE_LEAD,
   capturedLine,
   firstCapturedLine,
   momentHere,
@@ -100,13 +99,17 @@ const OFFER_BUTTON =
 
 const noChange = () => () => {};
 
+/** What a page can ask of its capture: to open with these words in it, ready to be finished or sent. */
+export type CaptureHandle = { write: (words: string) => void };
+
 /**
  * Where everything is typed in. It takes no room in the page: it is a card that waits out of sight near the top of the
  * screen and comes in when Create, or C, gives it focus (`composer` in globals.css). On a phone it lies over a scrim, at the
  * very top because a keyboard covers the foot; on a wider screen the page behind stays live, and a press on it closes the
- * card and still lands. A first day keeps the field in the page, where it leads.
+ * card and still lands.
  */
 export function CaptureField({
+  handle,
   captureAction,
   pasteActions,
   label = "Capture anything",
@@ -116,6 +119,7 @@ export function CaptureField({
   screenStatus,
   viewedDay,
 }: {
+  handle?: Ref<CaptureHandle>;
   // Some screens still type their capture as a plain ActionResult; the server sends the full CaptureResult.
   // The app's own (the default) when not given; a screen's own gets the viewed day as its second argument.
   captureAction?: ScreenCapture | typeof serverCapture;
@@ -125,11 +129,10 @@ export function CaptureField({
   placeholder?: string;
   /** False where the capture takes its words as a name and plans nothing, so no preview shows. */
   plans?: boolean;
-  /** The account has never stored an item: lead with a line of help, show examples, and answer the first capture in full. */
+  /** The account has never stored an item: turn the placeholder through examples, and answer the first capture in full. */
   firstDay?: boolean;
   /**
-   * The screen's own status line (a move, a tick, a plan). It shares this field's status line, so the
-   * page reserves one line of room for news under the field, not two.
+   * The screen's own status line (a move, a tick, a plan), in the page where the field is not.
    */
   screenStatus?: ReactNode;
   /**
@@ -177,7 +180,6 @@ export function CaptureField({
   const pathname = usePathname();
   const queue = useQueueCapture();
   const awake = useSyncExternalStore(noChange, () => true, () => false);
-  const composer = !firstDay;
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(pathname);
   if (on !== pathname) {
@@ -193,7 +195,7 @@ export function CaptureField({
 
   // On a wide screen nothing covers the page, so a press beside the card, or Tab out of it, is what puts it away.
   useEffect(() => {
-    if (!composer || !open) return;
+    if (!open) return;
     const outside = (e: Event) => {
       // A phone's scrim closes the card on the whole tap, or the end of it would press what is under.
       if (!(e.target instanceof Element) || e.target.closest(".composer")) return;
@@ -206,17 +208,19 @@ export function CaptureField({
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
     };
-  }, [composer, open]);
+  }, [open]);
 
   useEffect(() => () => unmark.current(), []);
 
-  // A first capture ends the first day, and the field in the page becomes the card: open, so its answer is still in view.
-  const led = useRef(firstDay);
-  useEffect(() => {
-    if (!led.current || firstDay) return;
-    led.current = false;
-    input.current?.focus({ preventScroll: true });
-  }, [firstDay]);
+  useImperativeHandle(handle, () => ({
+    write(words) {
+      setValue(words);
+      setMoment(momentHere());
+      setPasted(null);
+      setStatus(null);
+      input.current?.focus({ preventScroll: true });
+    },
+  }));
 
   // Words typed into the server-drawn field before React hydrated it are in the input but not in state (a typed
   // character is not replayed), and the next render would write the empty state over them. Keep them. Safari is
@@ -231,13 +235,13 @@ export function CaptureField({
   const router = useRouter();
   const handed = params.get(CAPTURE_PARAM);
   useEffect(() => {
-    if (handed === null || (composer && !awake)) return;
+    if (handed === null || !awake) return;
     input.current?.focus();
     const rest = new URLSearchParams(params.toString());
     rest.delete(CAPTURE_PARAM);
     router.replace(rest.size ? `${pathname}?${rest}` : pathname, { scroll: false });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handed, composer, awake]);
+  }, [handed, awake]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -327,16 +331,11 @@ export function CaptureField({
     <form
       onSubmit={submit}
       autoComplete="off"
-      className={composer ? (awake ? "composer-card" : "hidden") : "max-w-[440px]"}
+      className={awake ? "composer-card" : "hidden"}
     >
       <label htmlFor="capture" className="sr-only">
         {label}
       </label>
-      {firstDay && (
-        <p id="capture-lead" className="mb-2 text-[15px] text-ink-2">
-          {CAPTURE_LEAD}
-        </p>
-      )}
       <div className="relative">
         <input
           ref={input}
@@ -364,39 +363,28 @@ export function CaptureField({
             if (e.key !== "Escape") return;
             // The first Escape withdraws a paste's offer; the next leaves the field.
             if (pasted) setPasted(null);
-            else if (composer) close();
-            else e.currentTarget.blur();
+            else close();
           }}
-          onFocus={composer ? () => setOpen(true) : undefined}
+          onFocus={() => setOpen(true)}
           maxLength={TITLE_MAX}
-          placeholder={firstDay ? example : composer && placeholder === "Capture" ? "What needs doing?" : placeholder}
-          enterKeyHint={composer ? "done" : undefined}
+          placeholder={firstDay ? example : placeholder === "Capture" ? "What needs doing?" : placeholder}
+          enterKeyHint="done"
           aria-keyshortcuts="c"
-          aria-describedby={`${firstDay ? "capture-lead " : ""}capture-status capture-preview${pasted ? " capture-pasted" : ""}`}
-          className={composer ? "w-full bg-transparent py-3 pr-14 pl-1 text-[17px]! text-ink outline-none!" : "w-full rounded-xl border border-rule bg-sheet py-2.5 shadow-raise pr-10 pl-3.5 text-ink"}
+          aria-describedby={`capture-status capture-preview${pasted ? " capture-pasted" : ""}`}
+          className="w-full bg-transparent py-3 pr-14 pl-1 text-[17px]! text-ink outline-none!"
         />
-        {composer && (
-          <button
-            type="submit"
-            aria-label="Add item"
-            disabled={!value.trim()}
-            // Kept from taking focus, or the keyboard would drop between one thought and the next.
-            onPointerDown={(e) => e.preventDefault()}
-            className="press absolute top-1/2 right-0 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-ink text-paper transition-opacity before:absolute before:-inset-1 disabled:opacity-25"
-          >
-            <svg viewBox="0 0 16 16" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
-              <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
-            </svg>
-          </button>
-        )}
-        {!composer && (
-          <kbd
-            aria-hidden="true"
-            className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-rule px-1.5 font-sans text-xs font-semibold text-ink-3 pointer-coarse:hidden"
-          >
-            C
-          </kbd>
-        )}
+        <button
+          type="submit"
+          aria-label="Add item"
+          disabled={!value.trim()}
+          // Kept from taking focus, or the keyboard would drop between one thought and the next.
+          onPointerDown={(e) => e.preventDefault()}
+          className="press absolute top-1/2 right-0 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-ink text-paper transition-opacity before:absolute before:-inset-1 disabled:opacity-25"
+        >
+          <svg viewBox="0 0 16 16" width={18} height={18} aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+            <path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" />
+          </svg>
+        </button>
       </div>
       <div className="mt-1.5">
         <div className="min-h-6 min-w-0 pt-0.5 text-[13px] max-rail:min-h-5">
@@ -435,18 +423,16 @@ export function CaptureField({
               </span>
             </p>
           )}
-          {composer && !preview && !pasted && !pending && !status && (
+          {!preview && !pasted && !pending && !status && (
             <p aria-hidden="true" className="text-ink-3">
               {plans ? "Add a day, a time or a #tag in plain words." : label}
             </p>
           )}
-          {!composer && screenStatus}
         </div>
       </div>
     </form>
   );
 
-  if (!composer) return form;
   return (
     <>
       {screenStatus && <div className="text-[13px] rail:h-5">{screenStatus}</div>}

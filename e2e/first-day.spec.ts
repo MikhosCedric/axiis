@@ -4,12 +4,12 @@ import { hydrated, SESSION_COOKIE, sessionSecret, signedIn } from "./session";
 
 const expect = defaultExpect.configure({ timeout: 30_000 });
 
-const LEAD = "Type one thing you have to do. Add a day or a time and it goes on that day, at that time.";
 const FIRST_EXAMPLE = "dentist tomorrow 9:00 #health";
 
 const field = (page: Page) => page.locator("#capture");
 const status = (page: Page) => page.locator("#capture-status");
 const examples = (page: Page) => page.locator("[data-example]");
+const start = (page: Page) => page.getByRole("region", { name: "Start with one thing" });
 
 async function capture(page: Page, text: string) {
   await field(page).fill(text);
@@ -61,7 +61,11 @@ for (const viewport of WIDTHS) {
         expect(d.gridScrollsSideways).toBe(false);
         expect(d.pageScrolls).toBe(false);
 
-        await expect(page.getByText(LEAD)).toBeVisible();
+        // The page has the shape of any other day: the card beside the grid where both fit, above it where they do not.
+        await expect(start(page)).toBeInViewport();
+        const [card, grid] = [(await start(page).boundingBox())!, (await page.locator("[data-calendar-grid]").boundingBox())!];
+        if (viewport.width >= 1280) expect(card.x, "beside the grid").toBeGreaterThan(grid.x + grid.width);
+        else expect(grid.y, "under the card").toBeGreaterThan(card.y + card.height);
         await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(0);
         await expect(page.getByText(/^\d+ open$/)).toHaveCount(0);
         // On a phone the Guide is in the More sheet instead.
@@ -75,11 +79,10 @@ for (const viewport of WIDTHS) {
 }
 
 test.describe("first-day capture", () => {
-  test("turns the placeholder through real examples under a lead line", async ({ page }) => {
+  test("turns the placeholder through real examples", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/dev/day?firstday");
     await expect(field(page)).toHaveAttribute("placeholder", FIRST_EXAMPLE);
-    await expect(field(page)).toHaveAttribute("aria-describedby", /capture-lead/);
     await expect(field(page)).toHaveAttribute("placeholder", "call Sam friday 14:00 for 30m", { timeout: 6_000 });
   });
 
@@ -107,7 +110,7 @@ test.describe("first-day capture", () => {
     await expect(status(page)).toHaveText("Dentist is tomorrow at 09:00, tagged #health. See tomorrow.");
     await expect(status(page).getByRole("link", { name: "See tomorrow" })).toHaveAttribute("href", /^\/day\/\d{4}-\d{2}-\d{2}$/);
     await expect(examples(page)).toHaveCount(0);
-    await expect(page.getByText(LEAD)).toHaveCount(0);
+    await expect(start(page)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
     await expect(field(page)).toHaveAttribute("placeholder", "What needs doing?");
 
@@ -119,8 +122,27 @@ test.describe("first-day capture", () => {
     await page.goto("/dev/day?tray=empty");
     await expect(page.locator("[data-calendar-grid]")).toBeVisible();
     await expect(examples(page)).toHaveCount(0);
-    await expect(page.getByText(LEAD)).toHaveCount(0);
+    await expect(start(page)).toHaveCount(0);
   });
+
+  for (const viewport of [WIDTHS[1], WIDTHS[2]]) {
+    test(`the start card opens Create, empty or with an example in it, at ${viewport.width}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await page.goto("/dev/day?firstday&at=09:00");
+      await hydrated(page);
+      await start(page).getByRole("button", { name: "Write your first task" }).click();
+      await expect(field(page)).toBeFocused();
+      await expect(field(page)).toHaveValue("");
+      await page.keyboard.press("Escape");
+      await start(page).getByRole("button", { name: "dentist tomorrow 9am" }).click();
+      await expect(field(page)).toBeFocused();
+      await expect(field(page)).toHaveValue("dentist tomorrow 9am");
+      await expect(page.locator("#capture-preview")).toContainText("tomorrow");
+      await field(page).press("Enter");
+      await expect(status(page)).toHaveText("Dentist is tomorrow at 09:00. See tomorrow.");
+      await expect(start(page)).toHaveCount(0);
+    });
+  }
 });
 
 // The real /today, as a second in-memory account that starts with no items (src/lib/supabase/fake-account.ts).
@@ -143,8 +165,10 @@ signedIn.describe("first day on the real route", () => {
   signedIn("an empty account sees examples, and its first capture links to the Inbox, where it is", async ({ page }) => {
     await page.goto("/today");
     await expect(examples(page)).toHaveCount(3);
-    // Inside the page's main only: while the route streams, React holds a hidden copy outside it for a moment.
-    await expect(page.getByRole("main").getByText(LEAD)).toBeVisible();
+    await expect(start(page).getByRole("link", { name: /^Add your class times/ })).toHaveAttribute("href", "/timetable");
+    await start(page).getByRole("link", { name: /^Name your areas/ }).click();
+    await expect(page.getByRole("textbox", { name: "Rename Work" })).toBeVisible();
+    await page.goto("/today");
     await expect(page.getByRole("heading", { name: "Inbox", exact: true })).toHaveCount(0);
 
     await capture(page, "buy milk");

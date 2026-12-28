@@ -48,14 +48,15 @@ for (const size of [{ width: 375, height: 667 }, { width: 1440, height: 900 }]) 
     await page.getByRole("radio", { name: "Cobalt" }).check();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("html")).toHaveAttribute("data-accent", "cobalt");
-    const name = page.getByLabel("Your classes");
+    const name = page.getByRole("textbox", { name: "Your areas" });
     await name.fill("Work");
     await name.press("Enter");
     await expect(page.locator("[data-welcome]").getByRole("status")).not.toHaveText("");
     await expect(name).toHaveValue("Work");
     await name.fill("Biology");
     await name.press("Enter");
-    await expect(page.getByRole("list", { name: "Classes added" }).getByRole("listitem")).toHaveText(["Biology"]);
+    // The ones the account starts with, then its own: the same list as the side panel's.
+    await expect(page.getByRole("list", { name: "Your areas" }).getByRole("listitem")).toHaveText(["Work", "Home", "Health", "Biology"]);
     await expect(name).toHaveValue("");
     await expect(name).toBeFocused();
     await sound(page);
@@ -128,15 +129,15 @@ signedIn("a first task with only a due date goes to the Inbox, and the welcome l
   await expect(page.locator("[data-welcome]")).toHaveCount(0);
 });
 
-signedIn("with no connection a class says so and the first task is kept on the device", async ({ page, context }) => {
+signedIn("with no connection an area says so and the first task is kept on the device", async ({ page, context }) => {
   await page.goto("/today");
   await hydrated(page);
   await next(page);
   await context.setOffline(true);
-  await page.getByLabel("Your classes").fill("Biology");
+  await page.getByRole("textbox", { name: "Your areas" }).fill("Biology");
   await next(page);
   await expect(page.locator("[data-welcome]").getByRole("status")).toContainText(/connection|offline|reach/i);
-  await page.getByLabel("Your classes").fill("");
+  await page.getByRole("textbox", { name: "Your areas" }).fill("");
   await next(page);
   await page.getByRole("textbox", { name: "Your first task" }).fill("buy milk");
   await page.getByRole("textbox", { name: "Your first task" }).press("Enter");
