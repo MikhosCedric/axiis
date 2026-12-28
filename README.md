@@ -1,6 +1,26 @@
 # Axiis
 
-One place where your tasks, time and notes meet. See `PRODUCT.md` for purpose and brand, `CONTEXT.md` for vocabulary, `docs/data-model.md` for the data shape and `docs/adr/` for decisions.
+Your tasks and your time, on one page. Axiis is a free planner for the web, the iPhone Home Screen and Windows, made with students in mind.
+
+**[Open Axiis](https://axiis-lovat.vercel.app)** · [Help](https://axiis-lovat.vercel.app/help) · [What has changed](https://axiis-lovat.vercel.app/changelog) · [Windows app](https://github.com/MikhosCedric/axiis/releases/latest)
+
+![A Wednesday in Axiis: classes, study and errands as coloured blocks down the hours, with what is next, the Inbox and what is due beside them.](docs/images/day.webp)
+
+- **Write it the way you would say it.** "chemistry revision friday 2pm to 4pm #exam" lands on Friday at two. With no day, it waits in the Inbox.
+- **Enter your classes once.** The timetable fills every week of the term and leaves the breaks out.
+- **Find time to study.** Give a task a due date, say how many hours it needs, and Axiis spreads them over your free time.
+- **See further out.** Day, Week, Month and Year show the same items. Goals, checklists, notes and countdowns sit beside them.
+- **Keep what is yours.** No ads, analytics or trackers. Export everything to one file, and put it back.
+
+![A week in Axiis, seven days side by side.](docs/images/week.webp)
+
+<p align="center"><img src="docs/images/phones.webp" width="720" alt="Axiis on a phone: the day, three days side by side, and what is due."></p>
+
+The pictures show a made-up account. `scripts/showcase.mjs` takes them.
+
+## Working on Axiis
+
+See `PRODUCT.md` for purpose and brand, `CONTEXT.md` for vocabulary, `docs/data-model.md` for the data shape and `docs/adr/` for decisions.
 
 ## Develop
 
