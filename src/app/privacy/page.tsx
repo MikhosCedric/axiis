@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Blank, LegalPage } from "@/components/public/legal";
+import { ContactEmail, LegalPage } from "@/components/public/legal";
 import { ACCENT_COOKIE, PAPER_COOKIE } from "@/components/shell/appearance";
 import {
   CLOCK_COOKIE,
@@ -17,6 +17,7 @@ import {
   TZ_COOKIE,
   WEEK_START_COOKIE,
 } from "@/components/shell/cookies";
+import { MINIMUM_AGE, OPERATOR_COUNTRY, OPERATOR_NAME } from "@/lib/operator";
 import { EMAIL_WAIT_COOKIE } from "../(auth)/login/cooldown";
 
 export const metadata: Metadata = {
@@ -35,8 +36,8 @@ export default function PrivacyPage() {
 
       <h2>Who runs Axiis</h2>
       <p>
-        Axiis is run by <Blank>Operator name</Blank>, based in <Blank>Country or jurisdiction</Blank>. On this page,
-        &ldquo;we&rdquo; means them. You can reach us at <Blank>Contact email</Blank>.
+        Axiis is run by {OPERATOR_NAME}, based in {OPERATOR_COUNTRY}. On this page,
+        &ldquo;we&rdquo; means them. You can reach us at <ContactEmail />.
       </p>
 
       <h2>What we keep</h2>
@@ -57,7 +58,7 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Sign-in records.</strong> Our database provider keeps records of sign-ins and requests, such as
-          times and IP addresses, to keep accounts secure. Our hosting provider, <Blank>Hosting provider</Blank>,
+          times and IP addresses, to keep accounts secure. Our hosting provider, Vercel,
           keeps similar request logs.
         </li>
       </ul>
@@ -115,7 +116,7 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Supabase</strong> stores your account and your items, and sends sign-in emails. Data is held in{" "}
-          <Blank>Data region, currently Tokyo, Japan</Blank>.
+          Tokyo, Japan.
         </li>
         <li>
           <strong>Google</strong>, only if you choose to sign in with Google.
@@ -126,10 +127,7 @@ export default function PrivacyPage() {
           without being able to read it.
         </li>
         <li>
-          <strong>
-            <Blank>Hosting provider</Blank>
-          </strong>
-          , which serves the app.
+          <strong>Vercel</strong>, which serves the app.
         </li>
       </ul>
 
@@ -143,26 +141,26 @@ export default function PrivacyPage() {
       <h2>Keeping, exporting and deleting</h2>
       <p>
         When you delete an item, it disappears everywhere in the app. It stays in the database, marked as deleted,
-        for 30 days, and is then removed for good.
+        for at least 30 days. After that, it is removed for good the next time you delete something.
       </p>
       <p>
         You can export all your data as a file, and delete your account, at any time from the Settings page. When you
         delete your account, Axiis waits 14 days first. Until then you can sign in as usual and undo it. After that
         the account and everything in it is removed, and that cannot be undone. If you would rather not wait, Delete
         now in Settings removes it all at once. If you cannot sign in, write
-        to <Blank>Contact email</Blank> and we will help within <Blank>Response time, such as 30 days</Blank>.
+        to <ContactEmail /> and we will help within 30 days.
       </p>
 
       <h2>Your rights</h2>
       <p>
         Depending on where you live, you may have the right to see, correct, export or delete the data we hold about
-        you, and to object to how it is used. Write to <Blank>Contact email</Blank> for any of these. You can also
-        complain to your local data protection authority.
+        you, and to object to how it is used. Write to <ContactEmail /> for any of these. You can also
+        complain to your local data protection authority. In the Philippines, that is the National Privacy Commission.
       </p>
 
       <h2>Children</h2>
       <p>
-        Axiis is not meant for anyone under <Blank>Minimum age</Blank>.
+        Axiis is not meant for anyone under {MINIMUM_AGE}.
       </p>
 
       <h2>Changes to this page</h2>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Blank, LegalPage } from "@/components/public/legal";
+import { ContactEmail, LegalPage } from "@/components/public/legal";
+import { MINIMUM_AGE, OPERATOR_COUNTRY, OPERATOR_NAME } from "@/lib/operator";
 
 export const metadata: Metadata = {
   title: "Terms",
@@ -12,7 +13,7 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms">
       <p>
-        These terms are the agreement between you and <Blank>Operator name</Blank> (&ldquo;we&rdquo;) for using
+        These terms are the agreement between you and {OPERATOR_NAME} (&ldquo;we&rdquo;) for using
         Axiis. By creating an account or using the app, you accept them. If you do not, please do not use Axiis.
       </p>
 
@@ -25,10 +26,10 @@ export default function TermsPage() {
       <h2>Your account</h2>
       <ul>
         <li>
-          You must be at least <Blank>Minimum age</Blank> to use Axiis.
+          You must be at least {MINIMUM_AGE} to use Axiis.
         </li>
         <li>An account is for one person. Keep access to your email or Google account secure, since that is how you sign in.</li>
-        <li>Tell us at <Blank>Contact email</Blank> if you think someone else has got into your account.</li>
+        <li>Tell us at <ContactEmail /> if you think someone else has got into your account.</li>
       </ul>
 
       <h2>Your content</h2>
@@ -51,7 +52,7 @@ export default function TermsPage() {
       <p>
         We work to keep Axiis running and your data safe, but the service is provided as it is, without guarantees of
         being uninterrupted or free of errors. Keep your own copy of anything you cannot afford to lose. If we ever
-        decide to shut Axiis down, we will give at least <Blank>Notice period, such as 30 days</Blank> of notice and a
+        decide to shut Axiis down, we will give at least 30 days of notice and a
         way to export your data.
       </p>
 
@@ -65,7 +66,7 @@ export default function TermsPage() {
       <p>
         You can stop using Axiis at any time. Delete your account from the Settings page and it, with everything in
         it, is removed 14 days later, unless you undo it before then. Delete now removes it at once. If you cannot
-        sign in, write to <Blank>Contact email</Blank> and we will do it for you.
+        sign in, write to <ContactEmail /> and we will do it for you.
       </p>
 
       <h2>Changes</h2>
@@ -76,12 +77,12 @@ export default function TermsPage() {
 
       <h2>Law</h2>
       <p>
-        These terms are governed by the laws of <Blank>Governing law jurisdiction</Blank>.
+        These terms are governed by the laws of {OPERATOR_COUNTRY}.
       </p>
 
       <h2>Contact</h2>
       <p>
-        Questions about these terms go to <Blank>Contact email</Blank>.
+        Questions about these terms go to <ContactEmail />.
       </p>
     </LegalPage>
   );

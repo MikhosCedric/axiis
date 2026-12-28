@@ -96,6 +96,7 @@ for (const [path, title] of [
     await expect(page.getByRole("heading", { level: 1, name: new RegExp(title) })).toBeVisible();
     await expect(page.getByRole("note")).toContainText("Draft.");
     await expect(page.locator("mark").filter({ hasText: "[Effective date]" })).toBeVisible();
+    await expect(page.getByText(/Mikhos Cedric Gumapos/)).toBeVisible();
   });
 }
 
