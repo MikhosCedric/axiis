@@ -1,6 +1,6 @@
 /*
- * The sign-in page: on a wide window the stage on the left and the sheet on the right, in one column below 960px
- * with a strip of staff above the sheet. The sheet's parts arrive one after another; with reduced motion they are
+ * The sign-in page: on a wide window the stage on the left and the sheet on the right, in one column below
+ * 960px. The sheet's parts arrive one after another; with reduced motion they are
  * simply there. Text moves (transform, blur) and is never faded, so nothing is read half-transparent.
  */
 .page {
@@ -42,22 +42,9 @@
   padding: 2.25rem 2rem;
 }
 
-.strip {
-  width: min(100%, 26rem);
-}
-
 .header {
   display: grid;
   gap: 0.5rem;
-}
-
-/* A double barline, the way the score closes, ruled in under the header. */
-.barline {
-  display: block;
-  height: 3px;
-  border-top: 1px solid var(--rule);
-  border-bottom: 1px solid var(--rule);
-  transform-origin: left;
 }
 
 /* The email field: a verdigris line is drawn along its foot while it has focus, since focus is what verdigris marks. */
@@ -104,10 +91,6 @@
     animation: rise 760ms var(--ease-axiis) calc(180ms + var(--i, 0) * 80ms) both;
   }
 
-  .barline {
-    animation: rule 900ms var(--ease-axiis) 520ms both;
-  }
-
   .letter rect {
     animation: ink 700ms var(--ease-axiis) both;
   }
@@ -125,12 +108,6 @@
   from {
     translate: 0 18px;
     filter: blur(6px);
-  }
-}
-
-@keyframes rule {
-  from {
-    transform: scaleX(0);
   }
 }
 

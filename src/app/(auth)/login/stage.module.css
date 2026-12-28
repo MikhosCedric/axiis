@@ -1,5 +1,5 @@
 /*
- * The sign-in stage: a sheet of the time grid with loose pieces floating around it. Everything is drawn at rest
+ * The sign-in stage: a sheet of the time grid with chips floating around it. Everything is drawn at rest
  * first, so with reduced motion (or no script) the page is complete and still. Motion is added on top, under
  * `prefers-reduced-motion: no-preference`: the sheet settles, the blocks are drawn in one after another, the
  * chips arrive on a spring and then bob, and one chip types a capture.
@@ -22,56 +22,6 @@
   .stage {
     display: block;
   }
-}
-
-/* ---- the loose pieces behind ---- */
-
-.drift {
-  position: absolute;
-  inset: 0;
-  opacity: calc(0.4 + var(--d) * 0.2);
-  transition: translate 900ms cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.piece {
-  position: absolute;
-  left: var(--x);
-  top: var(--y);
-  color: var(--ink-3);
-}
-
-.staff {
-  width: var(--w);
-  height: 25px;
-  background: repeating-linear-gradient(to bottom, currentColor 0 1px, transparent 1px 6px);
-  mask-image: linear-gradient(to right, transparent, #000 25%, #000 75%, transparent);
-}
-
-.ledger {
-  width: 26px;
-  height: 13px;
-  background: repeating-linear-gradient(to bottom, currentColor 0 1.5px, transparent 1.5px 6px);
-}
-
-.barline {
-  width: 1.5px;
-  height: 25px;
-  background: currentColor;
-}
-
-.final {
-  width: 7px;
-  height: 25px;
-  border-left: 1.5px solid currentColor;
-  border-right: 3px solid currentColor;
-}
-
-.head {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: currentColor;
 }
 
 /* ---- the sheet ---- */
@@ -132,10 +82,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-.chipGlyph {
-  width: 34px;
 }
 
 .capture {
@@ -202,49 +148,6 @@
   bottom: 12%;
 }
 
-/* ---- a strip for a window too narrow for the stage ---- */
-
-.strip {
-  position: relative;
-  display: block;
-  height: 3.2rem;
-  margin-bottom: 1.6rem;
-}
-
-@media (min-width: 960px) {
-  .strip {
-    display: none;
-  }
-}
-
-.stripLines {
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(to bottom, var(--rule-soft) 0 1px, transparent 1px 6px) 0 50% / 100% 25px no-repeat;
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-}
-
-.stripBeam {
-  position: absolute;
-  top: 50%;
-  left: var(--x);
-  width: var(--w);
-  translate: 0 -50%;
-}
-
-.stripBeam > .glyph {
-  width: 100%;
-}
-
-.stripNow {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 52%;
-  width: 2px;
-  background: var(--accent);
-}
-
 /* ---- motion ---- */
 
 @media (prefers-reduced-motion: no-preference) {
@@ -252,13 +155,8 @@
     animation: settle 1100ms var(--ease-axiis) both;
   }
 
-  .block,
-  .stripBeam {
+  .block {
     animation: draw 760ms var(--ease-axiis) calc(620ms + var(--i) * 95ms) both;
-  }
-
-  .drift .piece {
-    animation: float 11s ease-in-out calc(var(--o) * -2.3s) infinite alternate;
   }
 
   .arrive {
@@ -275,13 +173,7 @@
     animation: type 9s steps(27, end) 1.9s infinite;
   }
 
-  .stripBeam,
-  .strip .stripLines {
-    animation-duration: 760ms;
-  }
-
   [data-offscreen] .bob,
-  [data-offscreen] .piece,
   [data-offscreen] .typed {
     animation-play-state: paused;
   }
@@ -298,15 +190,6 @@
 @keyframes draw {
   from {
     clip-path: inset(-8px 100% -8px 0);
-  }
-}
-
-@keyframes float {
-  from {
-    transform: translateY(-7px) rotate(-1deg);
-  }
-  to {
-    transform: translateY(8px) rotate(1.5deg);
   }
 }
 

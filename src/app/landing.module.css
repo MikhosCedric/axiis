@@ -244,6 +244,83 @@
   text-wrap: pretty;
 }
 
+/* A term: the words over a whole school week, which needs the width. */
+.term {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-5);
+  padding-top: var(--section-y);
+  scroll-margin-top: 48px;
+}
+
+/* Questions: the head on the left, each question a row that opens in place. */
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-4);
+}
+
+@media (min-width: 960px) {
+  .ask {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: var(--sp-5);
+    align-items: start;
+  }
+}
+
+.questions details {
+  border-bottom: 1px solid var(--rule);
+}
+
+.questions details:first-child {
+  border-top: 1px solid var(--rule);
+}
+
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 60px;
+  padding-block: 14px;
+  font-size: var(--fs-lead);
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  list-style: none;
+}
+
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+
+.questions summary svg {
+  flex: none;
+  color: var(--ink-3);
+}
+
+.questions summary:hover svg {
+  color: var(--ink);
+}
+
+.questions summary svg path:last-child {
+  transform-origin: center;
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.questions details[open] summary svg path:last-child {
+  transform: scaleY(0);
+}
+
+.questions p {
+  max-width: 60ch;
+  padding-bottom: var(--sp-3);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
 /* On a phone, and on Windows: the phone beside what it does. */
 .devices {
   display: grid;

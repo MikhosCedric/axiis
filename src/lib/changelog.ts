@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "A front page for students",
+    body: "The front page shows how Axiis finds time to study before an exam, on a week you can change, and answers common questions such as iPhone use, working offline and who can read your items. Sign-in is quieter too.",
+  },
+  {
+    date: "2026-12-29",
     title: "Your timetable, drawn",
     body: "Timetable now opens with your week: each class as a block in its colour, on its day, at its time. Tap one for its page. The list, breaks and term dates are below it.",
   },

@@ -9,7 +9,7 @@ import { signInWithGoogle } from "./actions";
 import { EmailForm } from "./email-form";
 import { loginError } from "./errors";
 import styles from "./login.module.css";
-import { SignInStage, SignInStrip } from "./stage";
+import { SignInStage } from "./stage";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -31,9 +31,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
     <main id="main" className={styles.page}>
       <SignInStage clock={(await getRequestClock()).clock} />
       <div className={styles.column}>
-      <div className={styles.strip}>
-        <SignInStrip />
-      </div>
       <div className={`surface ${styles.sheet}`}>
         <header className={`${styles.header} ${styles.rise}`} style={{ "--i": 0 } as React.CSSProperties}>
           <BrandHome className="mb-8" />
@@ -41,7 +38,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <p className="text-ink-2">Use your email or your Google account. There is no password to remember.</p>
           <p className="text-ink-2">New here? The same link makes your account.</p>
         </header>
-        <span className={styles.barline} aria-hidden="true" />
 
         {deleted && (
           <p role="status" className="rounded-md border border-rule bg-paper-2 px-3 py-2 text-sm text-ink">

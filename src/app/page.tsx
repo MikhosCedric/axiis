@@ -17,6 +17,7 @@ import { LiveScore } from "@/features/landing/live-score";
 import { MonthDemo } from "@/features/landing/month-demo";
 import { PhoneDemo } from "@/features/landing/phone-demo";
 import { SECTIONS, type Section } from "@/features/landing/sections";
+import { TermDemo } from "@/features/landing/term-demo";
 import { formatMonthHeading, monthGrid, monthOf } from "@/features/month/model";
 import { weekOf } from "@/features/week/week-of";
 import { toLocalDate } from "@/lib/dates";
@@ -39,7 +40,6 @@ const SHIPPED: { name: string; lines: string[] }[] = [
   {
     name: "Write it down",
     lines: [
-      "Capture in plain English: next week, 20 dec, 9am for 30m #tag",
       "An Inbox for what has no day yet",
       "Repeating tasks, down to every second Tuesday",
       "Templates for what you plan often",
@@ -49,12 +49,10 @@ const SHIPPED: { name: string; lines: string[] }[] = [
   {
     name: "See your time",
     lines: [
-      "Day, Week, Month and Year, each one click away",
-      "Drag a block to move it, or pull its edge",
       "Due dates, kept apart from plans",
       "How full each day is, from estimates like ~30m",
       "Open items from earlier days, ready to move",
-      "A class timetable, and countdowns to what is ahead",
+      "Countdowns to what is ahead",
     ],
   },
   {
@@ -63,21 +61,52 @@ const SHIPPED: { name: string; lines: string[] }[] = [
       "Goals, with every task and note that serves them",
       "Checklists, and subtasks in the order you set",
       "Notes linked to tasks, and one search for it all",
-      "Tags with a page each",
-      "Twelve muted colours for areas and tags",
       "A weekly review in six short steps",
     ],
   },
   {
     name: "Make it yours",
     lines: [
-      "Focus and Next up, for one thing at a time",
-      "A command palette on Ctrl or Cmd K, and G then a letter to jump",
       "Light and dark, 12-hour or 24-hour, compact density",
-      "A private calendar feed for Google, Apple or Outlook",
-      "Installs from the browser as an app",
-      `Export it all, or delete with ${DELETION_GRACE_DAYS} days to change your mind`,
+      "Twelve muted colours for areas and tags",
+      "A command palette on Ctrl or Cmd K",
+      "Hide the pages you do not use",
     ],
+  },
+];
+
+/** What people ask before they sign in, answered with what is true today, limits included. */
+const QUESTIONS: { ask: string; answer: ReactNode }[] = [
+  { ask: "Is it free?", answer: "Yes. There is no paid plan, no trial that ends and no card to enter." },
+  {
+    ask: "Does it work on an iPhone?",
+    answer:
+      "Yes. Open Axiis in Safari, choose Share, then Add to Home Screen. It opens full screen like an app and can send reminders once you turn them on. It is not in the App Store.",
+  },
+  {
+    ask: "What if I have no connection?",
+    answer:
+      "You can still write things down, and they are sent when you are back. Pages you opened lately stay readable for up to seven days. Other changes need a connection, and Axiis says so.",
+  },
+  {
+    ask: "Who can read what I write?",
+    answer: (
+      <>
+        Other people using Axiis cannot. The people who run it can reach the database to maintain it, so it is not end-to-end encrypted. The{" "}
+        <Link href="/privacy" className={`text-ink underline decoration-(--rule) underline-offset-4 ${drawnLink}`}>
+          privacy page
+        </Link>{" "}
+        says exactly what is kept and where.
+      </>
+    ),
+  },
+  {
+    ask: "Does it work with Google Calendar?",
+    answer: "One way. Google, Apple or Outlook can show your Axiis items through a private link you make in Settings. Axiis does not read events from them.",
+  },
+  {
+    ask: "Can I take my data and leave?",
+    answer: `Yes. Settings saves everything as one file, and can put that file back. Deleting your account waits ${DELETION_GRACE_DAYS} days, so you can change your mind.`,
   },
 ];
 
@@ -99,7 +128,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
   const month = monthOf(today);
   const week = weekOf(today, 1);
   const { clock } = await getRequestClock();
-  const [capture, drag, done, focus, wide, phone] = SECTIONS;
+  const [capture, drag, done, focus, wide, term, phone] = SECTIONS;
 
   return (
     <PageTurn>
@@ -178,6 +207,19 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           </div>
         </section>
 
+        <section id={term.id} className={`${siteWrap} ${styles.term}`} aria-labelledby="term-title" data-section="" data-anchor="">
+          <div className={styles.storyHead}>
+            <Rise as="h2" id="term-title" className={styles.heading} text="Room to study, found for you" />
+            <p className={`${styles.storyLead} ${styles.reveal}`} data-reveal="">
+              Enter your classes once and they fill every week of the term, breaks left out. Then say how long an exam
+              needs, and Axiis puts the hours where you are free.
+            </p>
+          </div>
+          <div className={`${styles.sheet} ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
+            <TermDemo />
+          </div>
+        </section>
+
         <section id={phone.id} className={`${siteWrap} ${styles.devices}`} aria-labelledby="phone-title" data-section="" data-anchor="">
           <div className={styles.devicesText}>
             <Rise as="h2" id="phone-title" className={styles.heading} text="The same day, in your pocket" />
@@ -211,6 +253,26 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ a
           </div>
           <div className={`${styles.devicesDemo} ${styles.reveal}`} data-reveal="" style={vars({ "--i": 1 })}>
             <PhoneDemo week={week} start={week.indexOf(today)} />
+          </div>
+        </section>
+
+        <section className={styles.band} aria-labelledby="ask-title">
+          <div className={`${siteWrap} ${styles.ask}`}>
+            <Rise as="h2" id="ask-title" className={styles.heading} text="Before you start" />
+            <div className={`${styles.questions} ${styles.reveal}`} data-reveal="">
+              {QUESTIONS.map((q) => (
+                <details key={q.ask}>
+                  <summary>
+                    {q.ask}
+                    <svg aria-hidden="true" viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
+                      <path d="M3 8h10" />
+                      <path d="M8 3v10" />
+                    </svg>
+                  </summary>
+                  <p>{q.answer}</p>
+                </details>
+              ))}
+            </div>
           </div>
         </section>
 
