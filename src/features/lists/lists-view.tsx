@@ -2,7 +2,7 @@
 
 import { renameKey, useQuick } from "@/features/actions/context";
 import { RenameField, RowActions, rowProps } from "@/features/actions/row-actions";
-import { startTransition, useId, useOptimistic, useState, type ReactNode } from "react";
+import { startTransition, useId, useOptimistic, useRef, useState, type ReactNode } from "react";
 import { ReorderHandle, ReorderHint, useReorder } from "@/components/reorder";
 import { reorderChecklistsAction } from "@/features/order/actions";
 import { reach } from "@/lib/reach";
@@ -10,12 +10,15 @@ import { AreaLabel } from "@/components/area-mark";
 import { ProgressLine } from "@/components/progress-line";
 import { DetailAside } from "@/features/detail/detail-aside";
 import { useItemSelection } from "@/features/detail/use-item-selection";
-import { CaptureField } from "@/features/today/capture-field";
+import { CaptureField, type CaptureHandle } from "@/features/today/capture-field";
 import type { ActionResult, CaptureResult } from "@/features/today/commands";
 import { setDoneAction } from "@/features/today/actions";
 import { DoneToggle, useDoneToggles, type SetDone } from "@/features/today/done-toggle";
 import { Glyph } from "@/features/today/glyph";
 import { RepeatMark } from "@/features/today/repeat-mark";
+import { EmptyState } from "@/components/empty-state";
+import { NewButton } from "@/components/new-button";
+import { ListsIcon } from "@/components/shell/icons";
 import { PageHeader } from "@/components/shell/page-header";
 import { FilterChips } from "@/features/filter/filter-chip";
 import { GuideButton, NO_TOPICS } from "@/features/palette/guide";
@@ -71,6 +74,9 @@ export function ListsView({
     },
   });
 
+  const field = useRef<CaptureHandle>(null);
+  const startNew = () => field.current?.write("");
+
   // A new checklist opens beside the list at once, since its lines are the next thing to write.
   async function captureAndOpen(title: string): Promise<CaptureResult> {
     const result = await capture(title);
@@ -86,11 +92,13 @@ export function ListsView({
           controls={
             <span className="flex items-start gap-2">
               <TemplatePicker onMade={(id) => select(id)} />
+              {data.rows.length > 0 && <NewButton onClick={startNew}>New checklist</NewButton>}
               <GuideButton topics={NO_TOPICS} />
             </span>
           }
           capture={
             <CaptureField
+              handle={field}
               captureAction={captureAndOpen}
               label="New checklist"
               placeholder="Name a checklist, then add its lines"
@@ -129,7 +137,9 @@ export function ListsView({
             })}
           </ul>
         ) : (
-          <p className="mt-2 max-w-[52ch] text-ink-2">Create names a checklist, then its lines go in beside it.</p>
+          <EmptyState icon={<ListsIcon />} action={<NewButton onClick={startNew}>New checklist</NewButton>}>
+            No checklists here yet. Make one for groceries, packing or anything with parts to tick off.
+          </EmptyState>
         )}
         {movable && <ReorderHint id={order.hintId} said={order.said} />}
         <p role="status" className="mt-2 text-[13px] text-ink-2 empty:hidden">
@@ -227,10 +237,11 @@ function ListRowView({
           {row.done && <span className="sr-only">, done</span>}
         </button>
         )}
+        {row.left && !row.done && <p className={`mt-0.5 truncate text-[13px] ${selected ? "text-ink" : "text-ink-2"}`}>{row.left}</p>}
         <p id={metaId} className={`mt-1 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs ${quiet}`}>
           {row.progress && (
             <span className="flex items-center gap-2">
-              <ProgressLine share={progressShare(row.progress)} />
+              <ProgressLine share={progressShare(row.progress)} className="w-20 max-rail:hidden" />
               <span className="tabular" aria-hidden="true">{progressShort(row.progress)}</span>
               <span className="sr-only">{progressWords(row.progress)}</span>
             </span>

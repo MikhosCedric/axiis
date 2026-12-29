@@ -13,6 +13,8 @@ export const TAGGED_LIMIT = 200;
 
 /** Most checklists one read of the Lists page returns. */
 export const LISTS_LIMIT = 200;
+/** Most open lines the Lists page reads to say what is left. Past it a checklist simply names none. */
+export const LINES_LIMIT = 400;
 
 /** Most items one read of the Due page returns. */
 export const DUE_LIMIT = 200;
@@ -154,6 +156,8 @@ export interface ItemsRepo {
   listChildren(parentId: ItemId): Promise<Item[]>;
   /** Live child totals and done counts, keyed by parent id, counting every child. Parents with no children are absent. */
   childCounts(parentIds: ItemId[]): Promise<Record<string, ChildCount>>;
+  /** Titles of the open live children of these parents, by position then creation, at most `LINES_LIMIT`: a glimpse of what is left, not a count. */
+  listOpenLines(parentIds: ItemId[]): Promise<{ parentId: ItemId; title: string }[]>;
   get(id: ItemId): Promise<Item | null>;
   create(input: NewItem): Promise<Item>;
   update(id: ItemId, patch: ItemPatch): Promise<Item>;

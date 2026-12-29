@@ -18,7 +18,12 @@ export type ListRow = {
   areaColor: AreaColor | null;
   /** Lines done of all its lines. Null for a series, which never has lines of its own. */
   progress: ChildCount | null;
+  /** The first lines still open, in order, as one line of text. Null when nothing is left or the checklist is done. */
+  left: string | null;
 };
+
+/** Most lines a row names; the row cuts the text to its width anyway. */
+export const LEFT_MAX = 6;
 
 /** Everything the Lists page needs, loaded on the server and serializable to the client. */
 export type ListsData = {

@@ -23,7 +23,7 @@ import { LinkedNotes } from "./linked-notes";
 import { AreaColorForm, NewAreaForm } from "./new-area";
 import { useItemHref } from "./item-href";
 import { useItemSelection } from "./use-item-selection";
-import { planOptions, TYPE_CHOICES, type TypeChoice, type DetailActions, type DetailView, type Scope, type SkippedDate } from "./model";
+import { planOptions, TYPE_CHOICES, type TypeChoice, type DetailActions, type DetailSubtask, type DetailView, type Scope, type SkippedDate } from "./model";
 import { PlanRow } from "./plan-row";
 import { startsRepeating } from "./repeat";
 import { dayWords, planDate } from "@/features/inbox/model";
@@ -307,6 +307,18 @@ export function DetailSheet({
     (eventHint === EVENT_NEEDS_TIME ? timeStart : planTrigger).current?.focus();
   }, [eventHint]);
 
+  const subtasks = (kind: "line" | "subtask", rows: DetailSubtask[]) => (
+    <Subtasks
+      kind={kind}
+      parentId={item.id}
+      parentDone={done}
+      subtasks={rows}
+      actions={actions}
+      onMarkParentDone={() => markDone(true)}
+      focusAdd={promoted}
+    />
+  );
+
   return (
     <div className="relative grid gap-3">
       <h2 className="sr-only">Details</h2>
@@ -354,6 +366,9 @@ export function DetailSheet({
           className={`font-display text-[clamp(22px,2.4vw,26px)] leading-[1.2] font-medium tracking-[-0.01em] ${done ? "text-ink-3" : "text-ink"}`}
         />
       </div>
+
+      {/* A checklist is opened to tick its lines, so they come first and its settings after. */}
+      {nesting.kind === "holds-subtasks" && type === "checklist" && <div className="mb-1">{subtasks("line", nesting.subtasks)}</div>}
 
       {/* min-w-0: a long class or goal name truncates in its chip instead of widening the panel past its edge. */}
       <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -590,18 +605,7 @@ export function DetailSheet({
       {isSeries && <SkippedDates skipped={repeat.skipped} restore={restore} />}
       {isOccurrence && <SkippedDates skipped={repeat.otherSkipped} restore={restore} other />}
 
-      {nesting.kind === "holds-subtasks" && (
-        <div className={group}>
-          <Subtasks
-            parentId={item.id}
-            parentDone={done}
-            subtasks={nesting.subtasks}
-            actions={actions}
-            onMarkParentDone={() => markDone(true)}
-            focusAdd={promoted}
-          />
-        </div>
-      )}
+      {nesting.kind === "holds-subtasks" && type !== "checklist" && <div className={group}>{subtasks("subtask", nesting.subtasks)}</div>}
 
       {nesting.kind === "is-subtask" && (
         <section className={`grid justify-items-start gap-1.5 ${group}`}>

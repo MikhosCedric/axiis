@@ -235,6 +235,12 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
       }
       return counts;
     },
+    async listOpenLines(parentIds) {
+      return items
+        .filter((i) => i.parentId !== null && parentIds.includes(i.parentId) && i.status === "open")
+        .sort((a, b) => a.position - b.position || a.createdAt.getTime() - b.createdAt.getTime())
+        .map((i) => ({ parentId: i.parentId!, title: i.title }));
+    },
     async get(id) {
       return items.find((i) => i.id === id) ?? null;
     },

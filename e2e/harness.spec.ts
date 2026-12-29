@@ -633,25 +633,27 @@ test.describe("lists", () => {
 
   test("a new checklist opens at once, ready for its lines", async ({ page }) => {
     await page.goto("/dev/lists?empty");
-    await expect(page.getByText("No checklists")).toBeVisible();
-    await expect(page.getByText(/^Create names a checklist/)).toBeVisible();
+    await expect(page.getByText("No checklists", { exact: true })).toBeVisible();
+    await expect(page.getByText(/^No checklists here yet/)).toBeVisible();
 
-    const field = page.getByLabel("New checklist");
+    await page.getByRole("button", { name: "New checklist" }).click();
+    const field = page.getByRole("textbox", { name: "New checklist" });
+    await expect(field).toBeFocused();
     await field.fill("Groceries for Sunday");
     await field.press("Enter");
     const details = page.getByRole("complementary", { name: "Details" });
     await expect(details.getByRole("textbox", { name: "Title" })).toHaveValue("Groceries for Sunday");
     await expect(page.getByText("1 open", { exact: true })).toBeVisible();
 
-    await details.getByRole("textbox", { name: "Add a subtask" }).fill("Bread");
-    await details.getByRole("textbox", { name: "Add a subtask" }).press("Enter");
+    await details.getByRole("textbox", { name: "Add a line" }).fill("Bread");
+    await details.getByRole("textbox", { name: "Add a line" }).press("Enter");
     await expect(page.getByRole("button", { name: "Groceries for Sunday" })).toHaveAccessibleDescription("0 of 1 done");
   });
 
   test("a failed capture keeps the words and says so", async ({ page }) => {
     await page.goto("/dev/lists");
     await page.getByLabel("Make every save fail").check();
-    const field = page.getByLabel("New checklist");
+    const field = page.getByRole("textbox", { name: "New checklist" });
     await field.fill("Car service");
     await field.press("Enter");
     await expect(page.getByText("That did not save. Your words are still here, so try again.")).toBeVisible();
@@ -784,6 +786,7 @@ test.describe("on a touch phone", () => {
   }) => {
     await page.goto("/dev/detail?item=00000000-0000-4000-8000-000000000001");
     const details = page.getByRole("complementary", { name: "Details" });
+    await details.getByRole("button", { name: /^More for / }).first().tap();
     await expect(details.getByRole("button", { name: /^Make .* a task$/ }).first()).toBeVisible();
     await expect(details.getByRole("button", { name: /^Remove tag / }).first()).toBeVisible();
     const small = await details.locator("button").evaluateAll((buttons: HTMLButtonElement[]) =>

@@ -20,6 +20,7 @@ import {
   DONE_LIMIT,
   DUE_LIMIT,
   INBOX_LIMIT,
+  LINES_LIMIT,
   LISTS_LIMIT,
   MAX_SERIES,
   RANGE_LIMIT,
@@ -74,6 +75,7 @@ const rowList = z.array(z.unknown());
 const itemList = (raw: unknown) => rowList.parse(raw).map(itemFromRow);
 const archivedRow = z.object({ archived_at: z.string().nullable() });
 const childRow = z.object({ parent_id: z.uuid(), status: z.enum(ITEM_STATUSES) });
+const lineRow = z.object({ parent_id: z.uuid(), title: z.string() });
 
 /** `color` needs migration 0011; deploy after it is applied, or every tag read fails. */
 const TAG_COLUMNS = "id,name,color";
@@ -537,6 +539,20 @@ export class SupabaseItemsRepo implements ItemsRepo {
       if (row.status === "done") c.done += 1;
     }
     return counts;
+  }
+
+  async listOpenLines(parentIds: ItemId[]): Promise<{ parentId: ItemId; title: string }[]> {
+    if (parentIds.length === 0) return [];
+    const result = await this.db
+      .from("items")
+      .select("parent_id,title")
+      .in("parent_id", parentIds)
+      .is("deleted_at", null)
+      .eq("status", "open")
+      .order("position")
+      .order("created_at")
+      .limit(LINES_LIMIT);
+    return unwrap("listOpenLines", result, (raw) => z.array(lineRow).parse(raw)).map((r) => ({ parentId: r.parent_id as ItemId, title: r.title }));
   }
 
   get(id: ItemId): Promise<Item | null> {

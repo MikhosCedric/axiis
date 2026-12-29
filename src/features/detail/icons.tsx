@@ -25,6 +25,14 @@ export const CloseIcon = () => (
   </Icon>
 );
 
+export const DotsIcon = () => (
+  <svg viewBox="0 0 16 16" width={16} height={16} fill="currentColor" aria-hidden="true">
+    {[3, 8, 13].map((x) => (
+      <circle key={x} cx={x} cy={8} r={1.3} />
+    ))}
+  </svg>
+);
+
 /** A line lifted out of its group, for promoting a subtask. */
 export const LiftIcon = () => (
   <Icon>

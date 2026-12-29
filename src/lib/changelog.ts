@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Checklists are quicker to use",
+    body: "A checklist now opens on its lines, ready to tick, with its dates and settings below. Lists shows what is left on each one, and has a New checklist button.",
+  },
+  {
+    date: "2026-12-29",
     title: "Tag numbers match",
     body: "The number beside each tag now counts tasks and checklists only. A tag’s own page says how many events and notes carry it too, apart from what is left to do.",
   },

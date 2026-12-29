@@ -9,7 +9,8 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { AreaMark } from "@/components/area-mark";
-import { PlusIcon, SearchIcon } from "./icons";
+import { NewButton } from "@/components/new-button";
+import { SearchIcon } from "./icons";
 import { NOTES_PAGE_PARAM, type NoteRow, type NotesActions } from "./model";
 import { reach } from "@/lib/reach";
 import { PageHeader } from "@/components/shell/page-header";
@@ -91,15 +92,9 @@ export function NotesList({
         heading={<h1 className="headline">Notes</h1>}
         controls={
           <>
-            <button
-              type="button"
-              onClick={newNote}
-              disabled={creating}
-              className="press inline-flex h-[38px] items-center gap-1.5 rounded-lg bg-ink pr-3.5 pl-3 font-medium text-paper hover:opacity-90 active:opacity-80 disabled:opacity-60 max-rail:h-9! max-rail:rounded-full max-rail:bg-press max-rail:text-ink pointer-coarse:h-11"
-            >
-              <PlusIcon />
+            <NewButton onClick={newNote} disabled={creating}>
               New note
-            </button>
+            </NewButton>
             <GuideButton topics={NO_TOPICS} />
           </>
         }
