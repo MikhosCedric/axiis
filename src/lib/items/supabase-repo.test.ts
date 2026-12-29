@@ -296,7 +296,7 @@ describe("SupabaseItemsRepo bounded reads", () => {
       deleted_at: "is.null",
       rrule: "is.null",
       status: "eq.open",
-      type: "neq.note",
+      type: "in.(task,checklist)",
       area_id: "not.is.null",
     });
     expect(q.get("or")).toBe(

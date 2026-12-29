@@ -1,4 +1,4 @@
-import type { Area, AreaId, DayRange, Item, ItemId, ItemPatch, NewItem } from "@/domain/item";
+import { happens, type Area, type AreaId, type DayRange, type Item, type ItemId, type ItemPatch, type NewItem } from "@/domain/item";
 import { sameTag, type Tag, type TagId, type TagName } from "@/domain/tag";
 import {
   ARCHIVED_LIMIT,
@@ -122,7 +122,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
           (s.kind === "timed" && range.from <= s.start && s.start < range.to) ||
           (s.kind === "day" && s.on === range.date) ||
           (s.kind === "unscheduled" && i.parentId === null);
-        if (onDay && i.status === "open" && i.type !== "note" && i.areaId !== null) counts[i.areaId] = (counts[i.areaId] ?? 0) + 1;
+        if (onDay && i.status === "open" && i.type !== "note" && !happens(i) && i.areaId !== null) counts[i.areaId] = (counts[i.areaId] ?? 0) + 1;
       }
       return counts;
     },
