@@ -71,6 +71,8 @@ async function take({ name, path, act, dark, phone, plain }) {
     await page.goto(base + path);
     await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
     await page.waitForTimeout(900);
+    // The browser's own spelling marks are not part of the app.
+    await page.evaluate(() => document.documentElement.setAttribute("spellcheck", "false"));
     if (act) {
       await act(page);
       await page.waitForTimeout(900);
@@ -86,4 +88,18 @@ async function take({ name, path, act, dark, phone, plain }) {
 
 await Promise.all(Array.from({ length: 4 }, async () => { for (let shot; (shot = queue.shift()); ) await take(shot); }));
 await browser.close();
+
+// The README's pictures are kept in the repository, so they are made small: WebP, and the three phones as one row.
+if (set === "readme" && !process.exitCode) {
+  const { default: sharp } = await import("sharp");
+  for (const name of ["day", "week", "day-dark"]) await sharp(join(out, `${name}.png`)).resize(1600).webp({ quality: 82 }).toFile(join(out, `${name}.webp`));
+  const [w, h, gap, r] = [480, 1039, 60, 56];
+  const mask = Buffer.from(`<svg width="${w}" height="${h}"><rect width="${w}" height="${h}" rx="${r}" fill="#fff"/></svg>`);
+  const edge = Buffer.from(`<svg width="${w}" height="${h}"><rect x="1.5" y="1.5" width="${w - 3}" height="${h - 3}" rx="${r - 1}" fill="none" stroke="#8a867c" stroke-width="3"/></svg>`);
+  const phones = await Promise.all(["phone-day", "phone-week", "phone-due"].map((name) => sharp(join(out, `${name}.png`)).resize(w, h - 44, { fit: "cover", position: "top" }).extend({ top: 44, extendWith: "copy" }).composite([{ input: mask, blend: "dest-in" }, { input: edge }]).png().toBuffer()));
+  await sharp({ create: { width: 3 * w + 2 * gap, height: h, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
+    .composite(phones.map((input, i) => ({ input, left: i * (w + gap), top: 0 })))
+    .webp({ quality: 84 })
+    .toFile(join(out, "phones.webp"));
+}
 console.log(`${SETS[set].length} pictures in ${out}`);
