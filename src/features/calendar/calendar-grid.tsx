@@ -480,7 +480,8 @@ export function CalendarGrid({
             )}
             {words.estimate && <> <span className={styles.meta}>{words.estimate}</span></>}
             {(repeats(item) || words.count || words.due) && (
-              <span className={styles.meta}>
+              // Alone, the repeat mark follows the time instead of taking a line of its own.
+              <span className={words.time && !words.count && !words.due ? `${styles.meta} ${styles.time}` : styles.meta}>
                 {repeats(item) && <> <RepeatMark /></>}
                 {words.count && <span className={styles.roomOnly}> {words.count}</span>}
                 {words.due && <span className={styles.roomOnly}> <DueMark dueOn={words.due} today={today} className="text-inherit!" /></span>}

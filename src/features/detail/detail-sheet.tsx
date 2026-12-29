@@ -88,7 +88,7 @@ function CloseDetails() {
 /** The item on its own page, which a link with target="_blank" opens in a new tab, and the desktop app in a second window. */
 function OpenInWindow({ id }: { id: string }) {
   return (
-    <a href={`/item/${id}`} target="_blank" rel="noopener" aria-label="Open in a new window" title="Open in a new window" className={iconButton}>
+    <a href={`/item/${id}`} target="_blank" rel="noopener" aria-label="Open in a new window" title="Open in a new window" className={`${iconButton} max-rail:hidden`}>
       <svg viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3" />
       </svg>
@@ -324,7 +324,7 @@ export function DetailSheet({
       <h2 className="sr-only">Details</h2>
 
       {(nesting.kind === "is-subtask" || !alone) && (
-        <div className="-mt-1 flex min-h-8 items-center gap-2">
+        <div className={`-mt-1 flex min-h-8 items-center gap-2 ${nesting.kind === "is-subtask" ? "" : "max-rail:absolute max-rail:top-3 max-rail:-right-2 max-rail:z-10 max-rail:mt-0"}`}>
           {nesting.kind === "is-subtask" &&
             (nesting.parent ? (
               <Link
@@ -352,7 +352,8 @@ export function DetailSheet({
         </div>
       )}
 
-      <div className="flex items-start gap-1">
+      {/* On a phone Close sits on the title's own line, so the sheet opens on its words. */}
+      <div className={`flex items-start gap-1 ${alone || nesting.kind === "is-subtask" ? "" : "max-rail:pt-3 max-rail:pr-10"}`}>
         {item.type !== "note" && !isSeries && (
           <span className="-ml-2 pt-1 max-rail:-ml-0.5">
             <GlyphCheckbox type={type} done={done} justDone={justDone} label={`Done: ${item.title}`} onChange={markDone} />

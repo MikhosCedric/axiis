@@ -11,6 +11,7 @@ import { AreaLabel } from "@/components/area-mark";
 import { EmptyState } from "@/components/empty-state";
 import { DoneIcon } from "@/components/shell/icons";
 import { renameKey, useQuick, type Quick } from "@/features/actions/context";
+import { AgainIcon } from "@/features/detail/icons";
 import { canDo } from "@/features/actions/model";
 import { dayHref } from "@/features/day/nav";
 import { useKeepFilter } from "@/features/filter/keep-filter";
@@ -172,8 +173,11 @@ function DoneRowView({
       <div className="relative flex items-center gap-1">
         <RowActions item={qi} hooks={hooks} className="quick-over" style={{ right: "100%" }} />
         {quick && done && canDo(qi, "plan") && (
-          <button type="button" aria-label={`Plan again: ${title}`} onClick={() => planAgain(quick, qi, today)} className="pill h-8 flex-none px-3 pointer-coarse:h-10">
-            Plan again
+          <button type="button" aria-label={`Plan again: ${title}`} onClick={() => planAgain(quick, qi, today)} title="Plan again" className="pill h-8 flex-none px-3 max-rail:size-11 max-rail:px-0 pointer-coarse:h-10">
+            <span className="rail:hidden">
+              <AgainIcon />
+            </span>
+            <span className="max-rail:hidden">Plan again</span>
           </button>
         )}
       </div>

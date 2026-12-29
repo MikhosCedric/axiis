@@ -25,7 +25,7 @@ import {
   type RefObject,
   type CSSProperties,
 } from "react";
-import { AreaLabel } from "@/components/area-mark";
+import { AreaLabel, AreaMark } from "@/components/area-mark";
 import type { LocalDate } from "@/domain/item";
 import { LeftoverBar } from "@/features/day/leftover-bar";
 import type { LeftoverData } from "@/features/day/leftover-model";
@@ -38,7 +38,6 @@ import { CaptureField } from "@/features/today/capture-field";
 import { formatDayHeading } from "@/features/today/format";
 import { Glyph } from "@/features/today/glyph";
 import { monthMarkName } from "@/features/today/item-name";
-import type { BeamState } from "@/features/today/model";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import { moveAction } from "@/features/week/actions";
 import { weekdayName, type Destination } from "@/features/week/model";
@@ -675,7 +674,7 @@ function DayCell({
       {cell.marks.length > 0 && (
         <span aria-hidden="true" className="mt-1 flex items-center justify-center gap-[3px] @min-[36rem]/month:hidden">
           {cell.marks.slice(0, shown).map((m) => (
-            <Dot key={`${m.key}-${m.due}`} state={m.state} />
+            <Dot key={`${m.key}-${m.due}`} mark={m} />
           ))}
           {more > 0 && <span className="text-[11px] leading-none text-ink-3 tabular">+{more}</span>}
         </span>
@@ -698,8 +697,9 @@ function DayCell({
   );
 }
 
-/** A day's mark on a phone: filled while planned, hollow once done, never colour alone. */
-function Dot({ state }: { state: BeamState }) {
+/** A day's mark on a phone: in its area's colour, filled while planned and hollow once done, so state is never colour alone. */
+function Dot({ mark: { state, areaColor } }: { mark: MonthMark }) {
+  if (areaColor && state !== "live") return <AreaMark color={areaColor} done={state === "done"} size={6} />;
   const look = state === "done" ? "border border-ink-3" : state === "live" ? "bg-accent" : "bg-ink";
   return <span className={`block size-1.5 rounded-full ${look}`} />;
 }

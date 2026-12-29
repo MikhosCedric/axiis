@@ -219,7 +219,9 @@ function ClassesSection({
                   <button type="button" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)} className="rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11">
                     Edit
                   </button>
-                  <ConfirmDelete compact label={`Remove ${c.name}`} prompt="Remove this class from every week?" onConfirm={() => void remove(c.id)} />
+                  <span className="max-rail:hidden">
+                    <ConfirmDelete compact label={`Remove ${c.name}`} prompt="Remove this class from every week?" onConfirm={() => void remove(c.id)} />
+                  </span>
                 </li>
               ))}
             </ul>
@@ -238,6 +240,13 @@ function ClassesSection({
           areas={areas}
           busy={busy}
           cancel={() => setEditing(null)}
+          remove={
+            editing === "new"
+              ? undefined
+              : async () => {
+                  if (await remove(editing.id)) setEditing(null);
+                }
+          }
           save={async (input) => {
             const ok = editing === "new" ? await add(input) : await update(editing.id, input);
             if (ok) setEditing(null);
@@ -254,12 +263,15 @@ function ClassForm({
   busy,
   save,
   cancel,
+  remove,
 }: {
   initial: ClassView | null;
   areas: readonly TimetableArea[];
   busy: boolean;
   save: (input: ClassInput) => Promise<void>;
   cancel: () => void;
+  /** Takes the class away. Drawn on a phone, where the row has no room for it. */
+  remove?: () => Promise<void>;
 }) {
   const id = useId();
   const clock = useClock();
@@ -299,7 +311,7 @@ function ClassForm({
 
       <fieldset className="grid gap-1.5">
         <legend className={label}>Days</legend>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 max-rail:grid max-rail:grid-cols-7 max-rail:gap-1">
           {WEEKDAYS.map((d) => (
             <button
               key={d}
@@ -307,7 +319,7 @@ function ClassForm({
               aria-pressed={days.includes(d)}
               aria-label={DAY_NAME[d]}
               onClick={() => toggle(d)}
-              className="min-w-11 rounded-md border border-rule px-2.5 py-1.5 text-ink hover:bg-hover active:bg-press aria-pressed:border-ink aria-pressed:bg-hover aria-pressed:font-medium pointer-coarse:min-h-11"
+              className="min-w-11 rounded-md border border-rule px-2.5 py-1.5 text-ink hover:bg-hover active:bg-press aria-pressed:border-ink aria-pressed:bg-hover aria-pressed:font-medium max-rail:min-w-0 max-rail:px-0 pointer-coarse:min-h-11"
             >
               {DAY_NAME[d].slice(0, 3)}
             </button>
@@ -350,6 +362,11 @@ function ClassForm({
         <button type="button" onClick={cancel} className="rounded-md px-3 py-1.5 font-medium text-ink-2 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11">
           Cancel
         </button>
+        {remove && (
+          <span className="ml-auto rail:hidden">
+            <ConfirmDelete compact label={`Remove ${initial?.name}`} prompt="Remove this class from every week?" onConfirm={() => void remove()} />
+          </span>
+        )}
       </div>
     </form>
   );
