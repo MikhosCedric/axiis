@@ -18,6 +18,7 @@ import { formatDayIn } from "@/features/today/format";
 import type { ActionResult } from "@/features/today/commands";
 import { formatMinutes } from "@/lib/clock";
 import { reach } from "@/lib/reach";
+import { TimetableWeek } from "./timetable-week";
 import { BREAKS_MAX, CLASSES_MAX, CLASS_NAME_MAX, ROOM_MAX, TIMETABLE_PATH, type Break, type ClassInput, type ClassView, type Term, type TimetableView } from "./model";
 
 export type TimetableActions = {
@@ -87,14 +88,16 @@ export function TimetableScreen({
         <p className="page-summary">{summary}</p>
       </PageHeader>
       {/* Under the header, as on Due and Countdowns, so a failed save is read where the page starts and not past the last form. */}
-      <p role="status" className="mt-4 min-h-5 text-[13px] font-medium text-ink">
+      <p role="status" className="mt-4 min-h-5 text-[13px] font-medium text-ink empty:mt-0 empty:min-h-0">
         {error}
       </p>
 
-      <TermSection view={view} suggested={suggested} busy={busy} save={(term) => run(() => actions.saveTerm(term))} />
+      {/* Once there is a timetable it comes first; the term, set once and seldom changed, moves to the end. */}
+      {!view && <TermSection view={null} suggested={suggested} busy={busy} save={(term) => run(() => actions.saveTerm(term))} />}
 
       {view && (
         <>
+          <TimetableWeek view={view} areas={areas} today={today} />
           <ClassesSection
             view={view}
             areas={areas}
@@ -106,6 +109,7 @@ export function TimetableScreen({
             remove={(id) => run(() => actions.removeClass(id))}
           />
           <BreaksSection view={view} today={today} busy={busy} save={(breaks) => run(() => actions.saveBreaks(breaks))} />
+          <TermSection view={view} suggested={suggested} busy={busy} save={(term) => run(() => actions.saveTerm(term))} />
         </>
       )}
     </div>
@@ -133,7 +137,7 @@ function TermSection({ view, suggested, busy, save }: { view: TimetableView | nu
   }
 
   return (
-    <section aria-labelledby={`${id}-h`} className="mt-2">
+    <section aria-labelledby={`${id}-h`} className={view ? "mt-10" : "mt-2"}>
       <Heading id={`${id}-h`}>Term</Heading>
       <p className="mt-1.5 max-w-[60ch] text-ink-2">
         {view ? "Classes start on the first matching day and stop after the last day." : "The first and last day of classes. You can change them later and every class follows."}
@@ -206,9 +210,10 @@ function ClassesSection({
                     <Link href={`${TIMETABLE_PATH}/${c.id}`} className="block max-w-full rounded hover:underline">
                       <AreaLabel name={c.name} color={areaOf(c.areaId)?.color ?? null} className="flex max-w-full text-[15px] text-ink" />
                     </Link>
-                    <p className="text-[13px] break-words text-ink-2">
-                      {describe(c, clock)}
-                      {c.room && ` · ${c.room}`}
+                    {/* The room keeps to one line of its own when it does not fit: "Hall 3", never "Hall" and then "3". */}
+                    <p className="flex flex-wrap gap-x-2.5 text-[13px] text-ink-2">
+                      <span>{describe(c, clock)}</span>
+                      {c.room && <span className="min-w-0 break-words">{c.room}</span>}
                     </p>
                   </div>
                   <button type="button" aria-label={`Edit ${c.name}`} onClick={() => setEditing(c)} className="rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:min-h-11">
@@ -418,15 +423,6 @@ function BreaksSection({ view, today, busy, save }: { view: TimetableView; today
       <p role="status" className="mt-1.5 min-h-5 text-[13px] text-ink-2">
         {problem}
       </p>
-      {view.classes.length > 0 && (
-        <p className="mt-4 text-ink-2">
-          See it in the{" "}
-          <Link href="/week" className="font-medium text-ink underline decoration-rule underline-offset-3 hover:decoration-ink">
-            Week
-          </Link>
-          .
-        </p>
-      )}
     </section>
   );
 }

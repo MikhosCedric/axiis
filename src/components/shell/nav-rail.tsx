@@ -253,7 +253,7 @@ function Rail({
       className="group/rail sticky top-0 flex h-dvh flex-col border-r border-rule-soft bg-paper-2 pt-5 pb-3 max-rail:hidden"
     >
       {/* The panel scrolls between its head and the account row, which both stay put. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
+      <div className="rail-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto px-4 pb-4 group-data-[min]/rail:px-2.5">
       <div className="flex items-center justify-between group-data-[min]/rail:flex-col group-data-[min]/rail:gap-3">
         <Wordmark />
         <button

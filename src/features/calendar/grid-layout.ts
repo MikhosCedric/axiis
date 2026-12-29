@@ -107,8 +107,11 @@ export function segmentOn(item: ShownItem, date: LocalDate, timeZone: string): S
   return { start: Math.max(0, start), end: Math.min(DAY_MINUTES, end), before: start < 0, after: end > DAY_MINUTES };
 }
 
-export type Block = Segment & {
-  item: ShownItem;
+/** What packing needs to know of the thing it places: a title and an id settle the order of things that start together. */
+type Packed = Pick<ShownItem, "title"> & { id: string };
+
+export type Block<I extends Packed = ShownItem> = Segment & {
+  item: I;
   top: number;
   height: number;
   /** Its column among the items it overlaps, from 0, and how many columns that group has. */
@@ -125,7 +128,7 @@ export type DayColumn = {
   blocks: Block[];
 };
 
-type Placed = Segment & { item: ShownItem; until: number; column: number };
+type Placed<I> = Segment & { item: I; until: number; column: number };
 
 const drawn = (item: ShownItem) => item.type !== "note" && item.status !== "dropped";
 
@@ -134,12 +137,12 @@ const drawn = (item: ShownItem) => item.type !== "note" && item.status !== "drop
  * times: one that ends when the next starts does not overlap it, however short it is drawn) form a group that shares the column width; each takes the first
  * column free at its start, and widens over the columns to its right that nothing in its way uses.
  */
-export function packDay(segments: (Segment & { item: ShownItem })[], scale: Scale = FULL_DAY): Block[] {
+export function packDay<I extends Packed>(segments: readonly (Segment & { item: I })[], scale: Scale = FULL_DAY): Block<I>[] {
   const sorted = [...segments].sort(
     (a, b) => a.start - b.start || b.end - a.end || a.item.title.localeCompare(b.item.title) || a.item.id.localeCompare(b.item.id),
   );
-  const blocks: Block[] = [];
-  let group: Placed[] = [];
+  const blocks: Block<I>[] = [];
+  let group: Placed<I>[] = [];
   let groupEnd = -1;
 
   const flush = () => {
