@@ -19,6 +19,7 @@ if (!secret) throw new Error("Set E2E_FAKE_SESSION_SECRET to the running browser
 const FPS = 30;
 const NOW = "2027-02-10T10:40";
 const TYPED = "chemistry revision friday 4pm to 5:30pm";
+const NOTED = "Ask about fermentation";
 const tall = cut === "tall";
 const id = (n) => `e2e00000-0000-4000-8000-${String(700 + n).padStart(12, "0")}`;
 const cookies = { "axiis-e2e-session": secret, "axiis-e2e-account": "showcase", "axiis-e2e-at": NOW, tour: "done", clock: "12", "color-hint": "off" };
@@ -81,12 +82,59 @@ async function stills() {
   await due.waitForTimeout(1200);
   await due.context().close();
   await still("week2", "/week");
+
+  // A checklist, ticked line by line; a note, with one more question typed at its foot; a goal, one step nearer.
+  const list = await open(`/lists?item=${id(50)}`);
+  await snap(list, "list0");
+  for (const [n, line] of ["Field notebook", "Sunscreen"].entries()) {
+    await list.getByRole("checkbox", { name: line }).focus();
+    await list.keyboard.press("Space");
+    await list.evaluate(() => document.activeElement?.blur());
+    await list.waitForTimeout(900);
+    await snap(list, `list${n + 1}`);
+  }
+  await list.context().close();
+
+  const note = await open(`/notes/${id(60)}`);
+  const asked = note.getByRole("textbox", { name: "Cell respiration" }).getByText("What happens without oxygen?", { exact: true });
+  // A press past the last word puts the caret at its end, on a phone too, where End does not.
+  await asked.click({ position: { x: (await asked.boundingBox()).width - 3, y: 12 } });
+  await note.waitForTimeout(300);
+  await note.keyboard.press("Enter");
+  await note.waitForTimeout(200);
+  await snap(note, "note0");
+  for (let i = 1; i <= NOTED.length; i++) {
+    await note.keyboard.type(NOTED[i - 1]);
+    await note.waitForTimeout(40);
+    await snap(note, `note${i}`);
+  }
+  await note.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+  await snap(note, "saved");
+  await note.context().close();
+
+  if (!tall) {
+    const goals = await open("/goals");
+    await goals.getByRole("link", { name: /^Finish the term/ }).click();
+    await goals.getByRole("checkbox", { name: /Problem set 5/ }).waitFor({ state: "attached" });
+    await goals.mouse.move(2, 2);
+    await goals.waitForTimeout(900);
+    await snap(goals, "goal0");
+    await goals.getByRole("checkbox", { name: /Problem set 5/ }).focus();
+    await goals.keyboard.press("Space");
+    await goals.evaluate(() => document.activeElement?.blur());
+    await goals.waitForTimeout(1200);
+    await snap(goals, "goal1");
+    await goals.context().close();
+  }
+  await still("countdowns", "/countdowns");
   await reset();
   return shots;
 }
 
 /** A scene: when it runs, its words, and its pictures with the second each arrives. `view` is where the camera goes: [scale, x, y], x and y the share of the picture it centres on. */
 const typing = Array.from({ length: TYPED.length + 1 }, (_, i) => ({ still: `type${i}`, at: 0.5 + i * 0.062 }));
+const noting = Array.from({ length: NOTED.length + 1 }, (_, i) => ({ still: `note${i}`, at: 0.8 + i * 0.07 })).concat({ still: "saved", at: 2.9, quiet: true });
+const ticking = [{ still: "list0", at: 0 }, { still: "list1", at: 1 }, { still: "list2", at: 1.8 }];
 const SCENES = tall
   ? [
       { for: 2.6, title: true },
@@ -94,6 +142,9 @@ const SCENES = tall
       { for: 3, words: "It lands where you meant.", pictures: [{ still: "week0", at: 0 }, { still: "week1", at: 0.8 }], view: [[1, 0.5, 0.5], [1, 0.5, 0.5]] },
       { for: 2.8, words: "Your classes, every week.", pictures: [{ still: "timetable", at: 0 }], view: [[1, 0.5, 0.3], [1, 0.5, 0.3]] },
       { for: 2.8, words: "What is due, in order.", pictures: [{ still: "due", at: 0 }], view: [[1, 0.5, 0.4], [1, 0.5, 0.4]] },
+      { for: 3.4, words: "Tick it off as you pack.", pictures: ticking, view: [[1, 0.5, 0.5], [1, 0.5, 0.5]] },
+      { for: 3.6, words: "Keep notes with the work.", pictures: noting, view: [[1, 0.5, 0.5], [1, 0.5, 0.5]] },
+      { for: 2.6, words: "Count down to the big days.", pictures: [{ still: "countdowns", at: 0 }], view: [[1, 0.5, 0.2], [1, 0.5, 0.2]] },
       { for: 2.6, words: "Easy on the eyes at night.", pictures: [{ still: "day", at: 0 }, { still: "night", at: 0.9 }], view: [[1, 0.5, 0.5], [1, 0.5, 0.5]] },
       { for: 3, end: true },
     ]
@@ -104,6 +155,10 @@ const SCENES = tall
       { for: 3.8, words: "Enter your classes once.", pictures: [{ still: "timetable", at: 0 }], view: [[1, 0.5, 0.5], [1.35, 0.58, 0.3]] },
       { for: 4.4, words: "Say how long the essay needs.", pictures: [{ still: "plan0", at: 0 }, { still: "plan1", at: 1 }], view: [[1, 0.5, 0.5], [1.45, 1, 1]] },
       { for: 3.8, words: "Axiis finds the free time.", pictures: [{ still: "week1", at: 0 }, { still: "week2", at: 1 }], view: [[1, 0.5, 0.5], [1.2, 0.7, 0.8]] },
+      { for: 3.8, words: "Tick it off as you pack.", pictures: ticking, view: [[1, 0.5, 0.5], [1.5, 1, 0]] },
+      { for: 4, words: "Keep notes with the work.", pictures: noting, view: [[1, 0.5, 0.5], [1.4, 0.4, 0.4]] },
+      { for: 3.4, words: "See how far a goal has come.", pictures: [{ still: "goal0", at: 0 }, { still: "goal1", at: 1.1 }], view: [[1, 0.5, 0.5], [1.4, 0.55, 0.25]] },
+      { for: 3, words: "Count down to the big days.", pictures: [{ still: "countdowns", at: 0 }], view: [[1, 0.5, 0.5], [1.4, 0.55, 0.1]] },
       { for: 3, words: "Step back to the month.", pictures: [{ still: "month", at: 0 }], view: [[1.12, 0.6, 0.5], [1, 0.5, 0.5]] },
       { for: 3.2, words: "Easy on the eyes at night.", pictures: [{ still: "day", at: 0 }, { still: "night", at: 0.9 }], view: [[1, 0.5, 0.5], [1.06, 0.5, 0.5]] },
       { for: 3.6, end: true },

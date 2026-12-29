@@ -42,7 +42,8 @@ const SETS = {
     { name: "5-timetable", path: "/timetable" },
     { name: "6-month", path: "/month" },
     { name: "7-notes", path: `/notes/${id(60)}` },
-    { name: "8-night", path: "/today", dark: true },
+    { name: "8-lists", path: `/lists?item=${id(50)}` },
+    { name: "9-night", path: "/today", dark: true },
   ],
   readme: [
     { name: "day", path: "/today" },
