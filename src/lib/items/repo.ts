@@ -170,7 +170,7 @@ export interface ItemsRepo {
   purgeDeleted(): Promise<void>;
 
   /**
-   * Every tag, with how many open live items carry it. Unordered. Two reads:
+   * Every tag, with how many open live tasks and checklists carry it. Unordered. Two reads:
    * the tags, and one count per tag from `tag_open_counts` (migration 0008),
    * so its size follows the number of tags, not of tagged items. Limits and
    * name rules live in the tag commands.

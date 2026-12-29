@@ -107,7 +107,7 @@ All of `0001` to `0021` are applied (0016 on 2026-12-01, 0017 to 0021 on 2026-12
 - `0014_write_rate_counters` (2026-11-30): per-account counters, see Known gaps and risks
 - `0015_open_counts_by_area` (2026-11-30): `open_counts_by_area()` for the side panel's counts
 
-**Applied 2026-12-29** (owner approved): `0028_area_counts_skip_events`, the side panel's area counts leave out events; order with a deploy does not matter.
+**Applied 2026-12-29** (owner approved): `0028_area_counts_skip_events` and `0029_tag_counts_skip_events`, the area and tag counts hold tasks and checklists only; order with a deploy does not matter.
 
 **Applied 2026-12-28** (owner approved): `0027_starting_area_colors`, a coloured start for new accounts' areas; order with a deploy does not matter.
 
@@ -177,6 +177,7 @@ See the open PRs (`gh pr list`). Merged 2026-11-30: #195 help refresh, #196 spee
 - Deploy (Vercel), domain, Google OAuth client, production Supabase redirect URLs.
 
 ## Log
+- 2026-12-29 (tag counts, branch `fix/tag-counts-skip-events`): a tag's open count holds tasks and checklists only, as the area counts do since 0028. Migration `0029_tag_counts_skip_events` adds one line to `tag_open_counts()`, which also counted notes. A tag's own page counted its rows itself (`taggedSummary`), so it would have disagreed with the Tags list; it now shares the rule and names the rest apart ("2 open, 1 done, 3 events, 1 note.").
 - 2026-12-29 (area counts, branch `fix/area-counts-skip-events`): the numbers beside the areas in the side panel hold tasks and checklists only, like every other count since `fix/events-happen`. Two places counted events: `open_counts_by_area()` for stored items (migration `0028_area_counts_skip_events`, one line) and `loadRailCounts` for the days of a repeating event, which have no row, so a class was counted there and the migration alone would have missed it. The row-reading fallback agrees. Tag counts (`tag_open_counts()`) still include events.
 - 2026-12-29 (pictures and film, branch `docs/showcase-pictures`): the README opens with what Axiis is, with three pictures in `docs/images`. `scripts/promo.mjs` films the real app with the student account, `wide` (34 s, for the Store and the web) and `tall` (21 s, for a phone feed), silent, into the ignored `out/video`. `scripts/showcase.mjs store` takes eight Store pictures. `docs/store-release.md` no longer says sign-in mail reaches only the team.
 - 2026-12-29 (front page, branch `feat/front-page-term`): the front page sold a day and hid the term. A new part, "Room to study, found for you", draws a school week and spreads study hours before an exam with the app's own `planSessions` (`src/features/landing/term-model.ts`). "Before you start" answers six questions with the limits said plainly (not in the App Store, one-way calendar feed, not end-to-end encrypted). The list of what ships lost what the page already shows (24 lines to 16), and the running day spans the column. The sign-in page, its button and the share image drop the dashed line marks the app stopped using; `Glyph` has one form now, the ring.

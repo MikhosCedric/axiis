@@ -246,9 +246,10 @@ describe("reading tags", () => {
     expect(reads).toBe(1);
   });
 
-  it("lists every tag by name with its open count", async () => {
+  it("lists every tag by name with its open count, a note left out of it", async () => {
     const w = world();
     w.tag(w.task.id, "home", "Deep");
+    w.tag(w.series.id, "deep");
     w.tag(w.note.id, "deep");
     w.task.status = "done";
     expect(await loadTagIndex(w.repo)).toEqual([

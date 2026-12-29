@@ -1,6 +1,6 @@
 import { type QuickItem } from "@/features/actions/model";
 import type { AreaColor } from "@/domain/area-color";
-import type { ItemId, ItemType } from "@/domain/item";
+import { happens, type ItemId, type ItemType } from "@/domain/item";
 import { byName, parseTagName, sameTag, type TagName, type TagSummary } from "@/domain/tag";
 import { rank } from "@/features/palette/rank";
 
@@ -73,12 +73,28 @@ export function tagLine(tags: readonly string[], max = 3): { shown: string; spok
   return { shown, spoken: `tagged ${spoken}` };
 }
 
-/** The line under a tag page's heading. */
-export function taggedSummary(rows: readonly { done: boolean }[]): string {
+/** Tasks and checklists: what can be left to do. An event happens and a note is kept, so neither is open or done. */
+const isWork = (row: { type: ItemType }): boolean => row.type !== "note" && !happens(row);
+
+/** How many of a tag's rows are left to do, as `tag_open_counts` counts them for the list of tags. */
+export function openOf(rows: readonly { type: ItemType; done: boolean }[]): number {
+  return rows.filter((r) => isWork(r) && !r.done).length;
+}
+
+/** The line under a tag page's heading: what is open and done, then its events and notes. */
+export function taggedSummary(rows: readonly { type: ItemType; done: boolean }[]): string {
   if (rows.length === 0) return "Nothing carries this tag right now.";
-  const done = rows.filter((r) => r.done).length;
-  const open = rows.length - done;
-  return done === 0 ? `${open} open.` : `${open === 0 ? "None" : open} open, ${done} done.`;
+  const work = rows.filter(isWork).length;
+  const open = openOf(rows);
+  const events = rows.filter(happens).length;
+  const notes = rows.length - work - events;
+  const parts = [
+    work > 0 && openCount(open),
+    work > open && `${work - open} done`,
+    events > 0 && `${events} ${events === 1 ? "event" : "events"}`,
+    notes > 0 && `${notes} ${notes === 1 ? "note" : "notes"}`,
+  ];
+  return `${parts.filter(Boolean).join(", ")}.`;
 }
 
 /**
@@ -110,7 +126,7 @@ export function mergePrompt(source: string, target: string, count: number): stri
   return `${items} #${source} is then gone. This cannot be undone.`;
 }
 
-/** Says how many open items carry a tag. */
+/** Says how many open tasks and checklists carry a tag. */
 export function openCount(n: number): string {
   return n === 0 ? "None open" : `${n} open`;
 }
