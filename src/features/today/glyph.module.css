@@ -1,121 +1,3 @@
-/* The line form: the brand's own drawing of an item, for the landing page and the sign-in stage. */
-.line {
-  position: relative;
-  display: block;
-  width: 44px;
-  height: 16px;
-  flex: none;
-  color: var(--ink);
-}
-
-.beam {
-  position: absolute;
-  left: 6px;
-  right: 0;
-  top: 5px;
-  height: 7px;
-  border: 1.5px solid currentColor;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-.head {
-  position: absolute;
-  left: 0;
-  top: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.line.planned .beam {
-  border: 0;
-  height: 6px;
-  top: 5.5px;
-  border-radius: 0;
-  background: repeating-linear-gradient(to right, currentColor 0 7px, transparent 7px 11px);
-}
-
-.line.live {
-  color: var(--accent);
-}
-
-.line.live .beam {
-  background: currentColor;
-  height: 9px;
-  top: 4px;
-}
-
-.line.done {
-  color: var(--ink-3);
-}
-
-.line.done .head {
-  background: var(--paper);
-  border: 1.5px solid currentColor;
-}
-
-.line.checklist .head {
-  border-radius: 2px;
-}
-
-.line.event .head {
-  display: none;
-}
-
-.line.event::before,
-.line.event::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 1.5px;
-  height: 16px;
-  background: currentColor;
-}
-
-.line.event::before {
-  left: 6px;
-}
-
-.line.event::after {
-  right: 0;
-}
-
-.sweep {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  transform: scaleX(0);
-  transform-origin: left;
-  opacity: 0;
-}
-
-.line.justDone .sweep {
-  animation: sweep 0.56s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes sweep {
-  0% {
-    transform: scaleX(0);
-    opacity: 1;
-  }
-  65% {
-    transform: scaleX(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleX(1);
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .line.justDone .sweep {
-    animation: none;
-  }
-}
-
 /*
  * The app's mark: a ring (a rounded square for a checklist) that fills with Ink and a check once done, as a to-do list
  * draws one. An event that ticks nothing is a short bar, as a calendar draws one. Verdigris while it is happening.
@@ -146,14 +28,9 @@ input[type="checkbox"] + .ring {
   }
 }
 
-.ring .beam {
-  display: none;
-}
-
-.ring .head {
+.head {
+  position: absolute;
   inset: 0;
-  width: auto;
-  height: auto;
   border: 1.5px solid currentColor;
   border-radius: 50%;
   background: transparent;

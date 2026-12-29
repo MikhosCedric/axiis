@@ -23,21 +23,14 @@ test("the landing page lists shipped features as shipped, and nothing as coming"
     /Repeating tasks/,
     /Inbox/,
     /Checklists/,
-    /Tags with a page/,
     /command palette/,
     /Due dates/,
-    /plain English/,
     /earlier days/,
     /compact density/,
-    /G then a letter/,
-    /Day, Week, Month and Year, each one click away/,
-    /Focus and Next up/,
     /12-hour or 24-hour/,
-    /Installs from the browser/,
-    /14 days/,
     /colours for areas and tags/,
     /Goals/,
-    /timetable/,
+    /Countdowns/,
   ]) {
     await expect(today.filter({ hasText: shipped })).toHaveCount(1);
   }
@@ -57,6 +50,29 @@ for (const path of ["/today", "/day/2026-10-08", "/week", "/inbox", "/settings",
     await expect(page.getByRole("heading", { name: "Sign in to Axiis" })).toBeVisible();
   });
 }
+
+test("the study demo spreads the hours asked for before the exam, from the keyboard too", async ({ page }) => {
+  await page.goto("/");
+  const term = page.getByRole("region", { name: "Room to study, found for you" });
+  await expect(term.getByRole("status")).toHaveText(/^4 sessions of an hour before Friday: Mon /);
+  await term.getByRole("radio", { name: "6 hours" }).check();
+  await expect(term.getByRole("status")).toHaveText(/^6 sessions/);
+  await expect(term.getByText("Study", { exact: true })).toHaveCount(6);
+  await term.getByRole("radio", { name: "Afternoons" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(term.getByRole("radio", { name: "Evenings" })).toBeChecked();
+  await expect(term.getByRole("status")).toHaveText(/Mon (17:00|5:00\sPM)/);
+});
+
+test("the questions open in place and say the limits plainly", async ({ page }) => {
+  await page.goto("/");
+  const ask = page.getByRole("region", { name: "Before you start" });
+  await expect(ask.getByText("It is not in the App Store.", { exact: false })).toBeHidden();
+  await ask.getByText("Does it work on an iPhone?").click();
+  await expect(ask.getByText("It is not in the App Store.", { exact: false })).toBeVisible();
+  await ask.getByText("Can I take my data and leave?").click();
+  await expect(ask.getByText(/waits 14 days/)).toBeVisible();
+});
 
 test("the export route answers a stranger with a redirect, not data", async ({ request }) => {
   const response = await request.get("/settings/export", { maxRedirects: 0 });

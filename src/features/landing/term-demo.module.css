@@ -1,0 +1,158 @@
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  margin-bottom: 18px;
+}
+
+.choice {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.choice legend {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.choice > div {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--press);
+}
+
+.choice label {
+  position: relative;
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  outline: none;
+  cursor: pointer;
+}
+
+.choice label > span {
+  display: grid;
+  place-items: center;
+  min-height: 32px;
+  padding-inline: 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-2);
+  transition: background-color 160ms ease-out;
+}
+
+.choice label:hover > span {
+  color: var(--ink);
+}
+
+.choice input:checked + span {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 1px 2px light-dark(rgb(28 27 34 / 0.16), rgb(0 0 0 / 0.5));
+}
+
+.choice input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .choice label > span {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 479px) {
+  .controls,
+  .choice {
+    width: 100%;
+  }
+
+  .choice label {
+    flex: 1;
+  }
+
+  .choice label > span {
+    padding-inline: 4px;
+  }
+
+  .week {
+    --gut: 44px;
+  }
+}
+
+.lesson,
+.session {
+  position: absolute;
+  inset-inline: 2px 3px;
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 15px;
+  color: var(--ink);
+}
+
+.lesson {
+  background: light-dark(color-mix(in srgb, var(--tint) 20%, var(--sheet)), color-mix(in srgb, var(--tint) 34%, var(--sheet)));
+}
+
+.lesson b,
+.session b {
+  font-weight: 600;
+}
+
+.lesson .time {
+  display: block;
+}
+
+.time {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The exam and the study for it are the same colour at full strength, so the eye joins them across the week. */
+.exam,
+.session {
+  background: var(--tint);
+  color: var(--paper);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .session {
+    animation: settle 420ms cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i) * 60ms) backwards;
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+
+@media (max-width: 639px) {
+  .lesson,
+  .session {
+    inset-inline: 1px 1px;
+    padding: 3px;
+    font-size: 10.5px;
+    line-height: 13px;
+    letter-spacing: -0.015em;
+  }
+
+  .time {
+    display: none !important;
+  }
+}

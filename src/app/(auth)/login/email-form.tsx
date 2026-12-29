@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState, useSyncExternalStore } from "react";
-import { ActionBeam, primaryAction } from "@/components/public/site-chrome";
+import { primaryAction } from "@/components/public/site-chrome";
 import { signInWithCode, signInWithEmail, type CodeSignInState, type EmailSignInState } from "./actions";
 import styles from "./login.module.css";
 import { TurnstileWidget } from "./turnstile-widget";
@@ -99,7 +99,6 @@ function EmailFormAttempt({ next, captcha, onRestart }: { next: string; captcha:
       )}
       <button type="submit" disabled={pending} className={`${primaryAction} w-full disabled:opacity-60`}>
         {pending ? "Sending link" : "Email me a sign-in link"}
-        <ActionBeam />
       </button>
       {installed && (
         <button type="button" onClick={() => setHasCode(true)} className="text-accent underline underline-offset-4">
@@ -143,7 +142,6 @@ function CodeForm({ next }: { next: string }) {
       )}
       <button type="submit" disabled={pending} className={`${primaryAction} w-full disabled:opacity-60`}>
         {pending ? "Signing in" : "Sign in"}
-        <ActionBeam />
       </button>
     </form>
   );

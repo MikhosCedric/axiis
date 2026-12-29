@@ -75,7 +75,6 @@
 }
 
 .score {
-  max-width: 64rem;
   --gut: 56px;
   --hour: 52px;
   --win: 340px;

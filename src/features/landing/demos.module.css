@@ -494,6 +494,11 @@
 
 /* Under a 36rem column the cells draw dots, as the Month does on a phone. */
 @container (width < 36rem) {
+  /* A day cell is too narrow for "1 Dec": the title above names the month. */
+  .dayMonth {
+    display: none;
+  }
+
   .day {
     height: 56px;
     align-items: center;

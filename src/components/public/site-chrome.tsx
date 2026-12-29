@@ -14,11 +14,6 @@ export const drawnLink = styles.drawn;
 /** The public column: between the gutters (`--gutter`), up to `--content-max`, centred. */
 export const siteWrap = styles.wrap;
 
-/** The beam inside the primary action: dashed at rest, solid under the pointer, as a planned item turns live. */
-export function ActionBeam() {
-  return <span className={styles.actionBeam} aria-hidden="true" />;
-}
-
 /** The arrow after a quiet in-page link, pointing down the page to where it goes. */
 export function DownArrow() {
   return (

@@ -10,7 +10,7 @@ import styles from "./stage.module.css";
 
 /**
  * What sits beside the sign-in sheet on a wide window: a sheet of the days as the app draws them (hours down the
- * page, days as columns, soft blocks in their area's colour, the line for now), with loose pieces floating around
+ * page, days as columns, soft blocks in their area's colour, the line for now), with chips floating around
  * it. It is decoration only (`aria-hidden`, no focusable parts) and carries sample lines, nothing from anyone's
  * account. Its motion is CSS; the shared public script parts the layers from the pointer (`data-parallax`) and
  * pauses the loops while the stage is out of view (`data-loop`).
@@ -47,44 +47,9 @@ const DAYS: { head: string; today?: true; anyTime?: { title: string; area: AreaC
   },
 ];
 
-/** Loose fragments behind the sheet, far (0) to near (2): how far each layer parts from the pointer, and how plainly it is drawn. */
-const DRIFT: { reach: number; pieces: { form: "staff" | "ledger" | "barline" | "head" | "final"; x: string; y: string; w?: string }[] }[] = [
-  {
-    reach: 8,
-    pieces: [
-      { form: "staff", x: "2%", y: "70%", w: "9rem" },
-      { form: "barline", x: "94%", y: "30%" },
-      { form: "head", x: "46%", y: "5%" },
-    ],
-  },
-  {
-    reach: 16,
-    pieces: [
-      { form: "ledger", x: "90%", y: "62%" },
-      { form: "staff", x: "78%", y: "8%", w: "7rem" },
-      { form: "final", x: "6%", y: "34%" },
-    ],
-  },
-  {
-    reach: 26,
-    pieces: [
-      { form: "head", x: "12%", y: "88%" },
-      { form: "head", x: "88%", y: "90%" },
-    ],
-  },
-];
-
 export function SignInStage({ clock }: { clock: Clock }) {
   return (
     <div className={styles.stage} aria-hidden="true" data-loop="">
-      {DRIFT.map((depth, d) => (
-        <div key={d} className={styles.drift} data-parallax={depth.reach} style={vars({ "--d": d })}>
-          {depth.pieces.map((p, i) => (
-            <span key={i} className={`${styles.piece} ${styles[p.form]}`} style={vars({ "--x": p.x, "--y": p.y, "--w": p.w ?? "0px", "--o": d * 3 + i })} />
-          ))}
-        </div>
-      ))}
-
       <div className={styles.layer} data-parallax="7">
         <div className={styles.sheet}>
           <TimeGrid
@@ -121,25 +86,25 @@ export function SignInStage({ clock }: { clock: Clock }) {
       <Floater className={styles.next} reach={22} order={1} bob={9}>
         <span className={styles.nextTitle}>Next up</span>
         <span className={styles.row}>
-          <Glyph line type="task" state="live" className={styles.chipGlyph} />
+          <Glyph type="task" state="live" />
           <span>Review pull requests</span>
         </span>
         <span className={styles.row}>
-          <Glyph line type="event" state="planned" className={styles.chipGlyph} />
+          <Glyph type="event" state="planned" />
           <span>Quick check-in</span>
         </span>
       </Floater>
 
       <Floater className={styles.done} reach={30} order={2} bob={6}>
         <span className={styles.row}>
-          <Glyph line type="task" state="done" className={styles.chipGlyph} />
+          <Glyph type="task" state="done" />
           <span>Pay the electricity bill</span>
         </span>
       </Floater>
 
       <Floater className={styles.plan} reach={18} order={3} bob={8}>
         <span className={styles.row}>
-          <Glyph line type="task" state="planned" className={styles.chipGlyph} />
+          <Glyph type="task" state="planned" />
           <span>Book flights to Lisbon</span>
         </span>
       </Floater>
@@ -159,25 +124,6 @@ function Floater({ className, reach, order, bob, children }: { className: string
           <span className={styles.chip}>{children}</span>
         </span>
       </span>
-    </div>
-  );
-}
-
-/** One staff and three beams in a strip, for a window too narrow for the stage. */
-export function SignInStrip() {
-  return (
-    <div className={styles.strip} aria-hidden="true">
-      <span className={styles.stripLines} />
-      <span className={styles.stripBeam} style={vars({ "--x": "6%", "--w": "26%", "--i": 0 })}>
-        <Glyph line type="task" state="done" className={styles.glyph} />
-      </span>
-      <span className={styles.stripBeam} style={vars({ "--x": "38%", "--w": "30%", "--i": 1 })}>
-        <Glyph line type="task" state="live" className={styles.glyph} />
-      </span>
-      <span className={styles.stripBeam} style={vars({ "--x": "72%", "--w": "20%", "--i": 2 })}>
-        <Glyph line type="task" state="planned" className={styles.glyph} />
-      </span>
-      <span className={styles.stripNow} />
     </div>
   );
 }
