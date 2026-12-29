@@ -15,7 +15,10 @@ const CHORDS = {
   Em: [28, 55, 59, 62, 64, 67],
   A: [33, 57, 59, 62, 64, 69],
 };
-const PATHS = { 7: ["D", "G", "D", "Em", "G", "A", "D"], 9: ["D", "G", "D", "Bm", "G", "D", "Em", "A", "D"] };
+const PATHS = {
+  10: ["D", "G", "D", "Bm", "G", "D", "Em", "G", "A", "D"],
+  13: ["D", "G", "D", "Bm", "G", "D", "Bm", "G", "Em", "D", "G", "A", "D"],
+};
 /** Which of the chord's notes the mallet plays on each beat; null rests. Eight beats, then again. */
 const PATTERN = [1, 3, 5, null, 4, 2, 3, null];
 
@@ -93,8 +96,8 @@ export function soundtrack(scenes) {
     }
 
     const pictures = scene.pictures ?? [];
-    if (pictures.length > 3) pictures.slice(1).forEach((p, k) => tap(starts[i] + p.at, 0.07 + 0.02 * noise(), -0.1 + 0.2 * noise() * (k % 2)));
-    else if (pictures.length > 1) [74, 81].forEach((note, k) => mallet(starts[i] + pictures[1].at + 0.12 + k * 0.13, note, 0.12, 0.1 + k * 0.2));
+    if (pictures.length > 3) pictures.slice(1).filter((p) => !p.quiet).forEach((p, k) => tap(starts[i] + p.at, 0.07 + 0.02 * noise(), -0.1 + 0.2 * noise() * (k % 2)));
+    else pictures.slice(1).forEach((p) => [74, 81].forEach((note, k) => mallet(starts[i] + p.at + 0.12 + k * 0.13, note, 0.12, 0.1 + k * 0.2)));
   });
 
   const room = [reverb(send, [1557, 1617, 1491, 1422, 1277, 1356]), reverb(send, [1580, 1640, 1514, 1445, 1300, 1379])];
