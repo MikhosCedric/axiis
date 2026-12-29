@@ -131,6 +131,8 @@ function DueRowView({
   const hooks = { onOpen: onSelect, onToggleDone, inlineRename: "due", doneBox: true, swipe: true };
   // The quietest ink is too faint to read on the accent wash of a selected row.
   const quiet = selected ? "text-ink-2" : "text-ink-3";
+  // A phone row keeps to the day, so its facts stay on one line; the time is a tap away.
+  const [plannedDay, plannedTime] = row.when ? shortPlanned(`Planned ${row.when}`).split(", ") : [];
   if (patch?.hidden) return null;
   return (
     <li
@@ -161,7 +163,10 @@ function DueRowView({
           {row.when && (
             <span className="tabular">
               <span className="sr-only">Planned {row.when}</span>
-              <span aria-hidden="true">Planned {shortPlanned(`Planned ${row.when}`)}</span>
+              <span aria-hidden="true">
+                Planned {plannedDay}
+                {plannedTime && <span className="max-rail:hidden">, {plannedTime}</span>}
+              </span>
             </span>
           )}
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}

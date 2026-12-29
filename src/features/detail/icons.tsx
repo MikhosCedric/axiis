@@ -33,6 +33,21 @@ export const DotsIcon = () => (
   </svg>
 );
 
+/** Going to the page of what a chip names, such as its goal or its class. */
+export const GoIcon = () => (
+  <Icon>
+    <path d="M6 12L12.5 5.5M7 5.5h5.5V11" />
+  </Icon>
+);
+
+/** Planning again: an arrow turning back round. */
+export const AgainIcon = () => (
+  <Icon>
+    <path d="M4 9.5a5.2 5.2 0 1 0 1.6-4" />
+    <path d="M5.2 2.6v3.2h3.2" />
+  </Icon>
+);
+
 /** A line lifted out of its group, for promoting a subtask. */
 export const LiftIcon = () => (
   <Icon>

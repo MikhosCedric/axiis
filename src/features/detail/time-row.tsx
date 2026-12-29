@@ -245,7 +245,8 @@ export function DateRow({
             <CloseIcon />
           </button>
         )}
-        {picks && (
+        {/* In the panel they are a quick start; once there is a date, the field itself changes it. */}
+        {picks && (stacked || saved === null) && (
           <span className={`flex basis-full flex-wrap gap-1.5 ${stacked ? "mt-0.5" : ""}`}>
             {picks.map((p) => (
               <button

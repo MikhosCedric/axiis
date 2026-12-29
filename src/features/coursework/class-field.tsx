@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useOptimistic, useState } from "react";
 import { Swatch } from "@/components/color-picker";
 import { Picker } from "@/components/picker";
+import { GoIcon } from "@/features/detail/icons";
 import type { ActionResult } from "@/features/today/commands";
 import { reach } from "@/lib/reach";
 import { linkToClassAction, setExamAction, unlinkFromClassAction } from "./actions";
@@ -62,15 +63,22 @@ function WorkField({ itemKey, field, actions }: { itemKey: string; field: Extrac
 
   return (
     <>
-      <Picker
-        label="Class"
-        value={value}
-        options={[
-          { value: "", label: "No class", icon: <Swatch color={null} size={10} /> },
-          ...field.choices.map((c) => ({ value: c.id, label: c.name, icon: <Swatch color={c.areaColor} size={10} /> })),
-        ]}
-        onChange={change}
-      />
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <Picker
+          label="Class"
+          value={value}
+          options={[
+            { value: "", label: "No class", icon: <Swatch color={null} size={10} /> },
+            ...field.choices.map((c) => ({ value: c.id, label: c.name, icon: <Swatch color={c.areaColor} size={10} /> })),
+          ]}
+          onChange={change}
+        />
+        {value && (
+          <Link href={classHref(value)} aria-label="Open the class" title="Open the class" className="-ml-1.5 grid size-8 flex-none place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:size-11">
+            <GoIcon />
+          </Link>
+        )}
+      </span>
       {value && field.canExam && (
         <button
           type="button"
@@ -80,11 +88,6 @@ function WorkField({ itemKey, field, actions }: { itemKey: string; field: Extrac
         >
           Exam
         </button>
-      )}
-      {value && (
-        <Link href={classHref(value)} className={quiet}>
-          Open the class
-        </Link>
       )}
       <span role="status" className="text-[13px] text-ink-2 empty:hidden">
         {status}

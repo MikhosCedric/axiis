@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Less on every row on a phone",
+    body: "Due takes two lines instead of four, Inbox and Done have one small button a row, and an item opens on its title. The dots in Month are in your areas' colours, and Year opens on this month with its name in sight. Tags are renamed and merged in Settings, and a class is removed from inside Edit.",
+  },
+  {
+    date: "2026-12-29",
     title: "Search says when and where",
     body: "Search results now show the day and time of each match and its area, so two things with the same name are easy to tell apart. A goal’s page is tidier too.",
   },

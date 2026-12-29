@@ -4,6 +4,7 @@ import Link from "next/link";
 import { startTransition, useOptimistic, useState } from "react";
 import { Swatch } from "@/components/color-picker";
 import { Picker } from "@/components/picker";
+import { GoIcon } from "@/features/detail/icons";
 import type { GoalId } from "@/domain/goal";
 import type { ActionResult } from "@/features/today/commands";
 import { reach } from "@/lib/reach";
@@ -48,20 +49,22 @@ export function GoalField({
 
   return (
     <>
-      <Picker
-        label="Goal"
-        value={value}
-        options={[
-          { value: "", label: "No goal", icon: <Swatch color={null} size={10} /> },
-          ...[...known, ...choices].map((g) => ({ value: g.id, label: g.title, icon: <Swatch color={g.areaColor} size={10} /> })),
-        ]}
-        onChange={change}
-      />
-      {value && (
-        <Link href={goalHref(value)} className="text-[13px] font-medium text-ink-2 underline decoration-rule underline-offset-3 hover:text-ink">
-          Open the goal
-        </Link>
-      )}
+      <span className="inline-flex min-w-0 items-center gap-2">
+        <Picker
+          label="Goal"
+          value={value}
+          options={[
+            { value: "", label: "No goal", icon: <Swatch color={null} size={10} /> },
+            ...[...known, ...choices].map((g) => ({ value: g.id, label: g.title, icon: <Swatch color={g.areaColor} size={10} /> })),
+          ]}
+          onChange={change}
+        />
+        {value && (
+          <Link href={goalHref(value)} aria-label="Open the goal" title="Open the goal" className="-ml-1.5 grid size-8 flex-none place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:size-11">
+            <GoIcon />
+          </Link>
+        )}
+      </span>
       <span role="status" className="text-[13px] text-ink-2 empty:hidden">
         {status}
       </span>

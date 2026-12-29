@@ -121,3 +121,21 @@ signedIn.describe("timetable", () => {
     await expect(await classOn(page, "2030-03-11")).toContainText("Algebra");
   });
 });
+
+signedIn.describe("on a phone", () => {
+  signedIn.use({ viewport: { width: 375, height: 740 }, hasTouch: true, isMobile: true });
+
+  signedIn("a class's row carries only Edit, and its form is where it is taken away", async ({ page }) => {
+    await setTerm(page);
+    await addMaths(page);
+    await expect(page.getByRole("button", { name: "Remove Maths" })).toHaveCount(0);
+    await page.getByRole("button", { name: "Edit Maths" }).tap();
+    const form = page.getByRole("form", { name: "Edit Maths" });
+    // The seven days share one row.
+    const tops = await form.getByRole("group", { name: "Days" }).getByRole("button").evaluateAll((all) => all.map((b) => Math.round(b.getBoundingClientRect().top)));
+    expect(new Set(tops).size).toBe(1);
+    await form.getByRole("button", { name: "Remove Maths" }).tap();
+    await form.getByRole("button", { name: "Yes" }).tap();
+    await expect(page.getByText("No classes yet.")).toBeVisible();
+  });
+});
