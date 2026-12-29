@@ -12,6 +12,8 @@ export async function stills(browser, { base, secret, tall }) {
   const PHONE = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
   const DESK = { viewport: { width: 1440, height: 810 }, deviceScaleFactor: 2 };
   const shape = tall ? PHONE : DESK;
+  // The camera goes far enough into these that the usual size would be stretched, and blur.
+  const CLOSE = { week: { sharp: tall ? 7 : 5 }, year: { sharp: 4 }, list: { sharp: 3 } };
   const shots = {};
   const spots = {};
   const open = async (path, { dark = false, as = shape, sharp = as.deviceScaleFactor } = {}) => {
@@ -53,10 +55,10 @@ export async function stills(browser, { base, secret, tall }) {
       const label = await page.getByText("10:40", { exact: true }).first().boundingBox();
       spots.now = share(page, { x: label.x + label.width + 6, y: label.y, width: 12, height: label.height });
     }),
-    still("week0", "/week"),
+    still("week0", "/week", CLOSE.week),
     still("timetable", "/timetable"),
     still("month", "/month", {}, (page) => mark(page, "monthWeek", '[data-date="2027-02-08"], [data-date="2027-02-14"]')),
-    still("year", "/year", {}, (page) => mark(page, "yearMonth", '[data-month="2027-02"]')),
+    still("year", "/year", CLOSE.year, (page) => mark(page, "yearMonth", '[data-month="2027-02"]')),
     still("night", "/today", { dark: true }),
     ...(tall ? [] : [still("phoneDay", "/today", { as: PHONE }), still("phoneWeek", "/week", { as: PHONE }), still("phoneDue", "/due", { as: PHONE })]),
   ]);
@@ -79,7 +81,7 @@ export async function stills(browser, { base, secret, tall }) {
   await day.keyboard.press("Enter");
   await day.waitForTimeout(1200);
   await day.context().close();
-  await still("week1", "/week", {}, async (page) => {
+  await still("week1", "/week", CLOSE.week, async (page) => {
     const made = page.locator("[data-calendar-grid] [data-item]").filter({ hasText: "chemistry revision" }).first();
     spots.landed = share(page, await made.boundingBox());
     await mark(page, "weekDay", '[data-calendar-grid] [data-day="2027-02-10"]');
@@ -99,14 +101,14 @@ export async function stills(browser, { base, secret, tall }) {
     await add.click();
     await due.waitForTimeout(1200);
     await due.context().close();
-    await still("week2", "/week", {}, async (page) => {
+    await still("week2", "/week", CLOSE.week, async (page) => {
       const sessions = page.locator("[data-calendar-grid] [data-item]").filter({ hasText: /^\s*Essay: first draft/ });
       spots.sessions = await Promise.all((await sessions.all()).map(async (s) => share(page, await s.boundingBox())));
     });
   }
 
   // A checklist, ticked line by line; a note, with one more question typed at its foot; a goal, one step nearer.
-  const list = await open(`/lists?item=${id(50)}`);
+  const list = await open(`/lists?item=${id(50)}`, CLOSE.list);
   await mark(list, "lines", 'aside[aria-label="Details"]');
   await snap(list, "list0");
   for (const [n, line] of ["Field notebook", "Sunscreen"].entries()) {

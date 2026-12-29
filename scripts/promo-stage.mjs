@@ -6,10 +6,11 @@ export function stage({ scenes, shots, spots, tall, BEAT, KEY }) {
   const C = { paper: "#efeee8", ink: "#14141b", night: "#0f0f16", accent: "#066a59", sage: "#d5dac8", sand: "#ecdfc2", blue: "#d0dae4", plum: "#dccfda", clay: "#ecd3c7" };
   const BLOCKS = ["#a9b291", "#dcc48d", "#a3b8cc", "#bda6b9", "#d9a893"];
 
+  // No will-change here: with it the browser stretches an old drawing through a zoom, and the close-up is blurred.
   const css = document.createElement("style");
   css.textContent = `
     html, body { margin: 0; overflow: hidden; background: ${C.paper}; color: ${C.ink}; }
-    .s { position: fixed; inset: 0; overflow: hidden; perspective: 2200px; will-change: transform; }
+    .s { position: fixed; inset: 0; overflow: hidden; perspective: 2200px; }
     .s > * { position: absolute; }
     .f { overflow: hidden; background: ${C.paper}; box-shadow: 0 3px 6px rgb(20 20 27 / .1), 0 60px 120px -30px rgb(20 20 27 / .45); box-sizing: border-box; }
     .f img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; }
@@ -17,7 +18,7 @@ export function stage({ scenes, shots, spots, tall, BEAT, KEY }) {
     .t { font: 500 100px/1.02 var(--font-bricolage), sans-serif; letter-spacing: -0.035em; white-space: nowrap; }
     .t .l { display: block; }
     .t .m { display: inline-block; overflow: hidden; padding: .12em .06em .2em; margin: -.12em -.06em -.2em; vertical-align: top; }
-    .t .m > i { display: inline-block; font-style: normal; will-change: transform; }
+    .t .m > i { display: inline-block; font-style: normal; }
     .n { font: 600 760px/.8 var(--font-bricolage), sans-serif; letter-spacing: -0.06em; font-variant-numeric: tabular-nums; }
     .r { border: 5px solid ${C.accent}; box-sizing: border-box; pointer-events: none; }
     .p { font: 500 ${tall ? 40 : 34}px/1.45 var(--font-hanken), sans-serif; white-space: nowrap; }`;
