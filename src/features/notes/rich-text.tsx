@@ -5,7 +5,7 @@ import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Link from "next/link";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { Children, useId, useRef, useState, type ReactNode } from "react";
 import styles from "./editor.module.css";
 import {
   BoldIcon,
@@ -46,7 +46,7 @@ function findOpenRef(e: Editor, box: HTMLElement | null): OpenRef | null {
 }
 
 const tool =
-  "grid size-8 pointer-coarse:size-11 flex-none place-items-center rounded-md text-ink-2 hover:bg-hover active:bg-press hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper";
+  "grid size-8 pointer-coarse:size-11 max-rail:h-10! max-rail:w-auto! max-rail:min-w-[30px] max-rail:flex-1 flex-none place-items-center rounded-md text-ink-2 hover:bg-hover active:bg-press hover:text-ink aria-pressed:bg-ink aria-pressed:text-paper";
 
 function Tool({ label, keys, pressed, onClick, children }: { label: string; keys?: string; pressed: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -70,7 +70,7 @@ function Tool({ label, keys, pressed, onClick, children }: { label: string; keys
 function ToolGroup({ name, children }: { name: string; children: ReactNode }) {
   const id = useId();
   return (
-    <div role="group" aria-labelledby={id} className="flex flex-none items-center gap-0.5">
+    <div role="group" aria-labelledby={id} className="flex flex-none items-center gap-0.5 max-rail:gap-0" style={{ flexGrow: Children.count(children) }}>
       <span id={id} className="sr-only">
         {name}
       </span>
@@ -252,7 +252,7 @@ export function RichText({
 
   return (
     <div className={styles.measure}>
-      <div className={`surface sticky top-12 z-10 max-w-full px-1.5 py-1 text-[14px] rail:top-2 ${linking ? "" : "w-fit"}`}>
+      <div className={`surface sticky top-12 z-10 max-w-full px-1.5 py-1 text-[14px] max-rail:py-0.5 rail:top-2 ${linking ? "" : "rail:w-fit"}`}>
         {linking && editor ? (
           <LinkField editor={editor} initial={marks?.href ?? ""} onClose={() => setLinking(false)} />
         ) : (
@@ -271,7 +271,7 @@ export function RichText({
                 <CodeIcon />
               </Tool>
             </ToolGroup>
-            <span aria-hidden="true" className="mx-1 h-4 w-px flex-none bg-rule-soft" />
+            <span aria-hidden="true" className="mx-1 h-4 w-px flex-none bg-rule-soft max-rail:mx-0.5" />
             <ToolGroup name="Style">
               <Tool label="Bold" keys="Control+B" pressed={!!marks?.bold} onClick={run((e) => chain(e).toggleBold().run())}>
                 <BoldIcon />
@@ -283,7 +283,7 @@ export function RichText({
                 <LinkIcon />
               </Tool>
             </ToolGroup>
-            <span aria-hidden="true" className="mx-1 h-4 w-px flex-none bg-rule-soft" />
+            <span aria-hidden="true" className="mx-1 h-4 w-px flex-none bg-rule-soft max-rail:mx-0.5" />
             <ToolGroup name="Lists">
               <Tool label="Bulleted list" pressed={!!marks?.bullet} onClick={run((e) => chain(e).toggleBulletList().run())}>
                 <BulletListIcon />

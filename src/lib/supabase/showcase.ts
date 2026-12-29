@@ -180,6 +180,13 @@ export const SHOWCASE_TAGS: readonly [ItemId, string][] = [
   [id(55), "reading"],
 ];
 
+/** What the notes are about: the respiration note goes with the midterm and its reading, the essay ideas with the essay. */
+export const SHOWCASE_LINKS: readonly [from: ItemId, to: ItemId][] = [
+  [id(60), id(40)],
+  [id(60), id(9)],
+  [id(61), id(41)],
+];
+
 export const showcaseGoals = (areas: readonly Area[]) => [
   { title: "Finish the term strong", targetOn: TERM.end, areaId: null, items: [id(9), id(10), id(71), id(72), id(70), id(3), id(6), id(41)] },
   { title: "Write the literature essay", targetOn: "2027-03-05" as LocalDate, areaId: areas[3].id, items: [id(11), id(14), id(41), id(61)] },

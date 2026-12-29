@@ -102,7 +102,7 @@ export async function loadNote(
   return {
     note: { id: note.id, title: note.title, body: note.body, areaId: note.areaId },
     edited: formatEdited(note.updatedAt, now, timeZone, clock),
-    areas: areas.map((a) => ({ id: a.id, name: a.name })),
+    areas: areas.map((a) => ({ id: a.id, name: a.name, color: a.color })),
     connected: links.filter((l) => l.direction === "outgoing").map(connectedRow),
     backlinks: backlinks.map(connectedRow),
   };

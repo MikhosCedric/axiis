@@ -5,12 +5,11 @@ import { TYPE_WORD, type ConnectedRow } from "./model";
 
 /**
  * "Linked from": the live notes and items that link to this one, each opening it. Read only and quiet:
- * the link is removed from the item that made it. In the detail panel it hides when empty; beside a note
- * it says so.
+ * the link is removed from the item that made it. With nothing linking here it is not drawn.
  */
 export function LinkedFrom({ rows, look }: { rows: ConnectedRow[]; look: "panel" | "aside" }) {
   const headingId = useId();
-  if (look === "panel" && rows.length === 0) return null;
+  if (rows.length === 0) return null;
 
   const list = (
     <ul className={`grid grid-cols-[minmax(0,1fr)] ${look === "panel" ? "pl-7" : "border-t border-rule-soft"}`}>
@@ -48,11 +47,11 @@ export function LinkedFrom({ rows, look }: { rows: ConnectedRow[]; look: "panel"
   }
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-3">
-      <h2 id={headingId} className="font-display text-lg font-medium">
+    <section aria-labelledby={headingId} className="grid gap-1.5">
+      <h2 id={headingId} className="text-[13px] font-medium text-ink-2">
         Linked from
       </h2>
-      {rows.length === 0 ? <p className="text-ink-2">Nothing links to this note yet. Type [[ in another note to link it here.</p> : list}
+      {list}
     </section>
   );
 }
