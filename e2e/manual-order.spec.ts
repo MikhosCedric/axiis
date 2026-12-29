@@ -4,7 +4,7 @@ import { hydrated, signedIn } from "./session";
 
 const PACK = "/dev/lists?item=f3000000-0000-4000-8000-000000000001";
 
-const lines = (panel: Locator) => panel.getByRole("region", { name: "Subtasks" }).getByRole("listitem");
+const lines = (panel: Locator) => panel.getByRole("region", { name: "Lines" }).getByRole("listitem");
 const names = (rows: Locator) => rows.evaluateAll((els) => els.map((el) => el.querySelector("[data-reorder-handle]")?.getAttribute("aria-label")));
 
 async function noViolations(page: Page) {

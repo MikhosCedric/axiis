@@ -5,11 +5,14 @@ import type { ActionResult } from "@/features/today/commands";
 import { TITLE_MAX } from "@/features/today/model";
 import { ConfirmDelete } from "./confirm-delete";
 import { GlyphCheckbox } from "./glyph-checkbox";
-import { LiftIcon, MoveDownIcon, MoveUpIcon } from "./icons";
+import { DotsIcon, LiftIcon, MoveDownIcon, MoveUpIcon } from "./icons";
 import { InlineTitle } from "./inline-title";
 import { progressLine, type DetailActions, type DetailSubtask } from "./model";
 import { reach } from "@/lib/reach";
 import { ReorderHandle, ReorderHint, useReorder } from "@/components/reorder";
+
+/** With a mouse, a line's grip and actions wait until the line is pointed at or holds focus, so a list reads as its words. */
+const REVEAL = "pointer-fine:opacity-0 pointer-fine:group-hover/line:opacity-100 pointer-fine:group-focus-within/line:opacity-100";
 
 /** A pending row has a client id until the server render brings the real one. */
 type Row = { id: string; title: string; done: boolean; when?: string | null; pending?: true };
@@ -36,7 +39,14 @@ function apply(rows: Row[], change: Change): Row[] {
   }
 }
 
+/** A checklist's subtasks are its lines (CONTEXT.md); anything else's are subtasks. */
+const WORDS = {
+  subtask: { heading: "Subtasks", one: "Subtask", add: "Add a subtask", all: "Every subtask is done." },
+  line: { heading: "Lines", one: "Line", add: "Add a line", all: "Every line is done." },
+} as const;
+
 export function Subtasks({
+  kind = "subtask",
   parentId,
   parentDone,
   subtasks,
@@ -44,6 +54,7 @@ export function Subtasks({
   onMarkParentDone,
   focusAdd = false,
 }: {
+  kind?: keyof typeof WORDS;
   parentId: string;
   parentDone: boolean;
   subtasks: DetailSubtask[];
@@ -57,6 +68,9 @@ export function Subtasks({
   const [offer, setOffer] = useState(false);
   const [justDone, setJustDone] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  /** Touch only: the line whose actions are out. A pointer shows them on hover. */
+  const [openLine, setOpenLine] = useState<string | null>(null);
+  const words = WORDS[kind];
   const addField = useRef<HTMLInputElement>(null);
   const headingId = useId();
   const fieldId = useId();
@@ -117,7 +131,7 @@ export function Subtasks({
     <section aria-labelledby={headingId}>
       <div className="flex items-baseline justify-between gap-3 pb-1">
         <h3 id={headingId} className="text-[13px] font-medium text-ink-2">
-          Subtasks
+          {words.heading}
         </h3>
         {progress && <p className="text-[13px] text-ink-2 tabular">{progress}</p>}
       </div>
@@ -133,9 +147,9 @@ export function Subtasks({
               onKeyDown={(e) => {
                 if (!row.pending) reorder.rowKeyDown(e, row.id);
               }}
-              className="grid grid-cols-[24px_var(--tick)_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[44px_var(--tick)_minmax(0,1fr)]"
+              className="group/line grid grid-cols-[24px_var(--tick)_minmax(0,1fr)_auto] items-center gap-x-2 border-b border-rule-soft py-1.5 pointer-coarse:grid-cols-[var(--tick)_minmax(0,1fr)_44px_44px] pointer-coarse:gap-x-0 pointer-coarse:py-0.5"
             >
-              {row.pending ? <span aria-hidden="true" /> : <ReorderHandle {...reorder.handle({ id: row.id, title: row.title })} />}
+              {row.pending ? <span aria-hidden="true" className="pointer-coarse:hidden" /> : <ReorderHandle {...reorder.handle({ id: row.id, title: row.title })} className={`${REVEAL} pointer-coarse:order-1`} />}
               <GlyphCheckbox
                 type="task"
                 done={row.done}
@@ -150,7 +164,7 @@ export function Subtasks({
                 <div className="min-w-0">
                   <InlineTitle
                     value={row.title}
-                    label={`Subtask: ${row.title}`}
+                    label={`${words.one}: ${row.title}`}
                     onSave={(title) => actions.rename(row.id, title)}
                     onError={setStatus}
                     className={row.done ? "text-ink-3" : "text-ink"}
@@ -159,7 +173,20 @@ export function Subtasks({
                 </div>
               )}
               {!row.pending && (
-                <span className="group/actions flex items-center pointer-coarse:col-span-3 pointer-coarse:justify-end">
+                <button
+                  type="button"
+                  aria-label={`More for ${row.title}`}
+                  aria-expanded={openLine === row.id}
+                  onClick={() => setOpenLine((now) => (now === row.id ? null : row.id))}
+                  className={`order-1 hidden size-11 place-items-center rounded-md text-ink-3 pointer-coarse:grid active:bg-press ${openLine === row.id ? "bg-hover text-ink" : ""}`}
+                >
+                  <DotsIcon />
+                </button>
+              )}
+              {!row.pending && (
+                <span
+                  className={`group/actions flex items-center ${REVEAL} pointer-coarse:order-2 pointer-coarse:col-span-4 pointer-coarse:justify-end ${openLine === row.id ? "" : "pointer-coarse:hidden"}`}
+                >
                   <button
                     type="button"
                     aria-label={`Move ${row.title} up`}
@@ -202,7 +229,7 @@ export function Subtasks({
       <div aria-live="polite">
         {showOffer && (
           <p className="flex flex-wrap items-center gap-x-1 gap-y-1 border-b border-rule-soft py-2.5 text-ink-2">
-            <span className="mr-1">Every subtask is done.</span>
+            <span className="mr-1">{words.all}</span>
             <button
               type="button"
               onClick={() => {
@@ -230,7 +257,7 @@ export function Subtasks({
 
       <form onSubmit={add} autoComplete="off" className="mt-2">
         <label htmlFor={fieldId} className="sr-only">
-          Add a subtask
+          {words.add}
         </label>
         <input
           ref={addField}
@@ -239,7 +266,7 @@ export function Subtasks({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={TITLE_MAX}
-          placeholder="Add a subtask"
+          placeholder={words.add}
           className="h-9 w-full rounded-[10px] border border-rule-soft bg-transparent px-2.5 text-ink hover:border-rule focus:border-field focus:bg-sheet pointer-coarse:h-11"
         />
       </form>

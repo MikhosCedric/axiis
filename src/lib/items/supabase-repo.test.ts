@@ -365,6 +365,23 @@ describe("SupabaseItemsRepo reads that must be complete", () => {
     ]);
   });
 
+  it("reads the open lines of many checklists in one bounded request, in order, and asks nothing for none", async () => {
+    const { repo, requests } = stubbed();
+    expect(await repo.listOpenLines([])).toEqual([]);
+    expect(requests).toHaveLength(0);
+    await repo.listOpenLines([parent(0), parent(1)]);
+    expect(requests).toHaveLength(1);
+    const q = requests[0];
+    expect([q.get("select"), q.get("parent_id"), q.get("deleted_at"), q.get("status"), q.get("order"), q.get("limit")]).toEqual([
+      "parent_id,title",
+      `in.(${parent(0)},${parent(1)})`,
+      "is.null",
+      "eq.open",
+      "position.asc,created_at.asc",
+      "400",
+    ]);
+  });
+
   it("reads every override of a series, however old it is", async () => {
     const override = (i: number) => ({
       id: parent(i),

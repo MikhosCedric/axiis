@@ -7,12 +7,18 @@ import { repeats } from "@/domain/item";
 import { displayTitle } from "@/features/notes/model";
 import { whenOf } from "@/features/tags/commands";
 import { LISTS_LIMIT, type ItemsRepo } from "@/lib/items/repo";
-import type { ListsData } from "./model";
+import { LEFT_MAX, type ListsData } from "./model";
 
-/** Every checklist with its progress, open first. Lines are counted in one read for all of them. */
+/** Every checklist with its progress and what is left on it, open first. One read counts the lines of all of them, one names the open ones. */
 export async function loadLists(repo: ItemsRepo, timeZone: string, clock: Clock): Promise<ListsData> {
   const [items, areas, archived] = await Promise.all([repo.listChecklists(), repo.listAreas(), repo.listArchivedChecklists()]);
-  const counts = await repo.childCounts([...items, ...(archived ?? [])].map((i) => i.id));
+  const open = items.filter((i) => i.status === "open" && !repeats(i)).map((i) => i.id);
+  const [counts, lines] = await Promise.all([repo.childCounts([...items, ...(archived ?? [])].map((i) => i.id)), repo.listOpenLines(open)]);
+  const left = new Map<string, string[]>();
+  for (const { parentId, title } of lines) {
+    const named = left.get(parentId) ?? [];
+    if (named.length < LEFT_MAX) left.set(parentId, [...named, title]);
+  }
   const areaOf = new Map(areas.map((a) => [a.id as string, a]));
   return {
     rows: items.map((item) => ({
@@ -27,6 +33,7 @@ export async function loadLists(repo: ItemsRepo, timeZone: string, clock: Clock)
       area: areaOf.get(item.areaId ?? "")?.name ?? null,
       areaColor: areaOf.get(item.areaId ?? "")?.color ?? null,
       progress: repeats(item) ? null : (counts[item.id] ?? { done: 0, total: 0 }),
+      left: left.get(item.id)?.join(", ") ?? null,
     })),
     full: items.length >= LISTS_LIMIT,
     archived: archived && archived.map((item) => ({ id: item.id, title: displayTitle(item), progress: counts[item.id] ?? { done: 0, total: 0 } })),

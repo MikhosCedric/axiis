@@ -291,7 +291,7 @@ function repeatView(
   const r = item.recurrence;
   if (r.kind === "none") {
     if (item.parentId !== null) return { kind: "unavailable", reason: "A subtask does not repeat on its own." };
-    if (subtasks.length > 0) return { kind: "unavailable", reason: "Something with subtasks cannot repeat." };
+    if (subtasks.length > 0) return { kind: "unavailable", reason: item.type === "checklist" ? "A checklist with lines cannot repeat." : "Something with subtasks cannot repeat." };
     return { kind: "off" };
   }
   if (r.kind === "series") {

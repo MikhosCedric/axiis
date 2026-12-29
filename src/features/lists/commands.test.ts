@@ -51,6 +51,18 @@ describe("loadLists", () => {
     expect(full).toBe(false);
   });
 
+  it("names what is left on an open checklist, in order, and nothing for a done, empty or repeating one", async () => {
+    const { fake, packing } = world();
+    await fake.repo.create({ ...makeItem({ parentId: packing.id, title: "Walking boots", position: 2 }) });
+    const { rows } = await loadLists(fake.repo, "UTC", "24");
+    expect(rows.map((r) => [r.title, r.left])).toEqual([
+      ["Pack for the coast", "Sunscreen, Walking boots"],
+      ["Launch day", "A list inside a task"],
+      ["Weekly reset", null],
+      ["Move flat", null],
+    ]);
+  });
+
   it("counts every checklist's lines in one read", async () => {
     const { fake, packing } = world();
     const reads: ItemId[][] = [];
