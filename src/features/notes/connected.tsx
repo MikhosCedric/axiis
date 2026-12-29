@@ -113,17 +113,15 @@ export function Connected({ noteId, rows, actions }: { noteId: string; rows: Con
   }
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-3">
-      <h2 id={headingId} className="font-display text-lg font-medium">
+    <section aria-labelledby={headingId} className="grid gap-1.5">
+      <h2 id={headingId} className={shown.length > 0 ? "text-[13px] font-medium text-ink-2" : "sr-only"}>
         Connected
       </h2>
-      {shown.length === 0 ? (
-        <p className="text-ink-2">Nothing linked yet. Link the tasks and notes this one is about.</p>
-      ) : (
+      {shown.length > 0 && (
         <ul className="grid grid-cols-[minmax(0,1fr)] border-t border-rule-soft">
           {shown.map((r) => (
             <li key={r.linkId} className="flex items-center gap-2 border-b border-rule-soft py-1.5">
-              <Link href={r.href} className="min-w-0 flex-1 rounded-md px-1 py-0.5 hover:bg-hover active:bg-press">
+              <Link href={r.href} className="-ml-1 min-w-0 flex-1 rounded-md px-1 py-0.5 hover:bg-hover active:bg-press">
                 <span className={`block truncate ${r.done ? "text-ink-3" : ""}`}>{r.title}</span>
                 <span className="block text-[13px] text-ink-3">{optionMeta(r)}</span>
               </Link>
@@ -159,13 +157,13 @@ export function Connected({ noteId, rows, actions }: { noteId: string; rows: Con
           ref={trigger}
           type="button"
           onClick={() => setPicking(true)}
-          className="-ml-2 inline-flex items-center gap-2 justify-self-start rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink"
+          className="-ml-2 inline-flex items-center gap-2 justify-self-start rounded-md px-2 py-1 font-medium text-ink-2 hover:bg-hover active:bg-press hover:text-ink pointer-coarse:min-h-11"
         >
           <LinkIcon />
           Link a task or note
         </button>
       )}
-      <p role="status" className="min-h-5 text-[13px] text-ink-2">
+      <p role="status" className="text-[13px] text-ink-2 empty:hidden">
         {status}
       </p>
     </section>

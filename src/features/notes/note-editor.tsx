@@ -6,6 +6,8 @@ import { startTransition, useEffect, useId, useOptimistic, useRef, useState } fr
 import type { AreaId } from "@/domain/item";
 import { ConfirmDelete } from "@/features/detail/confirm-delete";
 import { BackIcon } from "@/features/detail/icons";
+import { Swatch } from "@/components/color-picker";
+import { Picker } from "@/components/picker";
 import { createAutosave, hasUnsaved, SAVE_FAILED, statusLabel, type AutosaveState } from "./autosave";
 import { leavingHref, OWN_FLUSH } from "./leave";
 import { Connected } from "./connected";
@@ -61,7 +63,6 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
   const [areaId, setAreaId] = useOptimistic(note.areaId);
   const [status, setStatus] = useState<string | null>(null);
   const titleId = useId();
-  const areaFieldId = useId();
   const titleField = useRef<HTMLTextAreaElement>(null);
   const [refs] = useState<RefActions>(() => ({ noteId: note.id, search: actions.search, create: actions.create, link: actions.link }));
   useFitHeight(titleField, title);
@@ -188,7 +189,7 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
             }
           }}
           onBlur={() => void autosave.flush()}
-          className="mt-4 block w-full resize-none overflow-hidden rounded-md border border-transparent bg-transparent px-0 py-1 font-display text-[clamp(28px,3.2vw,40px)] leading-[1.15] font-medium tracking-[-0.015em] text-ink [field-sizing:content] placeholder:text-ink-3 focus:border-transparent"
+          className="mt-4 block w-full resize-none overflow-hidden rounded-md border border-transparent bg-transparent px-0 py-1 font-display text-[clamp(28px,3.2vw,40px)] leading-[1.15] font-medium tracking-[-0.015em] text-ink [field-sizing:content] placeholder:text-ink-3 caret-accent focus:border-transparent focus-visible:outline-none"
         />
         <p className="mt-1 text-[13px] text-ink-3 tabular">{view.edited}</p>
 
@@ -203,25 +204,18 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
         </div>
       </div>
 
-      <aside aria-label="About this note" className="grid content-start gap-8 border-t border-rule pt-6 min-[1100px]:border-t-0 min-[1100px]:pt-14">
-        <div className="grid gap-1.5">
-          <label htmlFor={areaFieldId} className="text-[13px] text-ink-3">
-            Area
-          </label>
-          <select
-            id={areaFieldId}
+      <aside aria-label="About this note" className="grid content-start gap-5 border-t border-rule-soft pt-5 min-[1100px]:border-t-0 min-[1100px]:pt-14">
+        <div className="grid min-w-0 justify-items-start gap-1.5">
+          <Picker
+            label="Area"
             value={areaId ?? ""}
-            onChange={(e) => changeArea(e.target.value)}
-            className="-ml-2 max-w-full justify-self-start rounded-md border border-transparent bg-transparent py-1 pr-1 pl-1.5 text-ink hover:border-rule-soft focus:border-field focus:bg-sheet"
-          >
-            <option value="">None</option>
-            {view.areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.name}
-              </option>
-            ))}
-          </select>
-          <p role="status" className="min-h-5 text-[13px] text-ink-2">
+            options={[
+              { value: "", label: "No area", icon: <Swatch color={null} size={10} /> },
+              ...view.areas.map((a) => ({ value: a.id, label: a.name, icon: <Swatch color={a.color} size={10} /> })),
+            ]}
+            onChange={changeArea}
+          />
+          <p role="status" className="text-[13px] text-ink-2 empty:hidden">
             {status}
           </p>
         </div>
@@ -230,7 +224,7 @@ export function NoteEditor({ view, actions, basePath = "/notes" }: { view: NoteV
 
         <LinkedFrom rows={view.backlinks} look="aside" />
 
-        <div className="border-t border-rule pt-4">
+        <div className="border-t border-rule-soft pt-3">
           <ConfirmDelete label="Delete this note" prompt="Delete this note?" onConfirm={remove} />
         </div>
       </aside>

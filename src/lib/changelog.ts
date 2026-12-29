@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Notes have less around them",
+    body: "The space beside a note shows only what is there: its area and the things it is linked to. On a phone every writing tool, checklists included, is in reach without scrolling the bar.",
+  },
+  {
+    date: "2026-12-29",
     title: "Checklists are quicker to use",
     body: "A checklist now opens on its lines, ready to tick, with its dates and settings below. Lists shows what is left on each one, and has a New checklist button.",
   },

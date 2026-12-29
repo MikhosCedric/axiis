@@ -74,7 +74,7 @@ export type SearchRow = {
 export type NoteView = {
   note: { id: ItemId; title: string; body: unknown | null; areaId: AreaId | null };
   edited: string;
-  areas: { id: AreaId; name: string }[];
+  areas: { id: AreaId; name: string; color: AreaColor | null }[];
   /** Items this note links to. */
   connected: ConnectedRow[];
   /** Live items that link to this note, newest link first, at most `BACKLINKS_LIMIT`. */

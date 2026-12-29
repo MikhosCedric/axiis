@@ -9,10 +9,11 @@ import { fakeRestoreRepo } from "@/lib/restore/fake";
 import { fakeAreasRepo } from "@/lib/areas/fake";
 import { recurrenceToColumns, scheduleToColumns } from "@/lib/items/mappers";
 import { fakeNotesRepo, type NotesStore } from "@/lib/notes/fake";
+import type { LinkId } from "@/lib/notes/repo";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
 import { fakeTimetableRepo } from "@/lib/timetable/fake";
-import { SHOWCASE_AREAS, SHOWCASE_TAGS, showcaseGoals, showcaseItems, showcaseTimetable } from "./showcase";
+import { SHOWCASE_AREAS, SHOWCASE_LINKS, SHOWCASE_TAGS, showcaseGoals, showcaseItems, showcaseTimetable } from "./showcase";
 import {
   addDays,
   instantAt,
@@ -682,7 +683,10 @@ function createAccount(kind: FakeAccountKind) {
   const notesStore: NotesStore = {
     items,
     bodyText: new Map(),
-    links: [],
+    links:
+      kind === "showcase"
+        ? SHOWCASE_LINKS.map(([fromId, toId], n) => ({ id: `e2e00000-0000-4000-8000-${String(990 + n).padStart(12, "0")}` as LinkId, fromId, toId }))
+        : [],
     tagged: fake,
   };
   for (const i of items)
