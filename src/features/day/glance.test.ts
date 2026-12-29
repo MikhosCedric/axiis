@@ -40,9 +40,9 @@ describe("dayGlance", () => {
 
   it("counts what is done, what has passed and what is due, and orders what comes next", () => {
     const g = dayGlance(view(day, now), date, date, now);
-    expect(g).toMatchObject({ when: "Today", done: 1, total: 7, passed: 1, due: 1 });
+    expect(g).toMatchObject({ when: "Today", done: 1, total: 6, events: 1, passed: 1, due: 1 });
     expect(g.next.map((e) => e.item.title)).toEqual(["Focus block", "Design sync", "Send the invoice"]);
-    expect(glanceLine(g)).toBe("Today · 1 of 7 done · 1 due");
+    expect(glanceLine(g)).toBe("Today · 1 of 6 done · 1 due");
   });
 
   it("Focus keeps now, the next three by time and everything due, and counts what it folds away", () => {
@@ -65,6 +65,17 @@ describe("dayGlance", () => {
     const g = dayGlance(view([timed("Run", 7, 8, done), anyTime("Water", done)], now), date, date, now);
     expect(glanceLine(g)).toBe("Today · Nothing left today");
     expect(g.next).toEqual([]);
+  });
+
+  it("never counts an event as something to do: it happens, and then it is over", () => {
+    const lecture = timed("Lecture", 9, 10, { type: "event" });
+    const lab = timed("Lab", 16, 17, { type: "event" });
+    const only = dayGlance(view([lecture, lab], now), date, date, now);
+    expect(only).toMatchObject({ done: 0, total: 0, events: 2, passed: 0 });
+    expect(glanceLine(only)).toBe("Today · 2 events");
+    expect(only.next.map((e) => e.item.title)).toEqual(["Lab"]);
+    const read = timed("Read", 11, 12, { status: "done", completedAt: at(12) });
+    expect(glanceLine(dayGlance(view([lecture, read, lab], now), date, date, now))).toBe("Today · 1 of 1 done");
   });
 
   it("on another day nothing has passed", () => {

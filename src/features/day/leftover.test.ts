@@ -22,7 +22,7 @@ describe("loadLeftover", () => {
     expect(data?.total).toBe(3);
   });
 
-  it("leaves out today, later days, done and dropped items, notes, subtasks, series and unplanned items", async () => {
+  it("leaves out today, later days, done and dropped items, events, notes, subtasks, series and unplanned items", async () => {
     const parent = day("Parent", "2026-10-09");
     const data = await loadLeftover(
       fakeRepo([
@@ -32,6 +32,7 @@ describe("loadLeftover", () => {
         day("Dropped", "2026-10-01", { status: "dropped" }),
         day("Sub", "2026-10-01", { parentId: parent.id }),
         day("Series", "2026-10-01", { recurrence: { kind: "series", rule: { freq: "daily", interval: 1, end: { kind: "never" } } } }),
+        day("Library shift", "2026-10-01", { type: "event" }),
         makeItem({ title: "Waiting" }),
         parent,
       ]).repo,

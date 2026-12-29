@@ -1,4 +1,4 @@
-import type { ShownItem, ItemPatch, LocalDate, Schedule, SpanRange } from "@/domain/item";
+import { happens, type ShownItem, type ItemPatch, type LocalDate, type Schedule, type SpanRange } from "@/domain/item";
 import { buildToday, type TodayEntry } from "@/features/today/model";
 import { addDays, dayRangeFor, instantAt, localMinutes, toLocalDate } from "@/lib/dates";
 import { RANGE_LIMIT } from "@/lib/items/repo";
@@ -92,7 +92,7 @@ export function readDropZone(raw: string | undefined, days: LocalDate[]): Destin
 }
 
 /**
- * Where the week stands: "5 open · 2 due". Open counts what is
+ * Where the week stands: "5 open · 2 due". Open counts the tasks and checklists
  * planned on its days; due counts open items, planned in it or in the Inbox, that fall due on one of its days.
  */
 export function weekSummary(week: WeekDay[], inbox: TodayEntry[], scope = ""): string {
@@ -101,7 +101,7 @@ export function weekSummary(week: WeekDay[], inbox: TodayEntry[], scope = ""): s
   const planned = week.flatMap((d) => d.entries).filter((e) => e.state !== "done");
   const inboxOpen = inbox.filter((e) => e.state !== "done");
   const due = [...planned, ...inboxOpen].filter((e) => e.item.dueOn !== null && e.item.dueOn >= first && e.item.dueOn <= last).length;
-  return spanLine({ open: planned.length, due }, scope);
+  return spanLine({ open: planned.filter((e) => !happens(e.item)).length, due }, scope);
 }
 
 const dayMonth = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });

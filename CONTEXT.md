@@ -6,7 +6,7 @@ A solo productivity web app. One connected set of items, shown through many view
 
 **Item**: the single unit of content. Everything the user captures is an item: a task, an event, a note or a checklist. Never "todo", "entry" or "card".
 
-**Type**: what kind of item it is. `task`, `event`, `note`, `checklist`. A type changes how an item is drawn and what it may do (a note has no schedule), not which table it lives in.
+**Type**: what kind of item it is. `task`, `event`, `note`, `checklist`. A type changes how an item is drawn and what it may do (a note has no schedule), not which table it lives in. An **event** happens at its time and is then over: it can be ticked, but it is never counted as open or done, and it is never left over. Tasks and checklists are what a day has to do.
 
 **Area**: one of the user's parts of life, such as Work, Home or Health. Never "category", "project" or "list". An area may have a **Colour** from a fixed palette, or None; it tints the area's blocks on the grid and is a dot beside the area's name everywhere else. The side panel lists the areas with a tick each to show or hide them.
 

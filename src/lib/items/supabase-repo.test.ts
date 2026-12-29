@@ -181,7 +181,7 @@ describe("SupabaseItemsRepo.listBehind", () => {
       expect(q.get("rrule")).toBe("is.null");
       expect(q.get("series_id")).toBe("is.null");
       expect(q.get("parent_id")).toBe("is.null");
-      expect(q.get("type")).toBe("neq.note");
+      expect(q.get("type")).toBe("in.(task,checklist)");
       expect(q.get("limit")).toBe("50");
     }
     expect(timed.get("start_at")).toBe("lt.2026-10-08T00:00:00.000Z");

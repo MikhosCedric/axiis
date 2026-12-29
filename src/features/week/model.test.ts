@@ -268,6 +268,9 @@ describe("weekSummary", () => {
       "UTC",
       now,
     );
+    // An event is not open work, whether it is ahead or over.
+    const withEvent = week.map((day, i) => (i === 0 ? { ...day, entries: [...day.entries, entry(onDay(day.date, { type: "event" }))] } : day));
+    expect(weekSummary(withEvent, [])).toBe(weekSummary(week, []));
     const inbox = [entry(makeItem({ dueOn: d("2026-10-10") })), entry(makeItem({ dueOn: d("2026-10-20") })), entry(makeItem({ status: "done" }))];
     expect(weekSummary(week, inbox)).toBe("2 open · 2 due");
     expect(weekSummary(week, [])).toBe("2 open · 1 due");

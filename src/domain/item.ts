@@ -76,6 +76,12 @@ export type VirtualItem = Omit<Item, "id" | "recurrence"> & {
 /** What a view draws: a stored item, or a virtual occurrence. */
 export type ShownItem = Item | VirtualItem;
 
+/**
+ * True for an event: it happens at its time and is over, whether or not anyone ticks it. It is never work left
+ * undone, so it is not counted as open or done, and it is not left over once its day has gone.
+ */
+export const happens = (item: Pick<ShownItem, "type">): boolean => item.type === "event";
+
 export function isStored(item: ShownItem): item is Item {
   return item.recurrence.kind !== "occurrence";
 }
