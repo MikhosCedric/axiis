@@ -13,7 +13,7 @@ import type { LinkId } from "@/lib/notes/repo";
 import { fakeGoalsRepo } from "@/lib/goals/fake";
 import { fakeTemplatesRepo } from "@/lib/templates/fake";
 import { fakeTimetableRepo } from "@/lib/timetable/fake";
-import { SHOWCASE_AREAS, SHOWCASE_LINKS, SHOWCASE_TAGS, showcaseGoals, showcaseItems, showcaseTimetable } from "./showcase";
+import { SHOWCASE_AREAS, SHOWCASE_LINKS, SHOWCASE_PINS, SHOWCASE_TAGS, showcaseGoals, showcaseItems, showcaseTimetable } from "./showcase";
 import {
   addDays,
   instantAt,
@@ -820,6 +820,8 @@ function createAccount(kind: FakeAccountKind) {
     email: "e2e@axiis.invalid",
     userId,
     items: fake.repo,
+    /** What starts pinned as a countdown. */
+    pinned: kind === "showcase" ? SHOWCASE_PINS : [],
     notes: fakeNotesRepo(notesStore),
     areas: areas.repo,
     templates: templates.repo,

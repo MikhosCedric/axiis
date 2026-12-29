@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Search says when and where",
+    body: "Search results now show the day and time of each match and its area, so two things with the same name are easy to tell apart. A goal’s page is tidier too.",
+  },
+  {
+    date: "2026-12-29",
     title: "Notes have less around them",
     body: "The space beside a note shows only what is there: its area and the things it is linked to. On a phone every writing tool, checklists included, is in reach without scrolling the bar.",
   },

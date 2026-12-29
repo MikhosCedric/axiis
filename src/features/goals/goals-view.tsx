@@ -104,7 +104,7 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
   }
 
   return (
-    <form onSubmit={submit} className="mt-4 grid max-w-[560px] gap-3" aria-label="Add a goal" onFocus={() => setOpen(true)}>
+    <form onSubmit={submit} className="mt-4 grid gap-3" aria-label="Add a goal" onFocus={() => setOpen(true)}>
       <div className="grid gap-1">
         <label htmlFor={titleId} className="sr-only">
           New goal
@@ -143,7 +143,7 @@ function NewGoal({ areas, create }: { areas: Pick<Area, "id" | "name" | "color">
           Add goal
         </button>
       </div>
-      <p role="status" className={`min-h-5 text-[13px] ${status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
+      <p role="status" className={`text-[13px] empty:hidden ${status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
         {status?.text}
       </p>
     </form>

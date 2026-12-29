@@ -9,7 +9,7 @@ import { memoryStoreFor, SupabaseCountdownStore, type CountdownStore } from "./s
 /** Server only. The pin store for the signed-in person (or the browser-test account), once per request. */
 export const getCountdownStore = cache(async (): Promise<CountdownStore> => {
   const fake = await getFakeAccount();
-  if (fake) return memoryStoreFor(fake.items);
+  if (fake) return memoryStoreFor(fake.items, fake.pinned);
   const session = await getSignedIn();
   if (!session) throw new Error("getCountdownStore needs a signed-in user");
   return new SupabaseCountdownStore(session.client);

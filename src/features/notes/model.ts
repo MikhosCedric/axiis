@@ -66,6 +66,9 @@ export type SearchRow = {
   href: string;
   quick: QuickItem;
   linkedFrom?: number;
+  /** When it is planned, else due; and its area. On the search page only, where results share titles. */
+  when?: string | null;
+  area?: { name: string; color: AreaColor | null } | null;
   /** It, its checklist or its area is archived: in no view, but found here. */
   archived?: true;
 };

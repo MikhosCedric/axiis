@@ -170,9 +170,12 @@ export function memoryCountdownStore(repo: ItemsRepo, ready = { value: true }): 
 
 const held = new WeakMap<object, CountdownStore>();
 
-/** One in-memory store per repo object, for the fake account, which keeps its repo for the life of the server. */
-export function memoryStoreFor(repo: ItemsRepo): CountdownStore {
-  let store = held.get(repo);
-  if (!store) held.set(repo, (store = memoryCountdownStore(repo)));
+/** One in-memory store per repo object, for the fake account, which keeps its repo for the life of the server. It starts with `pinned`. */
+export function memoryStoreFor(repo: ItemsRepo, pinned: readonly string[] = []): CountdownStore {
+  const known = held.get(repo);
+  if (known) return known;
+  const store = memoryCountdownStore(repo);
+  for (const id of pinned) store.pins.set(id, new Date());
+  held.set(repo, store);
   return store;
 }

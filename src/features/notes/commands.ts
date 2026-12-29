@@ -1,5 +1,6 @@
 import { quickItem } from "@/features/actions/quick-item";
-import type { Clock } from "@/lib/clock";
+import { formatClock, type Clock } from "@/lib/clock";
+import { toLocalDate } from "@/lib/dates";
 import { z } from "zod";
 import type { AreaId, Item, ItemId } from "@/domain/item";
 import { idSchema } from "@/domain/item-schema";
@@ -8,7 +9,9 @@ import type { ItemsRepo } from "@/lib/items/repo";
 import { NOTES_LIMIT, SEARCH_LIMIT, SEARCH_MAX_PAGES, type LinkId, type NotesRepo } from "@/lib/notes/repo";
 import { saveFailure } from "@/lib/quota";
 import { parseItemId } from "@/features/detail/commands";
+import { whenOf } from "@/features/tags/commands";
 import { splitTagTerms } from "@/features/tags/model";
+import { formatDayHeading } from "@/features/today/format";
 import type { ActionResult } from "@/features/today/commands";
 import { SAVE_FAILED } from "./autosave";
 import { NOTE_TITLE_MAX, parseBody } from "./doc";
@@ -196,18 +199,27 @@ export type SearchPage = { rows: SearchRow[]; more: boolean };
  * most recently edited first, `SEARCH_LIMIT` more for each page past the first. Only a full first page can have
  * more behind it, so only then is the rest asked for. With only tags, every item carrying them is listed at once.
  */
-export async function searchPage(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, pages: number, timeZone = "UTC"): Promise<SearchPage> {
-  return searchRows(notes, items, rawQuery, timeZone, pages);
+export async function searchPage(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, pages: number, timeZone = "UTC", clock: Clock = "24"): Promise<SearchPage> {
+  return searchRows(notes, items, rawQuery, timeZone, pages, clock);
+}
+
+/** When it starts, or for something with no day, when it is due. Null when neither is set. */
+function whenPlannedOrDue(item: Item, timeZone: string, clock: Clock): string | null {
+  const { schedule } = item;
+  if (schedule.kind === "timed" && item.recurrence.kind !== "series") return `${formatDayHeading(toLocalDate(schedule.start, timeZone))}, ${formatClock(schedule.start, timeZone, clock)}`;
+  if (schedule.kind !== "unscheduled") return whenOf(item, timeZone, clock);
+  return item.dueOn ? `Due ${formatDayHeading(item.dueOn)}` : null;
 }
 
 /** With `pages` null (the palette and the link picker), only the best matches, and no read to ask whether more are left. */
-async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone: string, pages: number | null): Promise<SearchPage> {
+async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown, timeZone: string, pages: number | null, clock: Clock = "24"): Promise<SearchPage> {
   const query = parseQuery(rawQuery);
   if (!query) return { rows: [], more: false };
   const { text, tags } = splitTagTerms(query);
   // Search is where archived things still show, marked as such: read what is archived beside the search.
   const shelf = Promise.all([items.listAreaSets(), items.listArchivedChecklists()]).then(([sets, lists]) => ({
     areas: new Set<string>((sets.archived ?? []).map((a) => a.id)),
+    named: new Map([...sets.active, ...(sets.archived ?? [])].map((a) => [a.id as string, { name: a.name, color: a.color }])),
     lists: new Set<string>((lists ?? []).map((i) => i.id)),
   }));
   const rowMaker = (archived: Awaited<typeof shelf>) => (item: Item, snippet: string): SearchRow => {
@@ -219,6 +231,7 @@ async function searchRows(notes: NotesRepo, items: ItemsRepo, rawQuery: unknown,
       done: item.status === "done",
       href: hrefFor(item),
       quick: { ...quickItem(item, timeZone), title: displayTitle(item) },
+      ...(pages !== null && { when: whenPlannedOrDue(item, timeZone, clock), area: archived.named.get(item.areaId ?? "") ?? null }),
     };
     const away =
       (item.areaId !== null && archived.areas.has(item.areaId)) || archived.lists.has(item.id) || (item.parentId !== null && archived.lists.has(item.parentId));
