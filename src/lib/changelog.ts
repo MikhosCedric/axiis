@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Tag numbers match",
+    body: "The number beside each tag now counts tasks and checklists only. A tag’s own page says how many events and notes carry it too, apart from what is left to do.",
+  },
+  {
+    date: "2026-12-29",
     title: "Area numbers match",
     body: "The number beside each area in the side panel now counts tasks and checklists only. Classes, shifts and other events are left out, as they are everywhere else.",
   },

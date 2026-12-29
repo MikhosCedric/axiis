@@ -474,7 +474,7 @@ test.describe("tags", () => {
     await page.getByRole("link", { name: /^errands/ }).click();
     await expect(page).toHaveURL(/\/dev\/tags\/errands$/);
     await expect(page.getByRole("heading", { level: 1, name: "errands" })).toBeVisible();
-    await expect(page.getByText("4 open, 1 done.")).toBeVisible();
+    await expect(page.getByText("3 open, 1 done, 1 note.")).toBeVisible();
   });
 
   test("a tag whose name has a space opens from its link", async ({ page }) => {
@@ -493,7 +493,7 @@ test.describe("tags", () => {
 
     await details.getByRole("button", { name: "Remove tag errands" }).click();
     await expect(page.getByRole("button", { name: "Renew passport" })).toHaveCount(0);
-    await expect(page.getByText("3 open, 1 done.")).toBeVisible();
+    await expect(page.getByText("2 open, 1 done, 1 note.")).toBeVisible();
   });
 
   test("a name that is no tag says so", async ({ page }) => {

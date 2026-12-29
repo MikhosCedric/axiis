@@ -12,7 +12,7 @@ import { DoneToggle, useDoneToggles, type SetDone } from "@/features/today/done-
 import { Glyph } from "@/features/today/glyph";
 import { RepeatMark } from "@/features/today/repeat-mark";
 import type { TaggedData } from "./commands";
-import { tagLine, taggedSummary, TAGS_PATH } from "./model";
+import { openOf, tagLine, taggedSummary, TAGS_PATH } from "./model";
 import { TagToolbar, type TagActions } from "./tags-section";
 
 /** One tag's page: everything carrying it, open first. A row opens the detail panel beside the list. */
@@ -49,7 +49,7 @@ export function TaggedView({
           {data.tag.name}
         </h1>
         <p className="page-summary">{taggedSummary(data.rows)}</p>
-        {actions && <TagToolbar key={data.tag.id} tag={{ ...data.tag, open: data.rows.filter((r) => !r.done).length }} actions={actions} />}
+        {actions && <TagToolbar key={data.tag.id} tag={{ ...data.tag, open: openOf(data.rows) }} actions={actions} />}
         <p role="status" className={`mt-4 min-h-5 text-[13px] ${ticks.status?.error ? "font-medium text-ink" : "text-ink-2"}`}>
           {ticks.status?.text}
         </p>

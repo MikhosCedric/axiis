@@ -8,17 +8,17 @@ beforeAll(async () => {
 });
 
 /** Seeds tags and items for a user; each item is tagged with every tag named in `tags`. */
-async function seedTagged(userId: string, items: { status?: string; deleted?: boolean; tags: string[] }[], tagNames: string[]) {
+async function seedTagged(userId: string, items: { type?: string; status?: string; deleted?: boolean; tags: string[] }[], tagNames: string[]) {
   await db.seed("insert into tags (user_id, name) select $1, unnest($2::text[])", [userId, tagNames]);
   for (const [i, item] of items.entries()) {
     await db.seed(
       `with it as (
          insert into items (user_id, type, title, status, deleted_at)
-         values ($1, 'task', $2, $3::item_status, case when $4 then now() else null end) returning id
+         values ($1, $6::item_type, $2, $3::item_status, case when $4 then now() else null end) returning id
        )
        insert into item_tags (user_id, item_id, tag_id)
        select $1, it.id, t.id from it, tags t where t.user_id = $1 and t.name = any($5::text[])`,
-      [userId, `item ${i}`, item.status ?? "open", item.deleted ?? false, item.tags],
+      [userId, `item ${i}`, item.status ?? "open", item.deleted ?? false, item.tags, item.type ?? "task"],
     );
   }
 }
@@ -53,6 +53,21 @@ describe("tag_open_counts", () => {
       { name: "home", open: 1 },
     ]);
     expect(await countsAs(other)).toEqual([{ name: "deep", open: 3 }]);
+  });
+
+  it("counts tasks and checklists only: an event happens and a note is kept, so neither is left to do", async () => {
+    const me = await db.createUser();
+    await seedTagged(
+      me,
+      [
+        { tags: ["lab"] },
+        { type: "checklist", tags: ["lab"] },
+        { type: "event", tags: ["lab", "lectures"] },
+        { type: "note", tags: ["lab", "lectures"] },
+      ],
+      ["lab", "lectures"],
+    );
+    expect(await countsAs(me)).toEqual([{ name: "lab", open: 2 }]);
   });
 
   it("is denied to anon, and executable by authenticated only", async () => {

@@ -283,7 +283,7 @@ export function fakeRepo(items: Item[] = [], areas: Area[] = []) {
       calls.listTags += 1;
       return tags.map((t) => ({
         ...t,
-        open: itemTags.filter((l) => l.tagId === t.id && items.some((i) => i.id === l.itemId && i.status === "open")).length,
+        open: itemTags.filter((l) => l.tagId === t.id && items.some((i) => i.id === l.itemId && i.status === "open" && i.type !== "note" && !happens(i))).length,
       }));
     },
     async tagsForItems(ids) {

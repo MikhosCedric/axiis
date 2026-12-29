@@ -3,6 +3,7 @@ import type { TagId, TagName } from "@/domain/tag";
 import {
   byUse,
   openCount,
+  openOf,
   splitTagTerms,
   suggestTags,
   SUGGESTIONS_MAX,
@@ -72,13 +73,23 @@ describe("words", () => {
 
   it("sums up a tag's page by open and done", () => {
     const rows = (open: number, done: number) => [
-      ...Array.from({ length: open }, () => ({ done: false })),
-      ...Array.from({ length: done }, () => ({ done: true })),
+      ...Array.from({ length: open }, () => ({ type: "task" as const, done: false })),
+      ...Array.from({ length: done }, () => ({ type: "checklist" as const, done: true })),
     ];
     expect(taggedSummary([])).toBe("Nothing carries this tag right now.");
     expect(taggedSummary(rows(3, 0))).toBe("3 open.");
     expect(taggedSummary(rows(2, 1))).toBe("2 open, 1 done.");
     expect(taggedSummary(rows(0, 4))).toBe("None open, 4 done.");
+  });
+
+  it("names a tag's events and notes apart: they are not work left, whether or not one was ticked", () => {
+    const task = { type: "task" as const, done: false };
+    const event = { type: "event" as const, done: false };
+    const note = { type: "note" as const, done: false };
+    expect(taggedSummary([task, event, { ...event, done: true }, note])).toBe("1 open, 2 events, 1 note.");
+    expect(taggedSummary([{ ...task, done: true }, note, note])).toBe("None open, 1 done, 2 notes.");
+    expect(taggedSummary([event])).toBe("1 event.");
+    expect([openOf([task, task, event, note]), openOf([{ ...task, done: true }]), openOf([event])]).toEqual([2, 0, 0]);
   });
 });
 
