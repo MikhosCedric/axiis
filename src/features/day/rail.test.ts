@@ -14,7 +14,7 @@ async function countedFromDay(items: Item[], date: LocalDate, timeZone: string) 
   const { view } = await loadDay(fakeRepo(items).repo, date, new Date("2026-10-08T06:00:00Z"), timeZone);
   const counts = new Map<AreaId, number>();
   for (const { item, state } of [...view.scheduled, ...view.waiting]) {
-    if (state !== "done" && item.areaId !== null) counts.set(item.areaId, (counts.get(item.areaId) ?? 0) + 1);
+    if (state !== "done" && item.type !== "event" && item.areaId !== null) counts.set(item.areaId, (counts.get(item.areaId) ?? 0) + 1);
   }
   return counts;
 }
@@ -44,6 +44,14 @@ describe("loadRailCounts", () => {
       makeItem({ title: "Yesterday", areaId: home, schedule: { kind: "day", on: d("2026-10-07") } }),
       makeItem({ title: "Waiting", areaId: home }),
       makeItem({ title: "No area" }),
+      makeItem({ title: "Shift", type: "event", areaId: home, schedule: { kind: "timed", start: at(12), end: at(16) } }),
+      makeItem({
+        title: "Lecture",
+        type: "event",
+        areaId: work,
+        schedule: { kind: "timed", start: new Date("2026-10-01T13:00:00Z"), end: new Date("2026-10-01T14:00:00Z") },
+        recurrence: { kind: "series", rule: daily },
+      }),
       makeItem({ title: "Note", type: "note", areaId: home }),
       parent,
       makeItem({ title: "Loose subtask", areaId: work, parentId: parent.id }),
@@ -62,7 +70,7 @@ describe("loadRailCounts", () => {
     const rail = await loadRailCounts(fakeRepo(items).repo, d("2026-10-08"), "UTC");
 
     expect(rail).toEqual(await countedFromDay(items, d("2026-10-08"), "UTC"));
-    // Timed, Parent, Planned subtask and today's Standup; Waiting.
+    // Timed, Parent, Planned subtask and today's Standup; Waiting. Not the Shift or the Lecture: events happen.
     expect(rail).toEqual(
       new Map([
         [work, 4],

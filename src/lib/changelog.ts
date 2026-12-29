@@ -14,6 +14,11 @@ export type ChangelogEntry = {
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
     date: "2026-12-29",
+    title: "Area numbers match",
+    body: "The number beside each area in the side panel now counts tasks and checklists only. Classes, shifts and other events are left out, as they are everywhere else.",
+  },
+  {
+    date: "2026-12-29",
     title: "A front page for students",
     body: "The front page shows how Axiis finds time to study before an exam, on a week you can change, and answers common questions such as iPhone use, working offline and who can read your items. Sign-in is quieter too.",
   },

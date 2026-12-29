@@ -1,4 +1,4 @@
-import type { AreaId, LocalDate } from "@/domain/item";
+import { happens, type AreaId, type LocalDate } from "@/domain/item";
 import { dayRangeFor } from "@/lib/dates";
 import { daySpan, loadOccurrences, type LoadedOccurrences } from "@/lib/items/occurrences";
 import type { ItemsRepo } from "@/lib/items/repo";
@@ -7,7 +7,8 @@ import type { ItemsRepo } from "@/lib/items/repo";
  * Open items per area on `date`, for the nav rail: the number the day screen
  * shows open, without loading the day. Stored items are counted by the
  * database; occurrences of a series not yet touched that day are expanded and
- * counted here, since they have no row.
+ * counted here, since they have no row. Events are left out of both: a class
+ * or a shift happens, so it is never work left to do.
  */
 export async function loadRailCounts(
   repo: ItemsRepo,
@@ -22,6 +23,8 @@ export async function loadRailCounts(
     loaded ?? loadOccurrences(repo, daySpan(date, timeZone), timeZone),
   ]);
   const counts = new Map(Object.entries(stored) as [AreaId, number][]);
-  for (const { areaId } of occurrences) if (areaId !== null) counts.set(areaId, (counts.get(areaId) ?? 0) + 1);
+  for (const item of occurrences) {
+    if (item.areaId !== null && !happens(item)) counts.set(item.areaId, (counts.get(item.areaId) ?? 0) + 1);
+  }
   return counts;
 }

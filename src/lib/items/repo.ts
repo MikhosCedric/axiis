@@ -85,7 +85,7 @@ export interface ItemsRepo {
   listForDay(range: DayRange): Promise<{ scheduled: Item[]; unscheduled: Item[] }>;
   /**
    * How many stored items `listForDay(range)` would show open, by area: open,
-   * not notes, not series, with an area, and timed in the range, day-only on
+   * tasks and checklists (an event happens, so it is not work left), not series, with an area, and timed in the range, day-only on
    * the date, or top-level with no schedule. Areas with none are absent. Every
    * row is counted, past any cap.
    */

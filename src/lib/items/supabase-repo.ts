@@ -327,7 +327,7 @@ export class SupabaseItemsRepo implements ItemsRepo {
           .is("deleted_at", null)
           .is("rrule", null)
           .eq("status", "open")
-          .neq("type", "note")
+          .in("type", ["task", "checklist"])
           .not("area_id", "is", null)
           .or(`${timed},scheduled_on.eq.${range.date},${waiting}`)
           .order("id")

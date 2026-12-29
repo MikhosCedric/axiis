@@ -34,7 +34,10 @@ async function seed(userId: string, cases: string[]) {
           timed: `insert into items (type, title, area_id, start_at, end_at) values ('task', 't', $1, '${FROM}'::timestamptz + interval '9 hours', '${FROM}'::timestamptz + interval '10 hours')`,
           day: `insert into items (type, title, area_id, scheduled_on) values ('task', 't', $1, '${DATE}')`,
           waiting: "insert into items (type, title, area_id) values ('task', 't', $1)",
-          // Not counted: another day, done, a note, deleted, a series, a subtask with no schedule.
+          checklist: `insert into items (type, title, area_id, scheduled_on) values ('checklist', 't', $1, '${DATE}')`,
+          // Not counted: an event (it happens, 0028), another day, done, a note, deleted, a series, a subtask with no schedule.
+          event: `insert into items (type, title, area_id, start_at, end_at) values ('event', 't', $1, '${FROM}'::timestamptz + interval '9 hours', '${FROM}'::timestamptz + interval '10 hours')`,
+          dayEvent: `insert into items (type, title, area_id, scheduled_on) values ('event', 't', $1, '${DATE}')`,
           otherDay: "insert into items (type, title, area_id, scheduled_on) values ('task', 't', $1, '2026-10-07')",
           lateTimed: `insert into items (type, title, area_id, start_at, end_at) values ('task', 't', $1, '${TO}', '${TO}'::timestamptz + interval '1 hour')`,
           done: `insert into items (type, title, area_id, scheduled_on, status, completed_at) values ('task', 't', $1, '${DATE}', 'done', now())`,
@@ -67,6 +70,15 @@ describe("open_counts_by_area", () => {
     expect(await countsAs(other)).toEqual([
       { name: "Errands", open: 2 },
       { name: "Garden", open: 1 },
+    ]);
+  });
+
+  it("leaves events out: they happen, and are never work left to do", async () => {
+    const me = await db.createUser();
+    await seed(me, ["timed", "checklist", "event", "dayEvent"]);
+    expect(await countsAs(me)).toEqual([
+      { name: "Errands", open: 3 },
+      { name: "Garden", open: 2 },
     ]);
   });
 
