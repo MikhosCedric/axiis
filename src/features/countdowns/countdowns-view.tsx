@@ -2,6 +2,7 @@
 
 import { EmptyState } from "@/components/empty-state";
 import { DueIcon } from "@/components/shell/icons";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { AreaLabel } from "@/components/area-mark";
 import { PageHeader } from "@/components/shell/page-header";
@@ -43,7 +44,7 @@ export function CountdownsView({
           </p>
           <FilterChips filter={filter} className="mt-2.5" />
         </PageHeader>
-        <p role="status" className="mt-4 flex min-h-5 items-center gap-2 text-[13px] text-ink-2">
+        <p role="status" className="mt-4 flex items-center gap-2 text-[13px] text-ink-2 empty:hidden">
           {status?.text}
           {status?.undo && (
             <button type="button" onClick={status.undo} className="font-medium underline underline-offset-2">
@@ -55,7 +56,14 @@ export function CountdownsView({
         {!data.ready ? (
           <p className="mt-2 max-w-[52ch] text-ink-2">Countdowns need a database update that has not been applied yet. Everything else works as before.</p>
         ) : data.upcoming.length === 0 && data.ended.length === 0 ? (
-          <EmptyState icon={<DueIcon />}>
+          <EmptyState
+            icon={<DueIcon />}
+            action={
+              <Link href="/due" className="pill h-9 px-3.5">
+                See what is due
+              </Link>
+            }
+          >
             Pin an exam, a deadline or a trip from its details, or from its More menu, and it shows up here and on Today.
           </EmptyState>
         ) : (
@@ -88,6 +96,17 @@ export function CountdownsView({
   );
 }
 
+/** How long is left, as the thing the eye lands on: the number over its words, or "Today" and "Tomorrow" on their own. */
+function DaysLeft({ row }: { row: CountdownRow }) {
+  if (row.days < 2) return <p className="w-16 flex-none text-center text-[13px] font-medium text-ink">{row.words.charAt(0).toUpperCase() + row.words.slice(1)}</p>;
+  const [number, ...rest] = row.words.split(" ");
+  return (
+    <p className="w-16 flex-none text-center text-[11px] leading-tight text-ink-2">
+      <span className="block font-display text-[26px] leading-none font-medium text-ink tabular">{number}</span> {rest.join(" ")}
+    </p>
+  );
+}
+
 function Line({
   row,
   past = false,
@@ -105,7 +124,8 @@ function Line({
 }) {
   const quiet = selected ? "text-ink-2" : "text-ink-3";
   return (
-    <li className={`flex items-center gap-3 border-b border-rule-soft py-(--row-y) ${selected ? "row-selected" : ""}`}>
+    <li className={`flex items-center gap-3 border-b border-rule-soft ${past ? "py-(--row-y)" : "py-3"} ${selected ? "row-selected" : ""}`}>
+      {!past && <DaysLeft row={row} />}
       <div className="min-w-0 flex-1">
         <button
           type="button"
@@ -116,8 +136,7 @@ function Line({
           {row.title}
         </button>
         <p className={`mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular ${quiet}`}>
-          {/* "today" and "tomorrow" open the line here, so they take a capital. */}
-          <span>{past ? row.date : `${row.words.charAt(0).toUpperCase()}${row.words.slice(1)}, ${row.date}`}</span>
+          <span>{row.date}</span>
           {row.area && <AreaLabel name={row.area} color={row.areaColor} />}
         </p>
       </div>

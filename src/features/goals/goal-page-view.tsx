@@ -8,6 +8,7 @@ import { tellNews } from "@/components/news-bus";
 import { Swatch } from "@/components/color-picker";
 import { Picker } from "@/components/picker";
 import { ProgressLine } from "@/components/progress-line";
+import { CrossIcon, TakeOutButton } from "@/components/take-out-button";
 import { GOAL_TITLE_MAX, type GoalItem } from "@/domain/goal";
 import { ConfirmDelete } from "@/features/detail/confirm-delete";
 import { DetailAside } from "@/features/detail/detail-aside";
@@ -132,24 +133,24 @@ export function GoalPageView({
                 onError={setStatus}
                 className="headline"
               />
-              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-2">
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-1.5 text-[13px] text-ink-2">
                 <span className="tabular">{progressWords(goal.progress)}</span>
                 {completed && <span>Completed</span>}
                 {archived && <span>Archived</span>}
                 {goal.area && <AreaLabel name={goal.area} color={goal.areaColor} />}
               </p>
-              <div className="mt-2 text-ink-2">
+              <div className="mt-2 px-1.5 text-ink-2">
                 <ProgressLine share={progressShare(goal.progress)} className="w-40" />
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-            <div className="grid gap-1">
-              <label htmlFor={dateId} className="text-[13px] font-medium text-ink-2">
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-2">
+            <div className="flex items-center gap-2">
+              <label htmlFor={dateId} className="flex-none text-[13px] text-ink-2">
                 Aiming for
               </label>
-              <span className="flex items-center gap-1">
+              <span className="relative flex items-center">
                 <input
                   id={dateId}
                   type="date"
@@ -158,8 +159,14 @@ export function GoalPageView({
                   className={`${field} tabular w-auto`}
                 />
                 {goal.targetOn && (
-                  <button type="button" className={textButton} onClick={() => run(() => actions.update(goal.id, { targetOn: null }), "Date cleared.")}>
-                    Clear
+                  <button
+                    type="button"
+                    aria-label="Clear the date"
+                    title="Clear the date"
+                    className="grid size-8 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:size-11"
+                    onClick={() => run(() => actions.update(goal.id, { targetOn: null }), "Date cleared.")}
+                  >
+                    <CrossIcon />
                   </button>
                 )}
               </span>
@@ -172,28 +179,19 @@ export function GoalPageView({
               look="field"
               className="h-9"
             />
-            <span className="-ml-2.5 flex items-center gap-1">
-              {!archived && (
-                <button
-                  type="button"
-                  className={textButton}
-                  onClick={() => run(() => actions.complete(goal.id, !completed), completed ? "Open again." : "Marked completed. Its items stay as they are.")}
-                >
-                  {completed ? "Open again" : "Mark completed"}
-                </button>
-              )}
+            {!archived && (
               <button
                 type="button"
-                className={textButton}
-                onClick={() => run(() => actions.archive(goal.id, !archived), archived ? "Restored to Goals." : "Archived. You can restore it from the foot of Goals.")}
+                className="pill h-9 px-3.5"
+                onClick={() => run(() => actions.complete(goal.id, !completed), completed ? "Open again." : "Marked completed. Its items stay as they are.")}
               >
-                {archived ? "Restore" : "Archive"}
+                {completed ? "Open again" : "Mark completed"}
               </button>
-            </span>
+            )}
           </div>
         </header>
 
-        <p role="status" className="mt-3 min-h-5 text-[13px] text-ink-2">
+        <p role="status" className="mt-3 text-[13px] text-ink-2 empty:hidden">
           {status ?? ticks.status?.text}
         </p>
 
@@ -211,7 +209,14 @@ export function GoalPageView({
         )}
 
         {/* Kept apart at the foot, away from the everyday controls, so it is found when wanted and not hit by chance. */}
-        <div className="mt-12 border-t border-rule-soft pt-4">
+        <div className="mt-12 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-rule-soft pt-4">
+          <button
+            type="button"
+            className={textButton}
+            onClick={() => run(() => actions.archive(goal.id, !archived), archived ? "Restored to Goals." : "Archived. You can restore it from the foot of Goals.")}
+          >
+            {archived ? "Restore" : "Archive"}
+          </button>
           <ConfirmDelete label="Delete goal" prompt="Delete this goal? Its items stay in your lists; only the goal goes." onConfirm={remove} />
         </div>
       </div>
@@ -261,9 +266,7 @@ export function GoalPageView({
                     </p>
                   )}
                 </div>
-                <button type="button" className={textButton} onClick={() => takeOut(item)} aria-label={`Take out ${item.title}`}>
-                  Take out
-                </button>
+                <TakeOutButton title={item.title} from="goal" onClick={() => takeOut(item)} />
               </li>
             );
           })}
@@ -302,7 +305,7 @@ function AddStep({ goalId, addStep, onSaid }: { goalId: string; addStep: GoalPag
 
   return (
     <form onSubmit={submit} className="mt-5 grid gap-1" aria-label="Add a step">
-      <label htmlFor={id} className="text-[13px] font-medium text-ink-2">
+      <label htmlFor={id} className="sr-only">
         Next step
       </label>
       <span className="flex items-center gap-2">

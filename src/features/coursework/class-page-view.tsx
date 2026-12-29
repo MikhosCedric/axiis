@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useId, useRef, useState, type ReactNode } from "react";
 import { AreaLabel } from "@/components/area-mark";
+import { TakeOutButton } from "@/components/take-out-button";
 import { BackLink } from "@/components/back-link";
 import { useClock } from "@/components/shell/clock-context";
 import { DetailAside } from "@/features/detail/detail-aside";
@@ -154,17 +155,7 @@ export function ClassPageView({ page, detail, actions = serverActions }: { page:
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => takeOut(row)}
-                  aria-label={`Take out ${row.title}`}
-                  title="Take out of this class"
-                  className="-my-1 grid size-8 place-items-center rounded-full text-ink-3 hover:bg-hover hover:text-ink active:bg-press pointer-coarse:-my-2.5 pointer-coarse:size-11"
-                >
-                  <svg aria-hidden="true" viewBox="0 0 16 16" width={14} height={14} fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round">
-                    <path d="M4 4l8 8M12 4l-8 8" />
-                  </svg>
-                </button>
+                <TakeOutButton title={row.title} from="class" onClick={() => takeOut(row)} />
               </li>
             );
           })}

@@ -408,6 +408,24 @@ describe("searchPage", () => {
   }
   const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
 
+  it("says when each result is, or is due, and its area, so results sharing a title can be told apart", async () => {
+    const w = world([
+      makeItem({ title: "Ferry a", areaId: home.id, schedule: { kind: "timed", start: new Date("2026-10-08T08:30:00Z"), end: new Date("2026-10-08T09:30:00Z") } }),
+      makeItem({ title: "Ferry b", dueOn: "2026-10-09" as LocalDate }),
+      makeItem({ title: "Ferry c" }),
+      makeItem({ title: "Ferry d", type: "note" }),
+    ]);
+    const { rows } = await searchPage(w.notes, w.items, "ferry", 1, TZ, "12");
+    expect(rows.map((r) => [r.title, r.when, r.area?.name ?? null]).sort()).toEqual([
+      ["Ferry a", "Thursday 8 October, 9:30\u00a0AM", "Home"],
+      ["Ferry b", "Due Friday 9 October", null],
+      ["Ferry c", null, null],
+      ["Ferry d", null, null],
+    ]);
+    // The palette and the link picker stay one line each, and ask for none of it.
+    expect((await searchItems(w.notes, w.items, "ferry", TZ))[0]).not.toHaveProperty("when");
+  });
+
   it("shows the best 30 and offers more when more match", async () => {
     const w = ferries(75);
     const one = await searchPage(w.notes, w.items, "ferry", 1);

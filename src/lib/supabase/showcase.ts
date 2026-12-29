@@ -180,6 +180,9 @@ export const SHOWCASE_TAGS: readonly [ItemId, string][] = [
   [id(55), "reading"],
 ];
 
+/** Counted down to: the midterm, the essay and the field trip. */
+export const SHOWCASE_PINS: readonly ItemId[] = [id(40), id(41), id(75)];
+
 /** What the notes are about: the respiration note goes with the midterm and its reading, the essay ideas with the essay. */
 export const SHOWCASE_LINKS: readonly [from: ItemId, to: ItemId][] = [
   [id(60), id(40)],

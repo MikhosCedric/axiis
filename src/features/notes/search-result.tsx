@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { AreaLabel } from "@/components/area-mark";
 import { useQuick } from "@/features/actions/context";
 import { RowActions, rowProps } from "@/features/actions/row-actions";
 import { TYPE_WORD, type SearchRow } from "./model";
@@ -21,14 +22,18 @@ export function SearchResult({ row }: { row: SearchRow }) {
       <Link href={row.href} data-quick-focus className="block rounded-md px-2 py-3 hover:bg-hover active:bg-press">
         <span className={`block truncate font-medium ${done ? "text-ink-3" : "text-ink"}`}>{title}</span>
         {row.snippet && <span className="mt-0.5 line-clamp-2 block text-ink-2">{row.snippet}</span>}
-        <span className="mt-1 block text-[13px] text-ink-3">
-          {TYPE_WORD[row.type]}
-          {done ? ", done" : ""}
-          {row.linkedFrom ? `, linked from ${row.linkedFrom}` : ""}
+        <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-3">
+          <span>
+            {TYPE_WORD[row.type]}
+            {done ? ", done" : ""}
+            {row.linkedFrom ? `, linked from ${row.linkedFrom}` : ""}
+          </span>
+          {row.when && <span className="tabular">{row.when}</span>}
+          {row.area && <AreaLabel name={row.area.name} color={row.area.color} />}
           {row.archived && (
             <>
               <span className="sr-only">, </span>
-              <span data-archived className="ml-2 rounded border border-rule px-1.5 py-px text-xs text-ink-2">
+              <span data-archived className="rounded border border-rule px-1.5 py-px text-xs text-ink-2">
                 Archived
               </span>
             </>
